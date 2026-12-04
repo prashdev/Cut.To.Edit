@@ -1,1 +1,141 @@
-# Cut.To.Edit
+<p align="center"><img src="bundle/icon.png" width="120" alt="Cut To Edit"></p>
+
+<h1 align="center">Cut To Edit</h1>
+
+<p align="center"><b>Your editor takes two days. Cut To Edit takes one sentence.</b><br>
+Turn a raw talking-to-camera clip into a finished short, inside the Claude or ChatGPT you already use.</p>
+
+<p align="center">
+  <a href="https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
+  <a href="https://prashdev.github.io/cut-to-edit/">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="LICENSE">Licence</a>
+</p>
+
+---
+
+Cut To Edit is an AI video editor that runs as an extension for **Claude Desktop**, **Claude Code** and **Codex**
+(included with ChatGPT plans). You give it a clip. It gives you back a vertical 1080×1920 MP4 for Reels, Shorts and
+TikTok, with:
+
+- pauses and retakes cut out, and several takes joined in script order
+- word-timed captions in the style you choose
+- motion graphics designed from what you actually say: counters, comparisons, checklists, app walkthroughs, logo
+  reveals and more
+- an original, copyright-free soundtrack and sound effects timed to every graphic
+- colour grade, punch-ins, transitions and a person cut-out, so words can sit behind your head
+
+It's free, needs no API keys and no new subscription, and **your footage never leaves your computer**.
+
+## How it works
+
+Say one line:
+
+> **Edit my video with Cut To Edit**
+
+You can also pick **Edit my video with Cut To Edit** from Claude's **+** menu. Cut To Edit then asks a short
+questionnaire, one question at a time, each with a recommended default so you can reply with a number:
+
+| # | Step | What you do |
+|---|------|-------------|
+| 1 | **Style** | Pick one of 9 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or send a reel you love and it copies the look. |
+| 2 | **Clips and script** | Put your clip(s) in Downloads and say the names. Several takes are joined in order. It checks every line against your script. |
+| 3 | **Storyboard** | Before anything renders, you see a numbered frame for every key moment (about 1 minute). Ask for changes: *"#3 bigger"*, *"faster"*. |
+| 4 | **Fonts** | Keep the style's font or drop your own `.ttf` / `.otf` in Downloads. |
+| 5 | **Brand colours** | Keep the style's colours, send hex codes, or give it your logo and it picks the colours. |
+| 6 | **Your footage** | Only if your script shows real things (a place, a product, a surgery, a historical event) it asks for your stock clips or photos and suggests which lines they fit. Otherwise it draws illustrations. |
+| 7 | **Extras** | Your own music, a logo watermark, more photos, or nothing. |
+| 8 | **Your video** | A final storyboard if anything changed, then the finished MP4 is saved next to your original clip (10 to 30 minutes on a laptop). |
+
+The order is built into the extension, not just suggested to the AI: the render tool refuses until every step is done
+and the storyboard has been approved.
+
+## Install
+
+### Claude Desktop (Windows / macOS)
+
+1. Download **[CutToEdit.mcpb](https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb)**.
+   On a Mac, use **[CutToEdit-Installer.zip](https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit-Installer.zip)**
+   (macOS unzips `.mcpb` files when double-clicked).
+2. **Windows:** double-click the file. **Mac:** unzip, then right-click `CutToEdit.mcpb` and choose
+   **Open With › Claude**, or drag it onto **Settings › Extensions**.
+3. Click **Install** and make sure the switch is on.
+4. Start a new chat and say *"Edit my video with Cut To Edit"*. Choose **Allow always** when asked. The first run
+   downloads about 700 MB of models, once.
+
+### Claude Code
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh          # Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/cut-to-edit cuttoedit
+```
+
+### ChatGPT (Codex)
+
+Install [uv](https://docs.astral.sh/uv/) as above, then add this to `~/.codex/config.toml` and restart Codex:
+
+```toml
+[mcp_servers.cut-to-edit]
+command = "uvx"
+args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/cut-to-edit", "cuttoedit"]
+startup_timeout_sec = 180
+tool_timeout_sec = 600
+```
+
+The ChatGPT chat app itself only connects to internet-hosted tools. Cut To Edit runs on your computer, so ChatGPT
+users use it through Codex.
+
+## Styles
+
+| Style | Looks like | Best for |
+|---|---|---|
+| Gen Z Chaos | Bouncing outlined captions, die-cut stickers that act out each line, meme SFX, a trap beat that drops out | Viral facts, punchlines |
+| Premium Launch | App windows, checklists, logo reveal, chat-app walkthrough, comment call to action | Product launches, founders |
+| Stellar Science | Glowing words behind your head, space story cards | Science and "did you know" facts |
+| Midnight Confessional | Warm film lens, handwritten words, black pauses | Personal stories |
+| Pop Culture Hot Take | Scattered serif words, one-word slams, colour collage | Opinions, trends |
+| Neon Podcast | Boxed captions, neon tickers, glitch cuts | Podcast highlights |
+| Notebook Explainer | You in a photo card on paper, highlighter | Calm education |
+| Velvet Masterclass | Wine-red studio, gold script, glass cards | Coaches, courses |
+| Paper Collage Documentary | Giant serif numbers, maps, newspaper stamps | History, data |
+
+You can also add your own: send a reference video and Cut To Edit saves its pacing, captions, graphics and sound as a
+new style.
+
+## Requirements
+
+- Windows 10/11, macOS 12+ or Linux, 8 GB RAM, about 2 GB free disk
+- Claude Desktop, Claude Code, or Codex
+- A vertical clip of you talking (MP4/MOV, 15 to 90 seconds works best)
+
+## Privacy
+
+Cutting, transcription (NVIDIA Parakeet), the person cut-out (MediaPipe) and rendering (Chromium + FFmpeg) all run
+locally. The AI model only sees the transcript and the preview frames you see in the chat, under your normal plan's
+terms. Nothing is sent to us.
+
+## Repository
+
+```
+cuttoedit/            the MCP server and editing engine (Python)
+  server.py           tools: questionnaire, storyboard, render, styles, media, fonts
+  playbook.md         the guided questionnaire and plan format the AI follows
+  engine/             cut, transcribe, compose, music, sfx + HTML/JS graphics (templates/*.js)
+  templates/          the 9 styles (template.json, example plan, preview)
+bundle/               Claude Desktop extension manifest + build script (→ CutToEdit.mcpb)
+docs/                 the website (GitHub Pages)
+install/              one-line installers for Claude Code / Codex
+```
+
+Build the extension yourself: `cd bundle && ./build.sh` (needs `uv` and `npm i -g @anthropic-ai/mcpb`).
+
+## Licence
+
+Cut To Edit is **free to use, for personal and commercial videos**, under the
+[Cut To Edit Source-Available License](LICENSE). The source is public so you can see exactly what runs on your
+machine. You may not resell it, offer it as a service, or publish modified versions. The videos you make are yours.
+Third-party models, fonts and libraries keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Made in Mumbai by Prasheek Kamble, [Cutting Film Entertainment](https://github.com/prashdev). Questions and
+bug reports go in [Issues](https://github.com/prashdev/cut-to-edit/issues).

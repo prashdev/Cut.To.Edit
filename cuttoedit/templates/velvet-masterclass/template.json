@@ -1,0 +1,128 @@
+{
+ "id": "velvet-masterclass",
+ "label": "Velvet Masterclass",
+ "tagline": "Premium course-launch look: deep wine studio, glass title card, gold script accents, sleek UI graphics.",
+ "best_for": [
+  "coaches & course creators",
+  "personal brand intros",
+  "premium offers / webinars",
+  "expert authority content"
+ ],
+ "avoid_for": [
+  "casual vlogs",
+  "comedy",
+  "gritty storytelling"
+ ],
+ "tags": [
+  "premium",
+  "luxury",
+  "coach",
+  "brand",
+  "polished"
+ ],
+ "energy": 3,
+ "pace": {
+  "cuts_per_min": 18,
+  "avg_shot_s": 2.4,
+  "words_per_sec": 4.0,
+  "caption_words": "2-4 words, progressive",
+  "cards_per_30s": "2 (glowing graph, chip orbit)",
+  "holds_s": [
+   0.6,
+   1.2
+  ]
+ },
+ "look": {
+  "grade": "burgundy",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.6
+  },
+  "bg_dim": 0.35,
+  "grain": 0.01,
+  "transition": "whip"
+ },
+ "palette": {
+  "ink": "#ffffff",
+  "accent": "#e6bf6e",
+  "bg": "#3a0710",
+  "wine": "#871f30",
+  "cream": "#c9ab7c"
+ },
+ "fonts": {
+  "caps": "Inter",
+  "accent": "Playball",
+  "big": "Inter Tight",
+  "head": "Inter Tight"
+ },
+ "captions": {
+  "style": "script",
+  "y": 1560
+ },
+ "big": {
+  "style": "gradient",
+  "theme": "silver"
+ },
+ "cards": [
+  "graph",
+  "orbit_chips"
+ ],
+ "sound": {
+  "music_mood": "premium",
+  "music_bpm": 96,
+  "sfx": "glints/shimmer on the title card, whoosh into graph, ticks as chips appear"
+ },
+ "signature_moves": [
+  {
+   "name": "Glass title card",
+   "when": "opening line / topic name",
+   "how": "a frosted glass phone-shaped card rises behind the head with the topic title and a verified badge; a small 'label' chip pins onto the shoulder."
+  },
+  {
+   "name": "Gold script accent",
+   "when": "every caption's key word",
+   "how": "small white bold caption with one word swapped to gold script."
+  },
+  {
+   "name": "Name behind head",
+   "when": "introducing a name or key term",
+   "how": "huge silver sans word behind the head, partly hidden by the hair."
+  },
+  {
+   "name": "UI interstitials",
+   "when": "growth / process / framework moments",
+   "how": "black card with a glowing red line graph and a glass icon tile, or a warm plate with UI chips orbiting it."
+  }
+ ],
+ "never": [
+  "handwritten fonts",
+  "harsh cuts to white",
+  "busy collages"
+ ],
+ "defaults": {
+  "caption_style": "script",
+  "look": "burgundy",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.6
+  },
+  "bg_dim": 0.25,
+  "grain": 0.01,
+  "transition_style": "whip",
+  "music_mood": "premium",
+  "music_bpm": 96,
+  "theme": {
+   "ink": "#ffffff",
+   "accent": "#e6bf6e",
+   "capsFont": "Inter",
+   "accentFont": "Playball",
+   "bigFont": "Inter Tight",
+   "headFont": "Inter Tight",
+   "bigTheme": "silver"
+  },
+  "bg_tint": {
+   "color": "#7a1426",
+   "strength": 0.8
+  }
+ }
+}

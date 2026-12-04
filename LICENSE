@@ -1,0 +1,59 @@
+Cut To Edit Source-Available License, Version 1.0
+
+Copyright (c) 2026 Prasheek Kamble, trading as Cutting Film Entertainment. All rights reserved
+except as expressly granted below.
+
+"Software" means the Cut To Edit source code, extension bundles, installers, templates, documentation
+and the website in this repository. "Licensor" means Prasheek Kamble / Cutting Film Entertainment.
+"You" means the person or organisation using the Software.
+
+1. WHAT YOU MAY DO (free of charge)
+   a. Download, install and use the Software, for personal or commercial video work, on any number of
+      your own devices.
+   b. Read, study and run the source code, and change it for your own private use.
+   c. Share the official, unmodified release files (for example CutToEdit.mcpb or the installer zip)
+      with others, free of charge, as long as this License travels with them.
+
+2. YOUR VIDEOS ARE YOURS
+   The Licensor claims no rights in the videos, audio, captions, graphics or other output you create
+   with the Software, nor in the clips, scripts, fonts, logos, music or footage you put into it. You are
+   responsible for having the rights to anything you put into it.
+
+3. WHAT YOU MAY NOT DO without the Licensor's written permission
+   a. Sell, rent, lease, sublicense or charge for the Software or access to it.
+   b. Offer the Software, or a modified version of it, as a hosted, cloud or paid service, or bundle it
+      into a product or service you sell.
+   c. Publish or distribute modified versions or forks of the Software, or substantial parts of its
+      source code, templates or graphics engine, in any form.
+   d. Use the names "Cut To Edit" or "Cutting Film Entertainment", or anything confusingly similar, for
+      any other product or service, or present a modified version as official.
+   e. Remove or change any copyright, license or attribution notice.
+   f. Use the Software in breach of any law or of the terms of the AI service you run it in.
+
+4. CONTRIBUTIONS
+   If you send an issue, suggestion or pull request, you grant the Licensor a perpetual, worldwide,
+   royalty-free right to use, change and distribute it as part of the Software under any license.
+
+5. THIRD-PARTY COMPONENTS
+   The Software uses third-party components (AI models, fonts and libraries) that are licensed under
+   their own terms, listed in THIRD_PARTY_NOTICES.md. Nothing in this License limits your rights under
+   those licenses for those components.
+
+6. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+   LIMITED TO MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+7. LIMITATION OF LIABILITY
+   TO THE FULLEST EXTENT PERMITTED BY LAW, THE LICENSOR IS NOT LIABLE FOR ANY CLAIM, DAMAGES, LOSS OF
+   DATA OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+8. TERMINATION
+   This License ends automatically if you break it. When it ends you must stop using and sharing the
+   Software. Sections 2, 6, 7 and 9 survive.
+
+9. GOVERNING LAW
+   This License is governed by the laws of India. The courts at Mumbai, Maharashtra have exclusive
+   jurisdiction.
+
+For permissions beyond this License (commercial partnerships, white-label, resale), open an issue at
+https://github.com/prashdev/cut-to-edit/issues

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cut-to-edit"
+version = "1.0.0"
+description = "AI video-editing agent for Claude Code, Claude Desktop and Codex: word-timed captions, motion graphics, story cards, sound design and original music, rendered locally."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = { file = "LICENSE" }
+dependencies = [
+  "mcp>=2.3,<3",
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "playwright>=1.44",
+  "ai-edge-litert>=1.0",
+  "sherpa-onnx>=1.10",
+  "soundfile>=0.12",
+  "imageio-ffmpeg>=0.5",
+]
+
+[project.scripts]
+cuttoedit = "cuttoedit.server:main"
+
+[tool.setuptools]
+packages = ["cuttoedit", "cuttoedit.engine"]
+
+[tool.setuptools.package-data]
+cuttoedit = ["playbook.md", "example_plan.json", "templates/*/*.json", "templates/*/*.jpg"]
+"cuttoedit.engine" = ["templates/*.html", "templates/*.js", "templates/*.css", "templates/fonts/*.woff2", "templates/fonts/OFL.txt"]

@@ -1,0 +1,2 @@
+[console_scripts]
+cuttoedit = cuttoedit.server:main

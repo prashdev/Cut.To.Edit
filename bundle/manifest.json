@@ -1,0 +1,155 @@
+{
+  "manifest_version": "0.4",
+  "name": "cut-to-edit",
+  "display_name": "Cut To Edit",
+  "version": "1.0.0",
+  "description": "AI video editor inside Claude: say 'Edit my video with Cut To Edit', pick a style, approve a storyboard, get a finished short with captions, motion graphics, music and sound.",
+  "long_description": "Cut To Edit turns raw talking-to-camera clips into finished vertical shorts (Reels, Shorts, TikTok), right inside the Claude plan you already pay for. Say 'Edit my video with Cut To Edit' and it guides you one question at a time: pick one of 9 styles (or let it choose, or copy a video you love), share your clips and script, check a numbered storyboard before anything renders, then choose fonts, brand colours, your own footage and extras. It cuts dead air, joins takes, writes word-timed captions, designs motion graphics that match each line, adds music, sound effects and a colour grade, and renders a 1080x1920 MP4 on your own computer. Your video never leaves your machine. No API keys. First use downloads about 700 MB of models.",
+  "author": {
+    "name": "Prasheek Kamble · Cutting Film Entertainment",
+    "url": "https://github.com/prashdev"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "src/server.py"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "setup_cuttoedit",
+      "description": "One-time setup: downloads the speech, cut-out and renderer models (~700 MB)."
+    },
+    {
+      "name": "how_to_use",
+      "description": "How to install, connect and use Cut To Edit, in plain words."
+    },
+    {
+      "name": "get_playbook",
+      "description": "Editing workflow, plan format and quality rules"
+    },
+    {
+      "name": "analyze_reference",
+      "description": "Study a reference video's pacing, captions, colour and sound"
+    },
+    {
+      "name": "save_style",
+      "description": "Save a learned style"
+    },
+    {
+      "name": "list_styles",
+      "description": "Built-in and saved styles"
+    },
+    {
+      "name": "find_videos",
+      "description": "Find the user's recent video files so they don't need a file path"
+    },
+    {
+      "name": "start_project",
+      "description": "Cut pauses and transcribe a clip with word timings"
+    },
+    {
+      "name": "look_at",
+      "description": "View frames of the clip"
+    },
+    {
+      "name": "preview",
+      "description": "Render preview stills of an edit plan"
+    },
+    {
+      "name": "render",
+      "description": "Render the final video"
+    },
+    {
+      "name": "render_status",
+      "description": "Check render progress"
+    },
+    {
+      "name": "check_task",
+      "description": "Collect the result of a long-running step"
+    },
+    {
+      "name": "list_templates",
+      "description": "Template library: 7 named styles and what each is best for"
+    },
+    {
+      "name": "get_template",
+      "description": "Full style card and worked example for one template"
+    },
+    {
+      "name": "save_template",
+      "description": "Save a new template learned from a reference video"
+    },
+    {
+      "name": "add_font",
+      "description": "Add your own font"
+    },
+    {
+      "name": "show_styles",
+      "description": "Show the style menu: every template as a picture plus a plain-words list, so the user can pick."
+    },
+    {
+      "name": "storyboard",
+      "description": "Quick numbered storyboard of every key moment (about a minute) to get feedback before the full render."
+    },
+    {
+      "name": "find_media",
+      "description": "List the user's recent photos and video clips for stock footage / b-roll."
+    },
+    {
+      "name": "add_media",
+      "description": "Bring the user's own stock photos and clips into a project as b-roll or photo stickers."
+    },
+    {
+      "name": "colors_from_image",
+      "description": "Pull brand colours (hex) out of a logo or brand image."
+    },
+    {
+      "name": "save_choices",
+      "description": "Record the user's style, storyboard, font, colour and footage answers from the guided conversation."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32",
+      "darwin",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.12,<3.13"
+    }
+  },
+  "keywords": [
+    "video",
+    "editing",
+    "captions",
+    "motion graphics",
+    "reels",
+    "shorts",
+    "tiktok",
+    "storyboard"
+  ],
+  "license": "LicenseRef-Cut-To-Edit-Source-Available-1.0",
+  "prompts": [
+    {
+      "name": "edit_my_video",
+      "description": "Edit my video with Cut To Edit – start the guided questionnaire (style, clips, storyboard, fonts, colours, footage, extras).",
+      "text": "Edit my video with Cut To Edit. Start the guided questionnaire: show me the style menu first, then guide me one question at a time."
+    }
+  ],
+  "homepage": "https://prashdev.github.io/cut-to-edit/",
+  "documentation": "https://github.com/prashdev/cut-to-edit#readme",
+  "support": "https://github.com/prashdev/cut-to-edit/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/prashdev/cut-to-edit"
+  }
+}

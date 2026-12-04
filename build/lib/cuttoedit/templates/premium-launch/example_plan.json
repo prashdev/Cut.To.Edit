@@ -1,0 +1,943 @@
+{
+ "template": "premium-launch",
+ "caption_style": "pop",
+ "caption_variant": "clean",
+ "caption_accent": "#c6ff3d",
+ "captions_over_cards": false,
+ "look": "clean",
+ "vignette": {
+  "shape": "soft"
+ },
+ "bg_dim": 0,
+ "transition_style": "whip",
+ "grain": 0.012,
+ "music_mood": "hype",
+ "music_bpm": 132,
+ "music_vol": 0.24,
+ "music_drops": [
+  {
+   "t0": "@w65-0.06",
+   "t1": "@w67-0.12"
+  }
+ ],
+ "theme": {
+  "accent": "#c6ff3d",
+  "accent2": "#8b5cf6",
+  "accent3": "#c6ff3d",
+  "capsFont": "Poppins",
+  "headFont": "Poppins",
+  "uiFont": "Inter Tight",
+  "bad": "#ff4d5e"
+ },
+ "end_at": "@w80.end+0.06",
+ "fade_out": 0.1,
+ "captions": [
+  {
+   "t0": "@w0-0.05",
+   "t1": "@w9.end+0.12",
+   "words": [
+    {
+     "w": "Is",
+     "t": "@w0"
+    },
+    {
+     "w": "your",
+     "t": "@w1"
+    },
+    {
+     "w": "editor",
+     "t": "@w2"
+    },
+    {
+     "w": "taking",
+     "t": "@w3"
+    },
+    {
+     "w": "two",
+     "t": "@w4",
+     "cut": true
+    },
+    {
+     "w": "days",
+     "t": "@w5"
+    },
+    {
+     "w": "to",
+     "t": "@w6"
+    },
+    {
+     "w": "edit",
+     "t": "@w7"
+    },
+    {
+     "w": "ONE",
+     "t": "@w8",
+     "cut": true
+    },
+    {
+     "w": "video?",
+     "t": "@w9"
+    }
+   ],
+   "accent_words": [
+    "TWO",
+    "DAYS",
+    "ONE"
+   ],
+   "y": 1650
+  },
+  {
+   "t0": "@w10-0.05",
+   "t1": "@w15.end+0.12",
+   "words": [
+    {
+     "w": "Don't",
+     "t": "@w10"
+    },
+    {
+     "w": "worry,",
+     "t": "@w11"
+    },
+    {
+     "w": "I've",
+     "t": "@w12"
+    },
+    {
+     "w": "got",
+     "t": "@w13"
+    },
+    {
+     "w": "a",
+     "t": "@w14"
+    },
+    {
+     "w": "fix.",
+     "t": "@w15"
+    }
+   ],
+   "accent_words": [
+    "FIX."
+   ],
+   "y": 1650
+  },
+  {
+   "t0": "@w16-0.05",
+   "t1": "@w21.end+0.12",
+   "words": [
+    {
+     "w": "Cutting",
+     "t": "@w16"
+    },
+    {
+     "w": "pauses,",
+     "t": "@w17"
+    },
+    {
+     "w": "captions,",
+     "t": "@w18",
+     "cut": true
+    },
+    {
+     "w": "music,",
+     "t": "@w19",
+     "cut": true
+    },
+    {
+     "w": "sound",
+     "t": "@w20",
+     "cut": true
+    },
+    {
+     "w": "effects,",
+     "t": "@w21"
+    }
+   ],
+   "accent_words": [
+    "PAUSES,",
+    "CAPTIONS,",
+    "MUSIC,",
+    "EFFECTS,"
+   ],
+   "y": 1650
+  },
+  {
+   "t0": "@w22-0.05",
+   "t1": "@w24.end+0.12",
+   "words": [
+    {
+     "w": "it",
+     "t": "@w22"
+    },
+    {
+     "w": "eats",
+     "t": "@w23"
+    },
+    {
+     "w": "hours,",
+     "t": "@w24"
+    }
+   ],
+   "accent_words": [
+    "HOURS,"
+   ],
+   "y": 1650
+  },
+  {
+   "t0": "@w30-0.05",
+   "t1": "@w33.end+0.12",
+   "words": [
+    {
+     "w": "So",
+     "t": "@w30"
+    },
+    {
+     "w": "I",
+     "t": "@w31"
+    },
+    {
+     "w": "built",
+     "t": "@w32"
+    },
+    {
+     "w": "Cut To Edit,",
+     "t": "@w33",
+     "cut": true
+    }
+   ],
+   "accent_words": [
+    "CUTTOEDIT,"
+   ],
+   "y": 1650
+  },
+  {
+   "t0": "@w41-0.05",
+   "t1": "@w42.end+0.12",
+   "words": [
+    {
+     "w": "for",
+     "t": "@w41"
+    },
+    {
+     "w": "you.",
+     "t": "@w42"
+    }
+   ],
+   "accent_words": [],
+   "y": 1650
+  },
+  {
+   "t0": "@w43-0.05",
+   "t1": "@w50.end+0.12",
+   "words": [
+    {
+     "w": "Drop",
+     "t": "@w43"
+    },
+    {
+     "w": "your",
+     "t": "@w44"
+    },
+    {
+     "w": "raw",
+     "t": "@w45"
+    },
+    {
+     "w": "clip",
+     "t": "@w46"
+    },
+    {
+     "w": "into",
+     "t": "@w47",
+     "cut": true
+    },
+    {
+     "w": "Claude",
+     "t": "@w48"
+    },
+    {
+     "w": "or",
+     "t": "@w49"
+    },
+    {
+     "w": "ChatGPT,",
+     "t": "@w50"
+    }
+   ],
+   "accent_words": [
+    "RAW",
+    "CLAUDE",
+    "CHATGPT,"
+   ],
+   "y": 975
+  },
+  {
+   "t0": "@w52-0.05",
+   "t1": "@w64.end+0.12",
+   "words": [
+    {
+     "w": "pick",
+     "t": "@w52"
+    },
+    {
+     "w": "a",
+     "t": "@w53"
+    },
+    {
+     "w": "style,",
+     "t": "@w54"
+    },
+    {
+     "w": "check",
+     "t": "@w55",
+     "cut": true
+    },
+    {
+     "w": "the",
+     "t": "@w56"
+    },
+    {
+     "w": "preview",
+     "t": "@w57"
+    },
+    {
+     "w": "and",
+     "t": "@w58",
+     "cut": true
+    },
+    {
+     "w": "boom,",
+     "t": "@w59",
+     "cut": true
+    },
+    {
+     "w": "a",
+     "t": "@w60"
+    },
+    {
+     "w": "finished",
+     "t": "@w61"
+    },
+    {
+     "w": "video",
+     "t": "@w62"
+    },
+    {
+     "w": "is",
+     "t": "@w63"
+    },
+    {
+     "w": "ready.",
+     "t": "@w64"
+    }
+   ],
+   "accent_words": [
+    "STYLE,",
+    "PREVIEW",
+    "BOOM,",
+    "READY."
+   ],
+   "y": 975
+  },
+  {
+   "t0": "@w67-0.05",
+   "t1": "@w72.end+0.12",
+   "words": [
+    {
+     "w": "This",
+     "t": "@w67"
+    },
+    {
+     "w": "video",
+     "t": "@w68"
+    },
+    {
+     "w": "was",
+     "t": "@w69"
+    },
+    {
+     "w": "edited",
+     "t": "@w70",
+     "cut": true
+    },
+    {
+     "w": "by",
+     "t": "@w71"
+    },
+    {
+     "w": "Cut To Edit.",
+     "t": "@w72"
+    }
+   ],
+   "accent_words": [
+    "CUTTOEDIT."
+   ],
+   "y": 1250
+  },
+  {
+   "t0": "@w73-0.05",
+   "t1": "@w80.end+0.12",
+   "words": [
+    {
+     "w": "Comment",
+     "t": "@w73"
+    },
+    {
+     "w": "EDIT",
+     "t": "@w74"
+    },
+    {
+     "w": "and",
+     "t": "@w75",
+     "cut": true
+    },
+    {
+     "w": "I'll",
+     "t": "@w76"
+    },
+    {
+     "w": "send",
+     "t": "@w77"
+    },
+    {
+     "w": "it",
+     "t": "@w78"
+    },
+    {
+     "w": "to",
+     "t": "@w79"
+    },
+    {
+     "w": "you.",
+     "t": "@w80"
+    }
+   ],
+   "accent_words": [
+    "EDIT"
+   ],
+   "y": 1650
+  }
+ ],
+ "overlays": [
+  {
+   "type": "window_progress",
+   "t0": "@w0-0.25",
+   "t1": "@w16-0.15",
+   "x": 0.5,
+   "y": 0.13,
+   "scale": 1.0,
+   "w": 900,
+   "title": "Exporting final_v7.mp4",
+   "eta_hot": "2 DAYS LEFT",
+   "note": "for ONE video",
+   "note_at": "@w8",
+   "from": 0.01,
+   "to": 0.03,
+   "hot_at": "@w4",
+   "fix_at": "@w13",
+   "eta": "Time left: 2 days",
+   "done_text": "Done",
+   "done_eta": "Exported in 2 min"
+  },
+  {
+   "type": "checklist",
+   "t0": "@w16-0.1",
+   "t1": "@w25-0.1",
+   "x": 0.5,
+   "y": 0.14,
+   "scale": 0.9,
+   "heading": "Your edit to-do list",
+   "items": [
+    {
+     "t": "@w16",
+     "text": "Cutting pauses",
+     "icon": "scissors",
+     "cost": "+2h"
+    },
+    {
+     "t": "@w18",
+     "text": "Captions",
+     "icon": "captions",
+     "cost": "+2h"
+    },
+    {
+     "t": "@w19",
+     "text": "Music",
+     "icon": "music",
+     "cost": "+1h"
+    },
+    {
+     "t": "@w20",
+     "text": "Sound effects",
+     "icon": "sfx",
+     "cost": "+2h"
+    }
+   ],
+   "total_at": "@w23",
+   "total": 7,
+   "total_label": "Every video",
+   "total_suffix": "+ hrs"
+  },
+  {
+   "type": "badge",
+   "t0": "@w41-0.05",
+   "t1": "@w43-0.15",
+   "x": 0.5,
+   "y": 0.17,
+   "text": "Edits your videos for you",
+   "icon": "check"
+  },
+  {
+   "type": "chat_flow",
+   "layer": "back",
+   "t0": "@w43-0.15",
+   "t1": "@w65-0.14",
+   "y": 70,
+   "app": "Claude / ChatGPT  +  Cut To Edit",
+   "file": "raw_clip.mp4",
+   "file_meta": "5 takes \u00b7 42 sec",
+   "prompt": "Edit this with Cut To Edit",
+   "steps": [
+    {
+     "t": "@w43",
+     "kind": "drop",
+     "label": "Drop"
+    },
+    {
+     "t": "@w52",
+     "kind": "style",
+     "label": "Style",
+     "pick": 0,
+     "pick_at": "@w54"
+    },
+    {
+     "t": "@w55",
+     "kind": "preview",
+     "label": "Preview"
+    },
+    {
+     "t": "@w59",
+     "kind": "done",
+     "label": "Done"
+    }
+   ]
+  },
+  {
+   "type": "slam_text",
+   "t0": "@w65-0.04",
+   "t1": "@w67-0.12",
+   "text": "PLOT TWIST",
+   "y": 0.2,
+   "size": 160
+  },
+  {
+   "type": "editor_ui",
+   "layer": "back",
+   "t0": "@w67-0.12",
+   "t1": "@w73-0.14",
+   "title": "Cut To Edit \u00b7 auto-edit",
+   "status": "\u25cf this video",
+   "clips": [
+    "HOOK",
+    "PROBLEM",
+    "SOLUTION",
+    "HOW",
+    "TWIST"
+   ]
+  },
+  {
+   "type": "badge",
+   "t0": "@w69-0.05",
+   "t1": "@w73-0.14",
+   "x": 0.5,
+   "y": 0.052,
+   "text": "Edited by Cut To Edit",
+   "icon": "check",
+   "size": 40
+  },
+  {
+   "type": "comment_cta",
+   "t0": "@w73-0.1",
+   "t1": "@w80.end+0.02",
+   "x": 0.5,
+   "y": 0.14,
+   "scale": 1.0,
+   "heading": "Comment to get it",
+   "word": "EDIT",
+   "type_at": "@w74",
+   "send_at": "@w75+0.1",
+   "user": "you"
+  }
+ ],
+ "shrink": [
+  {
+   "t0": "@w43-0.15",
+   "t1": "@w65-0.12",
+   "scale": 0.42,
+   "y": 0.755,
+   "radius": 44
+  },
+  {
+   "t0": "@w67-0.12",
+   "t1": "@w73-0.12",
+   "scale": 0.6,
+   "y": 0.375,
+   "radius": 40
+  }
+ ],
+ "cards": [
+  {
+   "type": "week_fail",
+   "t0": "@w25-0.08",
+   "t1": "@w30-0.12",
+   "kicker": "Posting daily?",
+   "headline": "Your week:",
+   "x_from": "@w26",
+   "x_to": "@w28+0.2",
+   "posted": [
+    0
+   ],
+   "stamp": "Impossible",
+   "stamp_at": "@w29"
+  },
+  {
+   "type": "logo_reveal",
+   "t0": "@w33-0.12",
+   "t1": "@w41-0.06",
+   "name": "Cut To Edit",
+   "tagline_words": [
+    {
+     "w": "an",
+     "t": "@w34"
+    },
+    {
+     "w": "AI",
+     "t": "@w35"
+    },
+    {
+     "w": "agent",
+     "t": "@w36"
+    },
+    {
+     "w": "that",
+     "t": "@w37"
+    },
+    {
+     "w": "edits",
+     "t": "@w38"
+    },
+    {
+     "w": "your",
+     "t": "@w39"
+    },
+    {
+     "w": "videos",
+     "t": "@w40"
+    }
+   ],
+   "chip": "AI video editor",
+   "chip_at": "@w36"
+  },
+  {
+   "type": "logo_end",
+   "t0": "@w80.end-0.02",
+   "t1": "@w80.end+0.03",
+   "name": "Cut To Edit",
+   "sub": "Comment EDIT to try it"
+  }
+ ],
+ "punch": [
+  {
+   "t0": "@w0-0.3",
+   "t1": "@w4-0.05",
+   "scale": 1.06,
+   "ease": 0,
+   "drift": 0.03
+  },
+  {
+   "t0": "@w4-0.05",
+   "t1": "@w8-0.05",
+   "scale": 1.12,
+   "ease": 0
+  },
+  {
+   "t0": "@w8-0.05",
+   "t1": "@w10-0.05",
+   "scale": 1.22,
+   "ease": 0
+  },
+  {
+   "t0": "@w13-0.05",
+   "t1": "@w16-0.1",
+   "scale": 1.1,
+   "ease": 0.1
+  },
+  {
+   "t0": "@w22-0.05",
+   "t1": "@w25-0.1",
+   "scale": 1.14,
+   "ease": 0
+  },
+  {
+   "t0": "@w30-0.1",
+   "t1": "@w33-0.12",
+   "scale": 1.1,
+   "ease": 0,
+   "drift": 0.04
+  },
+  {
+   "t0": "@w41-0.06",
+   "t1": "@w43-0.15",
+   "scale": 1.14,
+   "ease": 0
+  },
+  {
+   "t0": "@w65-0.04",
+   "t1": "@w67-0.12",
+   "scale": 1.2,
+   "ease": 0
+  },
+  {
+   "t0": "@w76-0.05",
+   "t1": "@w80.end+0.02",
+   "scale": 1.1,
+   "ease": 0.15,
+   "drift": 0.03
+  }
+ ],
+ "shake": [
+  {
+   "t": "@w4",
+   "amp": 10
+  },
+  {
+   "t": "@w8",
+   "amp": 12
+  },
+  {
+   "t": "@w65",
+   "amp": 14
+  }
+ ],
+ "fx": [
+  {
+   "t0": "@w65-0.03",
+   "t1": "@w65+0.2",
+   "type": "rgb",
+   "strength": 0.7
+  },
+  {
+   "t0": "@w59",
+   "t1": "@w59+0.14",
+   "type": "flash",
+   "strength": 0.5
+  }
+ ],
+ "sfx": [
+  {
+   "t": "@w0-0.25",
+   "type": "swish",
+   "vol": 0.08
+  },
+  {
+   "t": "@w4",
+   "type": "boom",
+   "vol": 0.2
+  },
+  {
+   "t": "@w8",
+   "type": "thud",
+   "vol": 0.22
+  },
+  {
+   "t": "@w13",
+   "type": "riser",
+   "vol": 0.06,
+   "lead": 0
+  },
+  {
+   "t": "@w15",
+   "type": "ding",
+   "vol": 0.14
+  },
+  {
+   "t": "@w16",
+   "type": "pop",
+   "vol": 0.12
+  },
+  {
+   "t": "@w18",
+   "type": "pop",
+   "vol": 0.12
+  },
+  {
+   "t": "@w19",
+   "type": "pop",
+   "vol": 0.12
+  },
+  {
+   "t": "@w20",
+   "type": "pop",
+   "vol": 0.12
+  },
+  {
+   "t": "@w23",
+   "type": "thud",
+   "vol": 0.2
+  },
+  {
+   "t": "@w25-0.1",
+   "type": "whoosh",
+   "vol": 0.07
+  },
+  {
+   "t": "@w29",
+   "type": "hit",
+   "vol": 0.16
+  },
+  {
+   "t": "@w33-0.12",
+   "type": "boom",
+   "vol": 0.2
+  },
+  {
+   "t": "@w33",
+   "type": "shimmer",
+   "vol": 0.12
+  },
+  {
+   "t": "@w41-0.06",
+   "type": "whoosh",
+   "vol": 0.07
+  },
+  {
+   "t": "@w41",
+   "type": "pop",
+   "vol": 0.12
+  },
+  {
+   "t": "@w43-0.15",
+   "type": "whoosh",
+   "vol": 0.07
+  },
+  {
+   "t": "@w43+0.55",
+   "type": "pop",
+   "vol": 0.14
+  },
+  {
+   "t": "@w52",
+   "type": "swish",
+   "vol": 0.07
+  },
+  {
+   "t": "@w54",
+   "type": "click",
+   "vol": 0.14
+  },
+  {
+   "t": "@w55",
+   "type": "shutter",
+   "vol": 0.12
+  },
+  {
+   "t": "@w59",
+   "type": "boom",
+   "vol": 0.2
+  },
+  {
+   "t": "@w59+0.05",
+   "type": "ding",
+   "vol": 0.12
+  },
+  {
+   "t": "@w65-0.03",
+   "type": "glitch",
+   "vol": 0.16
+  },
+  {
+   "t": "@w65",
+   "type": "scratch",
+   "vol": 0.16
+  },
+  {
+   "t": "@w67-0.12",
+   "type": "whoosh_down",
+   "vol": 0.07
+  },
+  {
+   "t": "@w69",
+   "type": "ding",
+   "vol": 0.12
+  },
+  {
+   "t": "@w73-0.1",
+   "type": "pop",
+   "vol": 0.12
+  },
+  {
+   "t": "@w74",
+   "type": "keyclick",
+   "vol": 0.06
+  },
+  {
+   "t": "@w74+0.08",
+   "type": "keyclick",
+   "vol": 0.06
+  },
+  {
+   "t": "@w74+0.16",
+   "type": "keyclick",
+   "vol": 0.06
+  },
+  {
+   "t": "@w74+0.24",
+   "type": "keyclick",
+   "vol": 0.06
+  },
+  {
+   "t": "@w75+0.1",
+   "type": "swish",
+   "vol": 0.08
+  },
+  {
+   "t": "@w75+0.2",
+   "type": "pop",
+   "vol": 0.1
+  },
+  {
+   "t": "@w80.end-0.01",
+   "type": "boom",
+   "vol": 0.16
+  },
+  {
+   "t": "@w26",
+   "type": "tick",
+   "vol": 0.1
+  },
+  {
+   "t": "@w26+0.25",
+   "type": "tick",
+   "vol": 0.1
+  },
+  {
+   "t": "@w27",
+   "type": "tick",
+   "vol": 0.1
+  },
+  {
+   "t": "@w27+0.25",
+   "type": "tick",
+   "vol": 0.1
+  },
+  {
+   "t": "@w28",
+   "type": "tick",
+   "vol": 0.1
+  },
+  {
+   "t": "@w28+0.2",
+   "type": "tick",
+   "vol": 0.1
+  }
+ ]
+}

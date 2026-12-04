@@ -1,0 +1,122 @@
+{
+ "id": "neon-podcast",
+ "label": "Neon Podcast",
+ "tagline": "High-energy podcast highlights: boxed word captions, electric-blue neon tickers, glitch cuts.",
+ "best_for": [
+  "podcast highlights",
+  "tech / AI / startup talk",
+  "interview soundbites",
+  "hype & announcement clips"
+ ],
+ "avoid_for": [
+  "soft emotional stories",
+  "warm lifestyle content"
+ ],
+ "tags": [
+  "podcast",
+  "tech",
+  "energetic",
+  "modern",
+  "dark"
+ ],
+ "energy": 5,
+ "pace": {
+  "cuts_per_min": 42,
+  "avg_shot_s": 1.2,
+  "words_per_sec": 4.3,
+  "caption_words": "1-3 words at a time, boxed",
+  "cards_per_30s": "0 - tickers carry the graphics",
+  "holds_s": [
+   0.3,
+   0.6
+  ]
+ },
+ "look": {
+  "grade": "dark_contrast",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.5
+  },
+  "bg_dim": 0.4,
+  "grain": 0.008,
+  "transition": "glitch"
+ },
+ "palette": {
+  "ink": "#ffffff",
+  "accent": "#2a4dff",
+  "glow": "#3d63ff",
+  "lime": "#c8f03a",
+  "bg": "#030103"
+ },
+ "fonts": {
+  "caps": "Inter",
+  "accent": "Serif",
+  "big": "Archivo Black",
+  "head": "Space Grotesk"
+ },
+ "captions": {
+  "style": "boxed",
+  "y": 1340
+ },
+ "big": {
+  "style": "marquee",
+  "variant": "neon"
+ },
+ "cards": [],
+ "sound": {
+  "music_mood": "electronic",
+  "music_bpm": 122,
+  "sfx": "glitch bursts on cuts, ticks on boxed keywords, whoosh on marquee entries"
+ },
+ "signature_moves": [
+  {
+   "name": "Boxed word captions",
+   "when": "always",
+   "how": "1-3 words in small black rounded boxes; the keyword becomes an electric-blue box with an italic serif word."
+  },
+  {
+   "name": "Neon ticker",
+   "when": "the key phrase of a line (TEN YEARS, VERY HARD)",
+   "how": "the phrase repeats in huge electric-blue glowing caps, scrolling sideways across the top behind the speaker."
+  },
+  {
+   "name": "Lime highlight ticker",
+   "when": "a name or product (TONY STARK GLASSES)",
+   "how": "lime band with dark caps sliding across mid-frame."
+  },
+  {
+   "name": "Glitch cut",
+   "when": "between thoughts",
+   "how": "RGB-split and slice glitch for ~0.15 s with a digital noise burst."
+  }
+ ],
+ "never": [
+  "paper / warm textures",
+  "script fonts",
+  "slow fades"
+ ],
+ "defaults": {
+  "caption_style": "boxed",
+  "big_style": "marquee",
+  "look": "dark_contrast",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.5
+  },
+  "bg_dim": 0.62,
+  "grain": 0.008,
+  "transition_style": "glitch",
+  "music_mood": "electronic",
+  "music_bpm": 122,
+  "theme": {
+   "ink": "#ffffff",
+   "accent": "#2a4dff",
+   "glow": "#3d63ff",
+   "lime": "#c8f03a",
+   "capsFont": "Inter",
+   "accentFont": "Serif",
+   "bigFont": "Archivo Black",
+   "headFont": "Space Grotesk"
+  }
+ }
+}

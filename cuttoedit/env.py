@@ -1,0 +1,103 @@
+"""Paths, tool discovery and one-time setup (models, ffmpeg, browser, SFX kit).
+Everything heavy lives in ~/.cuttoedit so the package itself stays small."""
+import os, sys, shutil, subprocess, tarfile, urllib.request, re, json
+from pathlib import Path
+
+def _home():
+    env = os.environ.get("CUTTOEDIT_HOME") or os.environ.get("EDITAGENT_HOME")
+    if env: return Path(env)
+    new, old = Path.home() / ".cuttoedit", Path.home() / ".editagent"
+    if not new.exists() and old.exists():          # early testers (EditAgent): keep their models, fonts and styles
+        try: old.rename(new)
+        except OSError: return old
+    return new
+HOME = _home()
+MODELS = HOME / "models"
+PROJECTS = HOME / "projects"
+STYLES = HOME / "styles"
+USER_TEMPLATES = HOME / "templates"
+FONTS = HOME / "fonts"
+SFX = HOME / "sfx"
+PKG = Path(__file__).parent
+ENGINE = PKG / "engine"
+
+PARAKEET_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2"
+PARAKEET_DIR = MODELS / "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
+SEG_URL = "https://registry.npmjs.org/@mediapipe/selfie_segmentation/-/selfie_segmentation-0.1.1675465747.tgz"
+SEG_MODEL = MODELS / "selfie_segmentation.tflite"
+
+
+def ffmpeg():
+    p = (os.environ.get("CUTTOEDIT_FFMPEG") or os.environ.get("EDITAGENT_FFMPEG")) or shutil.which("ffmpeg")
+    if p: return p
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def duration(path):
+    """Media duration in seconds using ffmpeg only (no ffprobe needed)."""
+    err = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(path)], capture_output=True, text=True).stderr
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err)
+    if not m: raise RuntimeError(f"cannot read media: {path}")
+    h, mi, s = m.groups(); return int(h) * 3600 + int(mi) * 60 + float(s)
+
+
+def chrome():
+    return (os.environ.get("CUTTOEDIT_CHROME") or os.environ.get("EDITAGENT_CHROME"))  # None -> Playwright's own Chromium
+
+
+def env_for_children():
+    e = dict(os.environ); e["CUTTOEDIT_FFMPEG"] = ffmpeg(); e["CUTTOEDIT_HOME"] = str(HOME)
+    root = str(PKG.parent)  # so `python -m cuttoedit.engine.*` works even when not pip-installed (extension bundle)
+    e["PYTHONPATH"] = root + (os.pathsep + e["PYTHONPATH"] if e.get("PYTHONPATH") else "")
+    return e
+
+
+def _download(url, dest, log):
+    log(f"downloading {url.split('/')[-1]} ...")
+    tmp = Path(str(dest) + ".part")
+    with urllib.request.urlopen(url) as r, open(tmp, "wb") as f: shutil.copyfileobj(r, f, 1 << 20)
+    tmp.rename(dest)
+
+
+def status():
+    return {
+        "ffmpeg": bool(ffmpeg()),
+        "speech_model": (PARAKEET_DIR / "encoder.int8.onnx").exists(),
+        "segmentation_model": SEG_MODEL.exists(),
+        "sfx_kit": (SFX / "thud.wav").exists(),
+        "browser": _browser_ok(),
+        "home": str(HOME),
+    }
+
+
+def _browser_ok():
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=chrome()) if chrome() else pw.chromium.launch()
+            b.close()
+        return True
+    except Exception:
+        return False
+
+
+def setup(log=print):
+    for d in (MODELS, PROJECTS, STYLES, SFX, USER_TEMPLATES, FONTS): d.mkdir(parents=True, exist_ok=True)
+    if not (PARAKEET_DIR / "encoder.int8.onnx").exists():
+        tb = MODELS / "parakeet.tar.bz2"
+        if not tb.exists(): _download(PARAKEET_URL, tb, log)
+        log("unpacking speech model ...")
+        with tarfile.open(tb) as t: t.extractall(MODELS, filter="data")
+        tb.unlink()
+    if not SEG_MODEL.exists():
+        tg = MODELS / "seg.tgz"; _download(SEG_URL, tg, log)
+        with tarfile.open(tg) as t:
+            m = t.extractfile("package/selfie_segmentation.tflite"); SEG_MODEL.write_bytes(m.read())
+        tg.unlink()
+    if not (SFX / "thud.wav").exists():
+        subprocess.run([sys.executable, "-m", "cuttoedit.engine.sfx", str(SFX)], check=True, env=env_for_children())
+    if not _browser_ok():
+        log("installing headless Chromium for the graphics renderer ...")
+        subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
+    return status()

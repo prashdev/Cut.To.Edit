@@ -1,0 +1,117 @@
+{
+ "id": "pop-culture-hot-take",
+ "label": "Pop Culture Hot Take",
+ "tagline": "Opinionated commentary with scattered yellow serif words, one-word slams and a bold colour collage break.",
+ "best_for": [
+  "hot takes & reactions",
+  "pop culture / trends / fandoms",
+  "myth-busting and 'unpopular opinion'",
+  "social commentary"
+ ],
+ "avoid_for": [
+  "calm tutorials",
+  "corporate / premium brands"
+ ],
+ "tags": [
+  "commentary",
+  "trendy",
+  "bold",
+  "editorial",
+  "youth"
+ ],
+ "energy": 4,
+ "pace": {
+  "cuts_per_min": 30,
+  "avg_shot_s": 1.9,
+  "words_per_sec": 2.4,
+  "caption_words": "2-6 words scattered across the frame",
+  "cards_per_30s": "1 colour collage strip + 1 slam run",
+  "holds_s": [
+   0.5,
+   1.0
+  ]
+ },
+ "look": {
+  "grade": "lens_pop",
+  "vignette": {
+   "shape": "tunnel",
+   "strength": 0.7
+  },
+  "bg_dim": 0.1,
+  "grain": 0.012,
+  "transition": "cut"
+ },
+ "palette": {
+  "ink": "#f4d21c",
+  "accent": "#f4d21c",
+  "card": "#cc74e2",
+  "dark": "#14120c",
+  "warm": "#e7854a"
+ },
+ "fonts": {
+  "caps": "Caslon Cond",
+  "accent": "Caslon Cond",
+  "big": "Caslon Cond",
+  "head": "Caslon Cond"
+ },
+ "captions": {
+  "style": "scatter",
+  "y": 380
+ },
+ "big": {
+  "style": "slam"
+ },
+ "cards": [
+  "strip"
+ ],
+ "sound": {
+  "music_mood": "lofi",
+  "music_bpm": 92,
+  "sfx": "pops on scattered words, hit on each slam word, whoosh into the colour card"
+ },
+ "signature_moves": [
+  {
+   "name": "Scattered serif words",
+   "when": "most lines",
+   "how": "yellow condensed-serif words placed far apart across the upper frame, each popping in on its word."
+  },
+  {
+   "name": "One-word slams",
+   "when": "a list of adjectives or a punchline (e.g. Strong. Macho. Silent.)",
+   "how": "one huge yellow word fills the width, hard-swapping word to word with a 0.17 s blur-in, ~0.75 s each."
+  },
+  {
+   "name": "Colour collage strip",
+   "when": "contrast / 'what they want instead' moment",
+   "how": "cut to a flat orchid-purple card; a strip of text tiles (or your images) slides right-to-left while dark serif words land around it."
+  }
+ ],
+ "never": [
+  "boxed captions",
+  "neon glow",
+  "slow fades"
+ ],
+ "defaults": {
+  "caption_style": "scatter",
+  "big_style": "slam",
+  "look": "lens_pop",
+  "vignette": {
+   "shape": "tunnel",
+   "strength": 0.7
+  },
+  "bg_dim": 0.1,
+  "grain": 0.012,
+  "transition_style": "cut",
+  "music_mood": "lofi",
+  "music_bpm": 92,
+  "theme": {
+   "ink": "#f4d21c",
+   "accent": "#f4d21c",
+   "capsFont": "Caslon Cond",
+   "accentFont": "Caslon Cond",
+   "bigFont": "Caslon Cond",
+   "headFont": "Caslon Cond",
+   "card": "#cc74e2"
+  }
+ }
+}
