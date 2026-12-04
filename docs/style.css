@@ -73,7 +73,7 @@ h1 .emo,h2 .emo{width:1.05em;height:1.05em;vertical-align:-.12em}
 .hero{height:250vh;background:var(--bg)}
 .hero-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .hero-copy{position:absolute;left:0;right:0;top:calc(52px + 7vh);text-align:center;padding:0 var(--gutter);will-change:transform,opacity}
-.hero h1{font-size:clamp(2.8rem,1.2rem + 7.2vw,7.4rem);letter-spacing:-.05em;line-height:.98}
+.hero h1{font-size:clamp(2.8rem,1.2rem + 5.6vw,6.2rem);letter-spacing:-.05em;line-height:.98}
 .h-line{display:inline-block}
 .js .h-line{opacity:0;transform:translateY(.35em) scale(.96);filter:blur(12px);transition:opacity .9s var(--smooth),transform 1.1s var(--spring),filter .9s var(--smooth)}
 .js .h-line + .h-line{transition-delay:.18s}
