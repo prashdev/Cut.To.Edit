@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Cut To Edit installer for macOS / Linux.
 # Registers the agent with every AI app it finds: Claude Code, Claude Desktop, Codex.
-#   curl -fsSL https://raw.githubusercontent.com/prashdev/cut-to-edit/main/install/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/install.sh | bash
 set -euo pipefail
-REPO="${CUTTOEDIT_REPO:-git+https://github.com/prashdev/cut-to-edit}"
+REPO="${CUTTOEDIT_REPO:-git+https://github.com/prashdev/Cut.To.Edit}"
 echo "==> Cut To Edit installer"
 
 if ! command -v uv >/dev/null 2>&1; then

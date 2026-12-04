@@ -6,7 +6,7 @@
   /* ---------- download button follows the visitor's OS ---------- */
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   if (mac) $$('[data-download-primary]').forEach(a => {
-    a.href = 'https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit-Installer.zip';
+    a.href = 'https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit-Installer.zip';
     a.textContent = 'Download for Claude (Mac)';
   });
   $$('[data-download]').forEach(a => a.addEventListener('click', () => selectTab('desktop')));

@@ -1,7 +1,7 @@
 # Cut To Edit installer for Windows (PowerShell).
-#   irm https://raw.githubusercontent.com/prashdev/cut-to-edit/main/install/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/install.ps1 | iex
 $ErrorActionPreference = "Stop"
-$Repo = if ($env:CUTTOEDIT_REPO) { $env:CUTTOEDIT_REPO } else { "git+https://github.com/prashdev/cut-to-edit" }
+$Repo = if ($env:CUTTOEDIT_REPO) { $env:CUTTOEDIT_REPO } else { "git+https://github.com/prashdev/Cut.To.Edit" }
 Write-Host "==> Cut To Edit installer"
 
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {

@@ -6,8 +6,8 @@
 Turn a raw talking-to-camera clip into a finished short, inside the Claude or ChatGPT you already use.</p>
 
 <p align="center">
-  <a href="https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
-  <a href="https://prashdev.github.io/cut-to-edit/">Website</a> ·
+  <a href="https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
+  <a href="https://prashdev.github.io/Cut.To.Edit/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="LICENSE">Licence</a>
@@ -55,8 +55,8 @@ and the storyboard has been approved.
 
 ### Claude Desktop (Windows / macOS)
 
-1. Download **[CutToEdit.mcpb](https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb)**.
-   On a Mac, use **[CutToEdit-Installer.zip](https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit-Installer.zip)**
+1. Download **[CutToEdit.mcpb](https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb)**.
+   On a Mac, use **[CutToEdit-Installer.zip](https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit-Installer.zip)**
    (macOS unzips `.mcpb` files when double-clicked).
 2. **Windows:** double-click the file. **Mac:** unzip, then right-click `CutToEdit.mcpb` and choose
    **Open With › Claude**, or drag it onto **Settings › Extensions**.
@@ -68,7 +68,7 @@ and the storyboard has been approved.
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh          # Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
-claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/cut-to-edit cuttoedit
+claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/Cut.To.Edit cuttoedit
 ```
 
 ### ChatGPT (Codex)
@@ -78,7 +78,7 @@ Install [uv](https://docs.astral.sh/uv/) as above, then add this to `~/.codex/co
 ```toml
 [mcp_servers.cut-to-edit]
 command = "uvx"
-args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/cut-to-edit", "cuttoedit"]
+args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
 startup_timeout_sec = 180
 tool_timeout_sec = 600
 ```
@@ -138,4 +138,4 @@ machine. You may not resell it, offer it as a service, or publish modified versi
 Third-party models, fonts and libraries keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Made in Mumbai by Prasheek Kamble, [Cutting Film Entertainment](https://github.com/prashdev). Questions and
-bug reports go in [Issues](https://github.com/prashdev/cut-to-edit/issues).
+bug reports go in [Issues](https://github.com/prashdev/Cut.To.Edit/issues).

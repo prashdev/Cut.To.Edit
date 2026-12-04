@@ -44,7 +44,7 @@
     </h1>
     <p class="lede">Drop a raw clip into Claude, pick a style and approve a storyboard. You get back a finished short: pauses cut, word-timed captions, motion graphics that match what you say, music and sound effects. It's all edited on your own computer.</p>
     <div class="cta-row">
-      <a class="btn" href="https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb" data-download-primary>Download for Claude</a>
+      <a class="btn" href="https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb" data-download-primary>Download for Claude</a>
       <a class="text-link" href="#install" data-tab-link="codex">Using ChatGPT? Set it up in Codex</a>
     </div>
     <p class="fineprint">Free. Works with Claude Desktop, Claude Code and Codex, using the plan you already have.</p>
@@ -194,8 +194,8 @@
     <ol class="install-steps">
       <li><span>Download the extension.</span>
         <div class="dl-row">
-          <a class="btn" href="https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb">Download CutToEdit.mcpb</a>
-          <a class="text-link" href="https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit-Installer.zip">Mac: download the zip</a>
+          <a class="btn" href="https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb">Download CutToEdit.mcpb</a>
+          <a class="text-link" href="https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit-Installer.zip">Mac: download the zip</a>
         </div></li>
       <li><span>Open it with Claude.</span> On Windows, double-click the file. On a Mac, unzip, then right-click <b>CutToEdit.mcpb</b> and choose <b>Open With › Claude</b>. Click <b>Install</b> and make sure the switch is on.</li>
       <li><span>Start a new chat and say the line.</span> <q>Edit my video with Cut To Edit</q>. The first time, choose <b>Allow always</b> when Claude asks permission. Setup downloads about 700 MB once.</li>
@@ -207,7 +207,7 @@
       <li><span>Install uv,</span> the small tool that runs Cut To Edit.
         <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button class="copy" type="button">Copy</button></pre></li>
       <li><span>Add Cut To Edit to Claude Code.</span>
-        <pre><code>claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/cut-to-edit cuttoedit</code><button class="copy" type="button">Copy</button></pre></li>
+        <pre><code>claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/Cut.To.Edit cuttoedit</code><button class="copy" type="button">Copy</button></pre></li>
       <li><span>Ask.</span> <q>Edit my video with Cut To Edit</q></li>
     </ol>
   </div>
@@ -219,7 +219,7 @@
       <li><span>Add this to</span> <code>~/.codex/config.toml</code> and restart Codex.
         <pre><code>[mcp_servers.cut-to-edit]
 command = "uvx"
-args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/cut-to-edit", "cuttoedit"]
+args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
 startup_timeout_sec = 180
 tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></pre></li>
       <li><span>Ask Codex:</span> <q>Edit my video with Cut To Edit</q>. Codex comes with ChatGPT plans. The ChatGPT chat app itself can't run tools on your computer.</li>
@@ -237,7 +237,7 @@ tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></p
   <details><summary>Can I use my own fonts, colours, music, logo or footage?</summary><p>Yes. The questionnaire asks for each one. Put the files in your Downloads folder and say their names. Use only fonts, music and footage you own or have licensed.</p></details>
   <details><summary>Can it copy a creator's style?</summary><p>Send it a reel you love. It studies the pacing, caption movement, graphics and sound, then saves that as a style you can reuse. It copies the editing style, never their footage, logos or music.</p></details>
   <details><summary>Does it work with ChatGPT?</summary><p>Through Codex, which comes with ChatGPT plans. The ChatGPT chat app only connects to internet-hosted tools, and Cut To Edit runs on your computer.</p></details>
-  <details><summary>What's the licence?</summary><p>Free to use, with the source code public so you can see exactly what runs on your machine. You may not resell it or publish modified versions. Read the <a href="https://github.com/prashdev/cut-to-edit/blob/main/LICENSE">full licence</a>.</p></details>
+  <details><summary>What's the licence?</summary><p>Free to use, with the source code public so you can see exactly what runs on your machine. You may not resell it or publish modified versions. Read the <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/LICENSE">full licence</a>.</p></details>
 </section>
 
 <!-- CLOSING -->
@@ -249,15 +249,15 @@ tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></p
   </div>
   <h2 id="close-h" class="reveal-words">Record it today. Post it tonight.</h2>
   <div class="cta-row cta-center">
-    <a class="btn" href="https://github.com/prashdev/cut-to-edit/releases/latest/download/CutToEdit.mcpb" data-download-primary>Download for Claude</a>
-    <a class="text-link" href="https://github.com/prashdev/cut-to-edit">View the source on GitHub</a>
+    <a class="btn" href="https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb" data-download-primary>Download for Claude</a>
+    <a class="text-link" href="https://github.com/prashdev/Cut.To.Edit">View the source on GitHub</a>
   </div>
 </section>
 </main>
 
 <footer class="foot">
   <a class="wordmark" href="#top"><span>Cut To</span> <em>Edit</em></a>
-  <p>Made in Mumbai by Prasheek Kamble, Cutting Film Entertainment. © 2026. <a href="https://github.com/prashdev/cut-to-edit/blob/main/LICENSE">Licence</a>, <a href="https://github.com/prashdev/cut-to-edit/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>, <a href="https://github.com/prashdev/cut-to-edit/issues">support</a>.</p>
+  <p>Made in Mumbai by Prasheek Kamble, Cutting Film Entertainment. © 2026. <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/LICENSE">Licence</a>, <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>, <a href="https://github.com/prashdev/Cut.To.Edit/issues">support</a>.</p>
   <p class="fineprint">Claude, ChatGPT and Codex are trademarks of their owners. Cut To Edit is an independent product.</p>
 </footer>
 

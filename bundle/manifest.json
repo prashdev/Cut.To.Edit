@@ -145,11 +145,11 @@
       "text": "Edit my video with Cut To Edit. Start the guided questionnaire: show me the style menu first, then guide me one question at a time."
     }
   ],
-  "homepage": "https://prashdev.github.io/cut-to-edit/",
-  "documentation": "https://github.com/prashdev/cut-to-edit#readme",
-  "support": "https://github.com/prashdev/cut-to-edit/issues",
+  "homepage": "https://prashdev.github.io/Cut.To.Edit/",
+  "documentation": "https://github.com/prashdev/Cut.To.Edit#readme",
+  "support": "https://github.com/prashdev/Cut.To.Edit/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/prashdev/cut-to-edit"
+    "url": "https://github.com/prashdev/Cut.To.Edit"
   }
 }
