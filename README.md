@@ -6,7 +6,7 @@
 Turn a raw talking-to-camera clip into a finished short, inside the Claude or ChatGPT you already use.</p>
 
 <p align="center">
-  <a href="https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
+  <a href="https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
   <a href="https://prashdev.github.io/Cut.To.Edit/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -55,8 +55,8 @@ and the storyboard has been approved.
 
 ### Claude Desktop (Windows / macOS)
 
-1. Download **[CutToEdit.mcpb](https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit.mcpb)**.
-   On a Mac, use **[CutToEdit-Installer.zip](https://github.com/prashdev/Cut.To.Edit/releases/latest/download/CutToEdit-Installer.zip)**
+1. Download **[CutToEdit.mcpb](https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb)**.
+   On a Mac, use **[CutToEdit-Installer.zip](https://prashdev.github.io/Cut.To.Edit/download/CutToEdit-Installer.zip)**
    (macOS unzips `.mcpb` files when double-clicked).
 2. **Windows:** double-click the file. **Mac:** unzip, then right-click `CutToEdit.mcpb` and choose
    **Open With › Claude**, or drag it onto **Settings › Extensions**.
