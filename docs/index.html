@@ -5,20 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cut To Edit: your edit, in one sentence</title>
 <meta name="description" content="The AI video editor inside Claude and ChatGPT. Say one line, pick a style, approve a storyboard, get a finished short. Free.">
-<meta property="og:title" content="Cut To Edit: your edit, in one sentence. Just tell AI what you want.">
-<meta property="og:description" content="Your AI video editor, right inside Claude and ChatGPT. Free.">
+<meta property="og:title" content="Cut To Edit: your edit, in one sentence.">
+<meta property="og:description" content="Just tell AI what you want. The video editor inside Claude and ChatGPT. Free.">
 <meta property="og:image" content="media/after.jpg">
-<meta name="theme-color" content="#F5F5F7">
+<meta name="theme-color" content="#ECECE7">
 <link rel="icon" href="favicon.png">
 <link rel="preload" href="fonts/inter-tight-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
+<!-- reusable drawings -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="cursor" viewBox="0 0 24 30"><path d="M3 2v22l6-5.6 4.2 9.2 3.8-1.7-4.2-9H21z" fill="#141414" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="folder" viewBox="0 0 120 92"><path d="M6 10a6 6 0 0 1 6-6h30l8 9h58a6 6 0 0 1 6 6v8H6z" fill="#3D9BE9"/><rect x="2" y="22" width="116" height="68" rx="7" fill="url(#fg)"/></symbol>
+    <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74C6FF"/><stop offset="1" stop-color="#4AA8F0"/></linearGradient>
+  </defs>
+</svg>
+
 <header class="nav">
-  <a class="wordmark" href="#top" aria-label="Cut To Edit home"><span>Cut To</span> <em>Edit</em></a>
+  <a class="wordmark" href="#top" aria-label="Cut To Edit home">Cut To <em>Edit</em></a>
   <nav aria-label="Sections">
     <a href="#how">How it works</a>
     <a href="#styles">Styles</a>
@@ -29,174 +39,166 @@
 
 <main id="main">
 
-<!-- 1. HERO: the hook video first; feature tags clip onto it as you scroll -->
+<!-- 1. HERO: a design canvas. The headline is being edited; the video rises with notes pinned to it -->
 <section class="hero" id="top">
   <div class="hero-stage">
-    <div class="stickers" aria-hidden="true">
-      <img src="emoji/scissors.webp" alt="" style="--x:6%;--y:20%;--r:-14deg;--d:0s;--k:1.4">
-      <img src="emoji/clapper.webp" alt="" style="--x:93%;--y:13%;--r:12deg;--d:.12s;--k:1">
-      <img src="emoji/film.webp" alt="" style="--x:12%;--y:60%;--r:10deg;--d:.24s;--k:.7">
-      <img src="emoji/popcorn.webp" alt="" style="--x:85%;--y:66%;--r:-10deg;--d:.36s;--k:1.2">
-      <img src="emoji/camera.webp" alt="" style="--x:89%;--y:40%;--r:6deg;--d:.48s;--k:.9">
+    <div class="collage" aria-hidden="true">
+      <figure class="file f1" style="--x:7%;--y:16%;--k:1.3"><img src="media/before.jpg" alt=""><figcaption>take_01.mov</figcaption></figure>
+      <figure class="file folder f2" style="--x:80%;--y:12%;--k:.8"><svg><use href="#folder"/></svg><figcaption>Raw clips</figcaption></figure>
+      <figure class="file f3" style="--x:85%;--y:50%;--k:1.1"><img src="media/sb1.jpg" alt=""><figcaption>storyboard_02.jpg</figcaption></figure>
+      <figure class="file folder f4" style="--x:10%;--y:58%;--k:1.5"><svg><use href="#folder"/></svg><figcaption>Brand kit</figcaption></figure>
     </div>
+
     <div class="hero-copy">
-      <h1><span class="h-line">Your edit, in one sentence.</span> <span class="h-line h-small"><span class="h-grad">Just tell AI what you want.</span> <img class="emo" src="emoji/zap.webp" alt=""></span></h1>
-      <p class="sub">Your AI video editor, right inside Claude &amp; ChatGPT. Free to use. <img class="emo" src="emoji/scissors.webp" alt=""></p>
+      <h1 aria-label="Your edit, in one sentence.">
+        <span class="h-a">Your edit,</span>
+        <span class="h-b">in one</span>
+        <span class="h-c"><span class="sel"><span>sentence.</span><i class="hd hd-l"></i><i class="hd hd-r"></i></span><span class="tip">(that's it!)</span><svg class="cursor c-hero" aria-hidden="true"><use href="#cursor"/></svg></span>
+      </h1>
+      <p class="note note-hero"><svg class="arrow" viewBox="0 0 80 60" aria-hidden="true"><path class="draw" d="M70 52 C48 50 26 40 16 10 M16 10 L9 24 M16 10 L28 18"/></svg>Just tell AI what you want.</p>
       <div class="cta-row">
         <a class="btn" href="download/CutToEdit.mcpb" data-download-primary>Download free</a>
         <a class="link" href="#how">See how it works</a>
       </div>
+      <p class="fine-line">The AI video editor inside Claude &amp; ChatGPT.</p>
     </div>
 
     <div class="hero-phone">
       <figure class="phone">
         <video src="media/launch.mp4" poster="media/launch.jpg" autoplay muted loop playsinline preload="auto" aria-label="A Cut To Edit short: an export stuck at two days left"></video>
-        <button class="sound" type="button" aria-pressed="false"><span aria-hidden="true"><img class="emo" src="emoji/mute.webp" alt=""></span> Tap for sound</button>
+        <button class="sound" type="button" aria-pressed="false">Tap for sound</button>
       </figure>
-      <span class="tag" style="--c:var(--violet)"><img class="emo" src="emoji/scissors.webp" alt=""> Pauses cut</span>
-      <span class="tag" style="--c:var(--amber)"><img class="emo" src="emoji/speech.webp" alt=""> Captions on every word</span>
-      <span class="tag" style="--c:var(--teal)"><img class="emo" src="emoji/sparkles.webp" alt=""> Motion graphics</span>
-      <span class="tag" style="--c:var(--red)"><img class="emo" src="emoji/music.webp" alt=""> Music + sound FX</span>
-      <span class="tag" style="--c:var(--violet)"><img class="emo" src="emoji/palette.webp" alt=""> Colour graded</span>
+      <span class="pin p-l" style="top:8%">pauses cut</span>
+      <span class="pin p-r" style="top:26%">captions on every word</span>
+      <span class="pin p-l" style="top:46%">motion graphics</span>
+      <span class="pin p-r" style="top:63%">music + sound fx</span>
+      <span class="pin p-l" style="top:80%">colour graded</span>
     </div>
-    <p class="hero-end">Ready to post. <img class="emo" src="emoji/rocket.webp" alt=""></p>
+    <p class="hero-end">Ready to <em>post.</em></p>
   </div>
 </section>
 
-<!-- FILM STRIP -->
-<div class="filmstrip" aria-hidden="true">
-  <div class="film-run">
-    <img src="media/sb0.jpg" alt=""><img src="media/style-gen-z-chaos.jpg" alt=""><img src="media/sb1.jpg" alt=""><img src="media/style-premium-launch.jpg" alt=""><img src="media/sb3.jpg" alt=""><img src="media/style-stellar-science.jpg" alt=""><img src="media/sb4.jpg" alt=""><img src="media/style-neon-podcast.jpg" alt=""><img src="media/sb5.jpg" alt=""><img src="media/style-velvet-masterclass.jpg" alt=""><img src="media/sb7.jpg" alt=""><img src="media/style-pop-culture-hot-take.jpg" alt="">
-    <img src="media/sb0.jpg" alt=""><img src="media/style-gen-z-chaos.jpg" alt=""><img src="media/sb1.jpg" alt=""><img src="media/style-premium-launch.jpg" alt=""><img src="media/sb3.jpg" alt=""><img src="media/style-stellar-science.jpg" alt=""><img src="media/sb4.jpg" alt=""><img src="media/style-neon-podcast.jpg" alt=""><img src="media/sb5.jpg" alt=""><img src="media/style-velvet-masterclass.jpg" alt=""><img src="media/sb7.jpg" alt=""><img src="media/style-pop-culture-hot-take.jpg" alt="">
-  </div>
-</div>
-
-<!-- 2. STATEMENT: words light up as you scroll -->
-<section class="scrub" aria-label="No timeline. No plugins. No two-day wait. You type one line and Cut To Edit does the rest.">
-  <div class="scrub-stage">
-    <p class="scrub-text" aria-hidden="true">No timeline. <img class="emo" src="emoji/nogesture.webp" alt=""> No plugins. No two-day wait. <img class="emo" src="emoji/hourglass.webp" alt=""> You type one line, and Cut To <span class="ed">Edit</span> does the rest. <img class="emo" src="emoji/speech.webp" alt=""></p>
+<!-- 2. STATEMENT: letters swapped for editing controls -->
+<section class="scrub" aria-label="No timeline. No plugins. No waiting. Just one sentence.">
+  <div class="scrub-stage" aria-hidden="true">
+    <p class="line">N<span class="obj toggle"><i></i></span> timeline.</p>
+    <p class="line">N<span class="obj rec"><i></i></span> plugins.</p>
+    <p class="line">N<span class="obj play"><i></i></span> waiting.</p>
+    <p class="line line-serif">Just <span class="sel sel-dark"><span>one sentence.</span><i class="hd hd-l"></i><i class="hd hd-r"></i></span></p>
   </div>
 </section>
 
-<!-- EDITOR TIMELINE: an NLE sequence that edits itself as you scroll -->
+<!-- 3. EDITOR TIMELINE: the sequence edits itself as you scroll -->
 <section class="nle" aria-labelledby="nle-h">
   <div class="nle-stage">
-    <h2 id="nle-h">Every layer. Done for you. <img class="emo" src="emoji/star.webp" alt=""></h2>
-    <div class="nle-win" role="img" aria-label="An editing timeline: pauses are cut, then captions, graphics, music and sound effects are added on their own tracks">
-      <div class="nle-bar">
-        <span class="dots"><i></i><i></i><i></i></span>
-        <span class="nle-name">Sequence 01 <b>your_clip.mp4</b></span>
-        <span class="nle-status">Ready</span>
-        <span class="nle-tc">00;00;00;00</span>
-      </div>
-      <div class="nle-ruler"><span></span></div>
-      <div class="nle-tracks">
-        <div class="trk" data-t="v3"><span class="lbl">V3 <em>Graphics</em></span><div class="lane"></div></div>
-        <div class="trk" data-t="v2"><span class="lbl">V2 <em>Captions</em></span><div class="lane"></div></div>
-        <div class="trk trk-v1" data-t="v1"><span class="lbl">V1 <em>Your clip</em></span><div class="lane"></div></div>
-        <div class="trk trk-a" data-t="a1"><span class="lbl">A1 <em>Voice</em></span><div class="lane"></div></div>
-        <div class="trk trk-a" data-t="a2"><span class="lbl">A2 <em>Music</em></span><div class="lane"></div></div>
-        <div class="trk trk-a" data-t="a3"><span class="lbl">A3 <em>SFX</em></span><div class="lane"></div></div>
-        <i class="nle-ph"></i>
+    <h2 id="nle-h">Every layer. <em>Done for you.</em></h2>
+    <div class="nle-wrap">
+      <p class="note note-nle">pauses? gone.<svg class="arrow" viewBox="0 0 80 60" aria-hidden="true"><path class="draw" d="M8 8 C30 10 52 22 62 52 M62 52 L50 44 M62 52 L68 38"/></svg></p>
+      <div class="nle-win" role="img" aria-label="An editing timeline: pauses are cut, then captions, graphics, music and sound effects are added on their own tracks">
+        <div class="nle-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="nle-name">Sequence 01 <b>your_clip.mp4</b></span>
+          <span class="nle-status">Ready</span>
+          <span class="nle-tc">00;00;00;00</span>
+        </div>
+        <div class="nle-ruler"></div>
+        <div class="nle-tracks">
+          <div class="trk" data-t="v3"><span class="lbl">V3 <em>Graphics</em></span><div class="lane"></div></div>
+          <div class="trk" data-t="v2"><span class="lbl">V2 <em>Captions</em></span><div class="lane"></div></div>
+          <div class="trk trk-v1" data-t="v1"><span class="lbl">V1 <em>Your clip</em></span><div class="lane"></div></div>
+          <div class="trk" data-t="a1"><span class="lbl">A1 <em>Voice</em></span><div class="lane"></div></div>
+          <div class="trk" data-t="a2"><span class="lbl">A2 <em>Music</em></span><div class="lane"></div></div>
+          <div class="trk" data-t="a3"><span class="lbl">A3 <em>SFX</em></span><div class="lane"></div></div>
+          <i class="nle-ph"></i>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 3. HOW IT WORKS: cards slide sideways as you scroll -->
+<!-- 4. HOW IT WORKS: frames slide sideways as you scroll -->
 <section class="how" id="how" aria-labelledby="how-h">
   <div class="how-stage">
-    <h2 id="how-h" class="fade">One line in. Finished reel out. <img class="emo" src="emoji/raise.webp" alt=""></h2>
+    <h2 id="how-h" class="fade">Five steps. <em>Zero timelines.</em></h2>
     <div class="how-track">
-      <article class="card" style="--c:var(--violet)">
-        <span class="num">1</span>
-        <h3>Say the magic line <img class="emo" src="emoji/wand.webp" alt=""></h3>
-        <p>In Claude or Codex. That's the whole setup.</p>
-        <div class="vis vis-chat"><span class="bubble">Edit my video with Cut To <span class="ed">Edit</span></span></div>
-      </article>
-      <article class="card" style="--c:var(--amber)">
-        <span class="num">2</span>
-        <h3>Pick a vibe <img class="emo" src="emoji/palette.webp" alt=""></h3>
-        <p>9 styles, "help me choose", or copy any reel.</p>
-        <div class="vis vis-styles"><img src="media/style-gen-z-chaos.jpg" alt="" loading="lazy"><img src="media/style-premium-launch.jpg" alt="" loading="lazy"><img src="media/style-stellar-science.jpg" alt="" loading="lazy"></div>
-      </article>
-      <article class="card" style="--c:var(--teal)">
-        <span class="num">3</span>
-        <h3>Make it yours <img class="emo" src="emoji/label.webp" alt=""></h3>
-        <p>Your fonts, brand colours, stock clips. Only if you want.</p>
-        <div class="vis vis-brand"><b>Aa</b><i style="--s:#7A6AF5"></i><i style="--s:#F0B23A"></i><i style="--s:#22A699"></i><i style="--s:#FF3B2F"></i></div>
-      </article>
-      <article class="card" style="--c:var(--red)">
-        <span class="num">4</span>
-        <h3>Approve the storyboard <img class="emo" src="emoji/check.webp" alt=""></h3>
-        <p>See every key moment first. No surprises.</p>
+      <article class="card"><span class="idx">[01]</span>
+        <div class="vis vis-chat"><span class="bubble">Edit my video with Cut To <span class="ed">Edit</span></span><svg class="cursor c-card"><use href="#cursor"/></svg></div>
+        <h3>Say the line.</h3><p>In Claude or Codex. That's the whole setup.</p></article>
+      <article class="card"><span class="idx">[02]</span>
+        <div class="vis vis-styles"><img src="media/style-gen-z-chaos.jpg" alt="" loading="lazy"><img src="media/style-premium-launch.jpg" alt="" loading="lazy" class="picked"><img src="media/style-stellar-science.jpg" alt="" loading="lazy"></div>
+        <h3>Pick a style.</h3><p>Nine looks, a "help me choose", or copy any reel.</p></article>
+      <article class="card"><span class="idx">[03]</span>
+        <div class="vis vis-brand"><b>Aa</b><span class="sw" style="--s:#141414"></span><span class="sw" style="--s:#EF3B2C"></span><span class="sw" style="--s:#1E6BFF"></span><span class="sw" style="--s:#E9E3D6"></span></div>
+        <h3>Make it yours.</h3><p>Your fonts, brand colours and stock clips. Only if you want.</p></article>
+      <article class="card"><span class="idx">[04]</span>
         <div class="vis vis-sb"><img src="media/sb0.jpg" alt="" loading="lazy"><img src="media/sb1.jpg" alt="" loading="lazy"><img src="media/sb3.jpg" alt="" loading="lazy"><img src="media/sb4.jpg" alt="" loading="lazy"></div>
-      </article>
-      <article class="card card-done" style="--c:var(--violet)">
-        <span class="num">5</span>
-        <h3>Post it <img class="emo" src="emoji/rocket.webp" alt=""></h3>
-        <p>A finished MP4, saved right next to your clip.</p>
-        <div class="vis vis-video"><video src="media/paper.mp4" poster="media/paper.jpg" muted loop playsinline preload="none" aria-label="A finished Gen Z Chaos edit"></video></div>
-      </article>
+        <h3>Approve the storyboard.</h3><p>See every key moment first. No surprises.</p></article>
+      <article class="card"><span class="idx">[05]</span>
+        <div class="vis vis-video"><video src="media/paper.mp4" poster="media/paper.jpg" muted loop playsinline preload="none" aria-label="A finished edit"></video></div>
+        <h3>Post it.</h3><p>A finished MP4, saved right next to your clip.</p></article>
     </div>
   </div>
 </section>
 
-<!-- 4. BEFORE / AFTER -->
+<!-- 5. BEFORE / AFTER -->
 <section class="ba" aria-labelledby="ba-h">
-  <h2 id="ba-h" class="fade">Same take. Main character energy. <img class="emo" src="emoji/sparkles.webp" alt=""></h2>
-  <p class="kicker fade">Drag to compare <img class="emo" src="emoji/point.webp" alt=""></p>
-  <div class="ba-frame">
-    <img src="media/after.jpg" alt="Edited frame with an export graphic and captions" class="ba-after">
-    <div class="ba-before-wrap"><img src="media/before.jpg" alt="Raw frame from the phone" class="ba-before"></div>
-    <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare raw and edited">
-    <i class="ba-handle" aria-hidden="true"></i>
-    <span class="ba-tag ba-tag-l">Raw</span><span class="ba-tag ba-tag-r">Cut To <span class="ed">Edit</span></span>
+  <h2 id="ba-h" class="fade">Same take. <em>Not the same video.</em></h2>
+  <div class="ba-box">
+    <div class="ba-frame">
+      <img src="media/after.jpg" alt="Edited frame with an export graphic and captions" class="ba-after">
+      <div class="ba-before-wrap"><img src="media/before.jpg" alt="Raw frame from the phone" class="ba-before"></div>
+      <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare raw and edited">
+      <i class="ba-handle" aria-hidden="true"></i>
+    </div>
+    <i class="bh" style="left:0;top:0"></i><i class="bh" style="left:50%;top:0"></i><i class="bh" style="left:100%;top:0"></i><i class="bh" style="left:0;top:50%"></i><i class="bh" style="left:100%;top:50%"></i><i class="bh" style="left:0;top:100%"></i><i class="bh" style="left:50%;top:100%"></i><i class="bh" style="left:100%;top:100%"></i>
+    <span class="ba-name ba-l">raw.mov</span><span class="ba-name ba-r">cut_to_edit.mp4</span>
+    <p class="note note-ba">drag me<svg class="arrow" viewBox="0 0 80 60" aria-hidden="true"><path class="draw" d="M6 20 C26 8 50 10 70 38 M70 38 L56 34 M70 38 L70 24"/></svg></p>
   </div>
 </section>
 
-<!-- 5. THE RACE -->
+<!-- 6. THE RACE -->
 <section class="race" aria-labelledby="race-h">
-  <h2 id="race-h" class="fade">Same video. Very different wait. <img class="emo" src="emoji/stopwatch.webp" alt=""></h2>
+  <h2 id="race-h" class="fade">Same video. <em>Very different wait.</em></h2>
   <div class="lanes">
-    <div class="lane" style="--w:100%;--c:var(--red)"><span class="who"><img class="emo" src="emoji/technologist.webp" alt=""> Hire an editor</span><div class="bar"><b>2 days</b></div></div>
-    <div class="lane" style="--w:44%;--c:var(--amber)"><span class="who"><img class="emo" src="emoji/tools.webp" alt=""> Do it yourself</span><div class="bar"><b>7 hours</b></div></div>
-    <div class="lane lane-us" style="--w:12%;--c:var(--teal)"><span class="who"><img class="emo" src="emoji/zap.webp" alt=""> Cut To <span class="ed">Edit</span></span><div class="bar"><b>~30 min</b></div></div>
+    <div class="lane" style="--w:100%"><span class="who">Hire an editor</span><div class="bar"><b>2 days</b></div></div>
+    <div class="lane" style="--w:44%"><span class="who">Do it yourself</span><div class="bar"><b>7 hours</b></div></div>
+    <div class="lane lane-us" style="--w:12%"><span class="who">Cut To <span class="ed">Edit</span></span><div class="bar"><b>~30 min</b></div>
+      <svg class="ring" viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true"><path class="draw" d="M40 70 C30 30 140 10 230 22 C290 32 296 80 220 96 C140 110 30 102 22 66 C16 36 120 14 260 26"/></svg>
+      <span class="note note-race">that's us</span></div>
   </div>
-  <p class="note fade">Bars not to scale. Ours would be invisible. <img class="emo" src="emoji/wink.webp" alt=""></p>
 </section>
 
-<!-- 6. STYLES -->
+<!-- 7. STYLES: a scattered archive -->
 <section class="styles" id="styles" aria-labelledby="styles-h">
-  <div class="styles-head">
-    <h2 id="styles-h" class="fade">9 styles. Or copy any reel's vibe. <img class="emo" src="emoji/cool.webp" alt=""></h2>
-  </div>
-  <div class="reel" tabindex="0" aria-label="Styles, scroll sideways">
-    <article class="style-card" style="--c:var(--violet)"><img src="media/style-gen-z-chaos.jpg" alt="" loading="lazy"><h3>Gen Z Chaos</h3><p>Stickers, bounce, chaos <img class="emo" src="emoji/zany.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--amber)"><img src="media/style-premium-launch.jpg" alt="" loading="lazy"><h3>Premium Launch</h3><p>Sleek product drops <img class="emo" src="emoji/gem.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--teal)"><img src="media/style-stellar-science.jpg" alt="" loading="lazy"><h3>Stellar Science</h3><p>Mind-blowing facts <img class="emo" src="emoji/galaxy.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--red)"><img src="media/style-midnight-confessional.jpg" alt="" loading="lazy"><h3>Midnight Confessional</h3><p>Real talk, warm film <img class="emo" src="emoji/candle.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--violet)"><img src="media/style-pop-culture-hot-take.jpg" alt="" loading="lazy"><h3>Pop Culture Hot Take</h3><p>Spicy opinions <img class="emo" src="emoji/pepper.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--amber)"><img src="media/style-neon-podcast.jpg" alt="" loading="lazy"><h3>Neon Podcast</h3><p>Clips that glow <img class="emo" src="emoji/mic.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--teal)"><img src="media/style-notebook-explainer.jpg" alt="" loading="lazy"><h3>Notebook Explainer</h3><p>Calm, clear teaching <img class="emo" src="emoji/notebook.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--red)"><img src="media/style-velvet-masterclass.jpg" alt="" loading="lazy"><h3>Velvet Masterclass</h3><p>Coach-level class <img class="emo" src="emoji/wine.webp" alt=""></p></article>
-    <article class="style-card" style="--c:var(--violet)"><img src="media/style-paper-collage-doc.jpg" alt="" loading="lazy"><h3>Paper Collage</h3><p>History and data <img class="emo" src="emoji/map.webp" alt=""></p></article>
-    <article class="style-card style-own" style="--c:var(--amber)"><div class="own-art" aria-hidden="true"><img class="emo" src="emoji/repeat.webp" alt=""></div><h3>Copy any reel</h3><p>Send a reel. Get the look.</p></article>
+  <div class="archive">
+    <h2 id="styles-h" class="fade">Nine styles. <em>Or yours.</em></h2>
+    <figure class="arc" style="--x:4%;--y:4%"><span class="idx">[01]</span><img src="media/style-gen-z-chaos.jpg" alt="" loading="lazy"><figcaption>gen_z_chaos.jpg</figcaption></figure>
+    <figure class="arc" style="--x:30%;--y:0%"><span class="idx">[02]</span><img src="media/style-premium-launch.jpg" alt="" loading="lazy"><figcaption>premium_launch.jpg</figcaption></figure>
+    <figure class="arc" style="--x:58%;--y:6%"><span class="idx">[03]</span><img src="media/style-stellar-science.jpg" alt="" loading="lazy"><figcaption>stellar_science.jpg</figcaption></figure>
+    <figure class="arc" style="--x:82%;--y:1%"><span class="idx">[04]</span><img src="media/style-midnight-confessional.jpg" alt="" loading="lazy"><figcaption>midnight_confessional.jpg</figcaption></figure>
+    <figure class="arc" style="--x:1%;--y:56%"><span class="idx">[05]</span><img src="media/style-pop-culture-hot-take.jpg" alt="" loading="lazy"><figcaption>pop_culture_hot_take.jpg</figcaption></figure>
+    <figure class="arc" style="--x:20%;--y:76%"><span class="idx">[06]</span><img src="media/style-neon-podcast.jpg" alt="" loading="lazy"><figcaption>neon_podcast.jpg</figcaption></figure>
+    <figure class="arc" style="--x:44%;--y:80%"><span class="idx">[07]</span><img src="media/style-notebook-explainer.jpg" alt="" loading="lazy"><figcaption>notebook_explainer.jpg</figcaption></figure>
+    <figure class="arc" style="--x:66%;--y:74%"><span class="idx">[08]</span><img src="media/style-velvet-masterclass.jpg" alt="" loading="lazy"><figcaption>velvet_masterclass.jpg</figcaption></figure>
+    <figure class="arc" style="--x:86%;--y:54%"><span class="idx">[09]</span><img src="media/style-paper-collage-doc.jpg" alt="" loading="lazy"><figcaption>paper_collage.jpg</figcaption></figure>
+    <figure class="arc arc-folder" style="--x:80%;--y:30%"><svg><use href="#folder"/></svg><figcaption>Copy any reel</figcaption></figure>
+    <p class="note note-arc">send a reel,<br>get the look</p>
   </div>
 </section>
 
-<!-- 7. WHY -->
-<section class="why" aria-label="Why Cut To Edit">
+<!-- 8. WHY: three folders -->
+<section class="why" aria-labelledby="why-h">
+  <h2 id="why-h" class="fade">Why it's <em>different.</em></h2>
   <div class="why-grid">
-    <article style="--c:var(--violet)"><span class="big-emoji" aria-hidden="true"><img class="emo" src="emoji/lock.webp" alt=""></span><h3>Private by default.</h3><p>Your footage never leaves your laptop.</p></article>
-    <article style="--c:var(--amber)"><span class="big-emoji" aria-hidden="true"><img class="emo" src="emoji/money.webp" alt=""></span><h3>Free. Seriously.</h3><p>Runs on the Claude or ChatGPT plan you already have.</p></article>
-    <article style="--c:var(--teal)"><span class="big-emoji" aria-hidden="true"><img class="emo" src="emoji/clapper.webp" alt=""></span><h3>Storyboard first.</h3><p>Approve every moment before it renders.</p></article>
+    <article><svg class="fold"><use href="#folder"/></svg><h3>Private</h3><p>Your footage never leaves your laptop.</p></article>
+    <article><svg class="fold"><use href="#folder"/></svg><h3>Free</h3><p>Runs on the Claude or ChatGPT plan you already have.</p></article>
+    <article><svg class="fold"><use href="#folder"/></svg><h3>Storyboard first</h3><p>Approve every moment before it renders.</p></article>
   </div>
 </section>
 
-<!-- 8. INSTALL -->
+<!-- 9. INSTALL -->
 <section class="install" id="install" aria-labelledby="install-h">
-  <h2 id="install-h" class="fade">Set up in 2 minutes. <img class="emo" src="emoji/tools.webp" alt=""></h2>
+  <h2 id="install-h" class="fade">Set up in <em>two minutes.</em></h2>
   <div class="tabs" role="tablist" aria-label="Choose your app">
     <button role="tab" aria-selected="true" aria-controls="tab-desktop" id="t-desktop" data-tab="desktop">Claude Desktop</button>
     <button role="tab" aria-selected="false" aria-controls="tab-code" id="t-code" data-tab="code" tabindex="-1">Claude Code</button>
@@ -210,8 +212,8 @@
           <a class="btn" href="download/CutToEdit.mcpb">Windows</a>
           <a class="btn btn-ghost" href="download/CutToEdit-Installer.zip">Mac</a>
         </div></li>
-      <li><b>Open it with Claude</b> and hit Install. <span class="muted">On Mac: unzip, right-click › Open With › Claude.</span></li>
-      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q> <img class="emo" src="emoji/clapper.webp" alt=""></li>
+      <li><b>Open it with Claude</b> and click Install. <span class="muted">On Mac: unzip, then right-click › Open With › Claude.</span></li>
+      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
     </ol>
   </div>
 
@@ -219,9 +221,9 @@
     <ol class="install-steps">
       <li><b>Install uv</b>
         <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button class="copy" type="button">Copy</button></pre></li>
-      <li><b>Add Cut To <span class="ed">Edit</span></b>
+      <li><b>Add Cut To Edit</b>
         <pre><code>claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/Cut.To.Edit cuttoedit</code><button class="copy" type="button">Copy</button></pre></li>
-      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q> <img class="emo" src="emoji/clapper.webp" alt=""></li>
+      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
     </ol>
   </div>
 
@@ -235,29 +237,29 @@ command = "uvx"
 args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
 startup_timeout_sec = 180
 tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></pre></li>
-      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q> <img class="emo" src="emoji/clapper.webp" alt=""></li>
+      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
     </ol>
   </div>
 </section>
 
-<!-- 9. FAQ -->
+<!-- 10. FAQ -->
 <section class="faq" aria-labelledby="faq-h">
-  <h2 id="faq-h" class="fade">Quick answers. <img class="emo" src="emoji/raisehand.webp" alt=""></h2>
-  <details><summary>Is it really free?</summary><p>Yes. <img class="emo" src="emoji/money.webp" alt=""> For personal and commercial videos.</p></details>
-  <details><summary>Does my video get uploaded?</summary><p>Nope. <img class="emo" src="emoji/lock.webp" alt=""> Everything is edited on your own computer.</p></details>
-  <details><summary>How long does it take?</summary><p>Storyboard in about a minute. Final video in 10 to 30. <img class="emo" src="emoji/coffee.webp" alt=""></p></details>
+  <h2 id="faq-h" class="fade">Quick <em>answers.</em></h2>
+  <details><summary>Is it really free?</summary><p>Yes. For personal and commercial videos.</p></details>
+  <details><summary>Does my video get uploaded?</summary><p>No. Everything is edited on your own computer.</p></details>
+  <details><summary>How long does it take?</summary><p>The storyboard in about a minute. The final video in 10 to 30.</p></details>
   <details><summary>What do I need?</summary><p>A Windows or Mac laptop with 8 GB RAM, Claude (or Codex) and a vertical clip of you talking.</p></details>
   <details><summary>Does it work with ChatGPT?</summary><p>Yes, through Codex, which comes with ChatGPT plans.</p></details>
 </section>
 
-<!-- 10. CLOSING -->
+<!-- 11. CLOSING -->
 <section class="closing" aria-labelledby="close-h">
   <div class="phones">
     <figure class="phone phone-s"><video src="media/science.mp4" poster="media/science.jpg" muted loop playsinline preload="none" aria-label="Stellar Science style edit"></video></figure>
     <figure class="phone phone-m"><video src="media/launch.mp4" poster="media/launch.jpg" muted loop playsinline preload="none" aria-label="Premium Launch style edit"></video></figure>
     <figure class="phone phone-s"><video src="media/paper.mp4" poster="media/paper.jpg" muted loop playsinline preload="none" aria-label="Gen Z Chaos style edit"></video></figure>
   </div>
-  <h2 id="close-h" class="fade">Record today. <span class="h-grad">Post tonight.</span> <img class="emo" src="emoji/rocket.webp" alt=""></h2>
+  <h2 id="close-h" class="fade">Record today. <span class="nowrap">Post <span class="sel sel-dark"><span><em>tonight.</em></span><i class="hd hd-l"></i><i class="hd hd-r"></i></span></span></h2>
   <div class="cta-row cta-center">
     <a class="btn btn-light" href="download/CutToEdit.mcpb" data-download-primary>Download free</a>
     <a class="link link-light" href="https://github.com/prashdev/Cut.To.Edit">View on GitHub</a>
@@ -266,7 +268,7 @@ tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></p
 </main>
 
 <footer class="foot">
-  <a class="wordmark" href="#top"><span>Cut To</span> <em>Edit</em></a>
+  <a class="wordmark" href="#top">Cut To <em>Edit</em></a>
   <p>Made by Prasheek Kamble. © 2026. <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/LICENSE">Licence</a>, <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/THIRD_PARTY_NOTICES.md">notices</a>, <a href="https://github.com/prashdev/Cut.To.Edit/issues">support</a>.</p>
   <p class="fine">Claude, ChatGPT and Codex are trademarks of their owners. Cut To <span class="ed">Edit</span> is independent.</p>
 </footer>

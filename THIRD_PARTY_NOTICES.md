@@ -41,5 +41,3 @@ with code at render time and carry no third-party rights.
 No third-party logos are included. Product names such as Claude, ChatGPT, Codex, Instagram, YouTube
 and TikTok are trademarks of their owners. They are used only to describe compatibility.
 
-## Fluent Emoji (website only)
-The 3D emoji on the website (`docs/emoji/`) are Microsoft Fluent Emoji, © Microsoft Corporation, used under the MIT License (see `docs/emoji/LICENSE.txt`).

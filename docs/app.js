@@ -14,8 +14,8 @@
   $$('[data-download]').forEach(a => a.addEventListener('click', () => selectTab('desktop')));
 
   /* ---------- hero: copy lifts away, phone rises to centre, feature tags clip on ---------- */
-  const stk = $('.stickers'), stickers = $$('.stickers img');
-  const hero = $('.hero'), copy = $('.hero-copy'), phone = $('.hero-phone'), tags = $$('.hero-phone .tag'), end = $('.hero-end');
+  const col = $('.collage'), files = $$('.collage .file');
+  const hero = $('.hero'), copy = $('.hero-copy'), phone = $('.hero-phone'), tags = $$('.hero-phone .pin'), end = $('.hero-end');
   let startY = 0;
   const measure = () => {
     if (reduce) return;
@@ -30,24 +30,18 @@
     const p = progress(hero), e = ease(clamp(p / .42));
     copy.style.opacity = 1 - clamp(p / .22);
     copy.style.transform = `translateY(${-p * 260}px) scale(${1 - clamp(p / .22) * .06})`;
-    stk.style.opacity = 1 - clamp(p / .3);
-    stickers.forEach(im => im.style.setProperty('--py', `${-p * 600 * (+im.style.getPropertyValue('--k') || 1)}px`));
+    col.style.opacity = 1 - clamp(p / .3);
+    files.forEach(f => f.style.setProperty('--py', `${-p * 700 * (+f.style.getPropertyValue('--k') || 1)}px`));
     phone.style.setProperty('--y', `${(1 - e) * startY}px`);
     phone.style.setProperty('--s', (.94 + e * .06).toFixed(4));
     tags.forEach((t, k) => t.classList.toggle('on', p > .4 + k * .08));
     end.classList.toggle('on', p > .86);
   }
 
-  /* ---------- statement: each word lights up as you scroll ---------- */
-  const scrub = $('.scrub'), st = $('.scrub-text');
-  [...st.childNodes].forEach(n => {
-    if (n.nodeType === 3) { const f = document.createDocumentFragment();
-      n.textContent.split(/(\s+)/).forEach(t => { if (!t) return; if (/^\s+$/.test(t)) f.append(t); else { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = t; f.append(sp); } });
-      n.replaceWith(f); }
-    else { const sp = document.createElement('span'); sp.className = 'w'; n.replaceWith(sp); sp.append(n); }
-  });
-  const sw = $$('.w', st);
-  function scrubFrame() { const p = progress(scrub); const n = Math.round(clamp((p - .08) / .75) * sw.length); sw.forEach((s, k) => s.classList.toggle('lit', k < n)); }
+  /* ---------- statement: one line at a time, then the selection ---------- */
+  const scrub = $('.scrub'), lines = $$('.scrub .line'), ssel = $('.scrub .sel');
+  function scrubFrame() { const p = progress(scrub); lines.forEach((l, k) => l.classList.toggle('lit', p > .08 + k * .2)); ssel.classList.toggle('on', p > .74); }
+  if (reduce) { lines.forEach(l => l.classList.add('lit')); }
 
   /* ---------- how: cards slide sideways while the section is pinned ---------- */
   const how = $('.how'), track = $('.how-track');
@@ -69,7 +63,7 @@
   v1.forEach((c, k) => c.style.setProperty('--img', `url(media/${['before', 'sb0', 'sb1', 'sb3', 'sb4', 'sb5'][k]}.jpg)`));
   const gaps = raw.slice(0, -1).map(([a, b], k) => mk('v1', b, raw[k + 1][0] - b, 'gap', '<span>pause</span>'));
   const razors = raw.slice(1).map(([a]) => { const r = document.createElement('i'); r.className = 'razor'; lanes.v1.append(r); return r; });
-  const caps = [[1, 8, 'SAY NO'], [10, 9, 'TO SLOP'], [21, 10, '2 DAYS?'], [33, 11, 'NOT ANYMORE'], [46, 9, '30 MIN'], [57, 16, 'CUT TO EDIT']].map(([l, w, t]) => mk('v2', l, w, '', `<span>${t}</span>`, 'var(--amber)'));
+  const caps = [[1, 8, 'YOUR EDIT'], [10, 9, 'IN ONE'], [21, 10, 'SENTENCE'], [33, 11, 'NO TIMELINE'], [46, 9, '30 MIN'], [57, 16, 'CUT TO EDIT']].map(([l, w, t]) => mk('v2', l, w, '', `<span>${t}</span>`, 'var(--amber)'));
   const gfx = [[2, 20, 'Export window'], [27, 19, 'Checklist'], [50, 23, 'Logo reveal']].map(([l, w, t]) => { const c = mk('v3', l, w, '', `<span>${t}</span>`, 'var(--violet)');
     [8, 92].forEach(x => { const k = document.createElement('i'); k.className = 'kf'; k.style.left = x + '%'; c.append(k); }); return c; });
   const mus = [mk('a2', 0, 74, '', wave(90, 11) + '<span>Hype beat</span>', 'var(--teal)')];
@@ -88,9 +82,9 @@
     gfx.forEach((c, k) => c.classList.toggle('on', p > .5 + k * .035));
     mus.forEach(c => c.classList.toggle('on', p > .63));
     sfx.forEach((c, k) => c.classList.toggle('on', p > .7 + k * .02));
-    const sweep = phase(p, .8, .97), labels = ['Ready', 'scissors|Cutting pauses', 'speech|Adding captions', 'sparkles|Motion graphics', 'music|Music + sound FX', 'clapper|Rendering', 'check|Done'];
+    const sweep = phase(p, .8, .97), labels = ['Ready', 'Cutting pauses…', 'Adding captions…', 'Motion graphics…', 'Music + sound fx…', 'Rendering…', 'Done ✓'];
     const st = p < .1 ? 0 : p < .32 ? 1 : p < .48 ? 2 : p < .62 ? 3 : p < .8 ? 4 : sweep < 1 ? 5 : 6;
-    if (status.dataset.s != st) { status.dataset.s = st; const [ic, tx] = labels[st].includes('|') ? labels[st].split('|') : ['', labels[st]]; status.innerHTML = (ic ? `<img class="emo" src="emoji/${ic}.webp" alt=""> ` : '') + tx; status.classList.toggle('done', st === 6); }
+    if (status.dataset.s != st) { status.dataset.s = st; status.textContent = labels[st]; status.classList.toggle('done', st === 6); }
     const lw = $('.lbl').offsetWidth, w = ntr.clientWidth - lw;
     nph.style.setProperty('--px', `${sweep * .74 * w}px`);
     const secs = sweep * 30; ntc.textContent = `00;00;${String(Math.floor(secs)).padStart(2, '0')};${String(Math.floor((secs % 1) * 30)).padStart(2, '0')}`;
@@ -98,7 +92,7 @@
   nleFrame();
 
   /* ---------- nav goes dark over dark sections ---------- */
-  const nav = $('.nav'), darks = $$('.scrub, .nle, .filmstrip, .race, .closing');
+  const nav = $('.nav'), darks = $$('.scrub, .nle, .closing');
   function navFrame() { const on = darks.some(d => { const r = d.getBoundingClientRect(); return r.top <= 26 && r.bottom >= 26; }); nav.classList.toggle('dark', on); }
 
   /* ---------- bottom timeline: scroll = playhead + timecode ---------- */
@@ -119,9 +113,17 @@
   }
   requestAnimationFrame(frame);
 
+  /* ---------- hand-drawn lines draw themselves; selections sweep ---------- */
+  $$('.draw').forEach(d => d.setAttribute('pathLength', 1));
+  const heroSel = $('.hero .sel'), heroArrow = $('.note-hero .draw');
+  setTimeout(() => heroSel.classList.add('on'), reduce ? 0 : 750);
+  setTimeout(() => heroArrow.classList.add('in'), reduce ? 0 : 1700);
+
   /* ---------- one-time reveals ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .3 });
-  $$('.fade, .lanes, .phones').forEach(el => io.observe(el));
+  $$('.fade, .lanes, .phones, .note-nle, .note-ba').forEach(el => io.observe(el));
+  const cio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { setTimeout(() => e.target.classList.add('on'), 500); cio.unobserve(e.target); } }), { threshold: .8 });
+  $$('.closing .sel').forEach(el => cio.observe(el));
 
   /* ---------- videos play only while on screen ---------- */
   const vio = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && !(reduce && v !== hv)) v.play().catch(() => {}); else v.pause(); }), { threshold: .2 });
@@ -133,7 +135,7 @@
   sb.addEventListener('click', () => {
     hv.muted = !hv.muted; if (!hv.muted) { hv.currentTime = 0; hv.play(); }
     sb.setAttribute('aria-pressed', String(!hv.muted));
-    sb.innerHTML = hv.muted ? '<img class="emo" src="emoji/mute.webp" alt=""> Tap for sound' : '<img class="emo" src="emoji/speaker.webp" alt=""> Sound on';
+    sb.textContent = hv.muted ? 'Tap for sound' : 'Sound on';
   });
 
   /* ---------- before / after ---------- */
@@ -145,16 +147,6 @@
       ba.style.setProperty('--p', v + '%'); range.value = v; if (q < 1) requestAnimationFrame(anim); };
     requestAnimationFrame(anim);
   }), { threshold: .6 }).observe(ba);
-
-  /* ---------- styles reel: drag with a little throw ---------- */
-  const reel = $('.reel'); let down = false, sx = 0, sl = 0, lastX = 0, v = 0, moved = false;
-  reel.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = lastX = e.clientX; sl = reel.scrollLeft; reel.classList.add('dragging'); reel.setPointerCapture(e.pointerId); });
-  reel.addEventListener('pointermove', e => { if (!down) return; v = e.clientX - lastX; lastX = e.clientX; if (Math.abs(e.clientX - sx) > 4) moved = true; reel.scrollLeft = sl - (e.clientX - sx); });
-  const stop = () => { if (!down) return; down = false;
-    if (reduce) { reel.classList.remove('dragging'); return; }
-    let vv = -v * 1.4; const glide = () => { reel.scrollLeft += vv; vv *= .92; if (Math.abs(vv) > .5) requestAnimationFrame(glide); else reel.classList.remove('dragging'); }; requestAnimationFrame(glide); };
-  reel.addEventListener('pointerup', stop); reel.addEventListener('pointercancel', stop);
-  reel.addEventListener('click', e => { if (moved) e.preventDefault(); }, true);
 
   /* ---------- install tabs (arrow keys move between them) ---------- */
   const tabs = $$('[role=tab]');
