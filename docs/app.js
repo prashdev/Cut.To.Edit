@@ -14,6 +14,7 @@
   $$('[data-download]').forEach(a => a.addEventListener('click', () => selectTab('desktop')));
 
   /* ---------- hero: copy lifts away, phone rises to centre, feature tags clip on ---------- */
+  const stk = $('.stickers'), stickers = $$('.stickers img');
   const hero = $('.hero'), copy = $('.hero-copy'), phone = $('.hero-phone'), tags = $$('.hero-phone .tag'), end = $('.hero-end');
   let startY = 0;
   const measure = () => {
@@ -29,6 +30,8 @@
     const p = progress(hero), e = ease(clamp(p / .42));
     copy.style.opacity = 1 - clamp(p / .22);
     copy.style.transform = `translateY(${-p * 260}px) scale(${1 - clamp(p / .22) * .06})`;
+    stk.style.opacity = 1 - clamp(p / .3);
+    stickers.forEach(im => im.style.setProperty('--py', `${-p * 600 * (+im.style.getPropertyValue('--k') || 1)}px`));
     phone.style.setProperty('--y', `${(1 - e) * startY}px`);
     phone.style.setProperty('--s', (.94 + e * .06).toFixed(4));
     tags.forEach((t, k) => t.classList.toggle('on', p > .4 + k * .08));
@@ -37,8 +40,13 @@
 
   /* ---------- statement: each word lights up as you scroll ---------- */
   const scrub = $('.scrub'), st = $('.scrub-text');
-  st.innerHTML = st.textContent.trim().split(/\s+/).map(w => `<span>${w}</span>`).join(' ');
-  const sw = $$('span', st);
+  [...st.childNodes].forEach(n => {
+    if (n.nodeType === 3) { const f = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(t => { if (!t) return; if (/^\s+$/.test(t)) f.append(t); else { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = t; f.append(sp); } });
+      n.replaceWith(f); }
+    else { const sp = document.createElement('span'); sp.className = 'w'; n.replaceWith(sp); sp.append(n); }
+  });
+  const sw = $$('.w', st);
   function scrubFrame() { const p = progress(scrub); const n = Math.round(clamp((p - .08) / .75) * sw.length); sw.forEach((s, k) => s.classList.toggle('lit', k < n)); }
 
   /* ---------- how: cards slide sideways while the section is pinned ---------- */
@@ -47,8 +55,50 @@
   sizeHow();
   function howFrame() { const p = progress(how); track.style.transform = `translateX(${-clamp((p - .1) / .8) * Math.max(0, track.scrollWidth - innerWidth)}px)`; }
 
+
+  /* ---------- editor timeline: the sequence edits itself as you scroll ---------- */
+  const nle = $('.nle'), lanes = Object.fromEntries($$('.trk').map(t => [t.dataset.t, $('.lane', t)]));
+  const wave = (n, seed) => { let x = seed, b = ''; for (let i = 0; i < n; i++) { x = (x * 9301 + 49297) % 233280; const h = 18 + (x / 233280) * 64 * (0.55 + 0.45 * Math.sin(i / 3)); b += `<rect x="${i * 4 + 1}" y="${50 - h / 2}" width="2" height="${h}" rx="1"/>`; }
+    return `<svg viewBox="0 0 ${n * 4} 100" preserveAspectRatio="none" fill="#fff">${b}</svg>`; };
+  const mk = (lane, l, w, cls, html, c) => { const d = document.createElement('div'); d.className = 'clip ' + (cls || ''); d.style.left = l + '%'; d.style.width = w + '%'; if (c) d.style.setProperty('--c', c); d.innerHTML = html || ''; lanes[lane].append(d); return d; };
+  // raw take: speech with pauses between
+  const raw = [[0, 13], [17, 31], [36, 50], [55, 68], [73, 86], [91, 100]];
+  let acc = 0; const packed = raw.map(([a, b]) => { const l = acc; acc += b - a; return l; });
+  const v1 = raw.map(([a, b], k) => mk('v1', a, b - a, 'thumb', '', '#3b3f73'));
+  const a1 = raw.map(([a, b], k) => mk('a1', a, b - a, '', wave(30, k + 3), '#2f7d6f'));
+  v1.forEach((c, k) => c.style.setProperty('--img', `url(media/${['before', 'sb0', 'sb1', 'sb3', 'sb4', 'sb5'][k]}.jpg)`));
+  const gaps = raw.slice(0, -1).map(([a, b], k) => mk('v1', b, raw[k + 1][0] - b, 'gap', '<span>pause</span>'));
+  const razors = raw.slice(1).map(([a]) => { const r = document.createElement('i'); r.className = 'razor'; lanes.v1.append(r); return r; });
+  const caps = [[1, 8, 'SAY NO'], [10, 9, 'TO SLOP'], [21, 10, '2 DAYS?'], [33, 11, 'NOT ANYMORE'], [46, 9, '30 MIN'], [57, 16, 'CUT TO EDIT']].map(([l, w, t]) => mk('v2', l, w, '', `<span>${t}</span>`, 'var(--amber)'));
+  const gfx = [[2, 20, 'Export window'], [27, 19, 'Checklist'], [50, 23, 'Logo reveal']].map(([l, w, t]) => { const c = mk('v3', l, w, '', `<span>${t}</span>`, 'var(--violet)');
+    [8, 92].forEach(x => { const k = document.createElement('i'); k.className = 'kf'; k.style.left = x + '%'; c.append(k); }); return c; });
+  const mus = [mk('a2', 0, 74, '', wave(90, 11) + '<span>Hype beat</span>', 'var(--teal)')];
+  const sfx = [[1, 'whoosh'], [21, 'boom'], [27, 'pop'], [46, 'ding'], [50, 'swish']].map(([l, t]) => mk('a3', l, 5.5, '', `<span>${t}</span>`, 'var(--red)'));
+  const status = $('.nle-status'), ntc = $('.nle-tc'), nph = $('.nle-ph'), ntr = $('.nle-tracks');
+  const phase = (p, a, b) => clamp((p - a) / (b - a));
+  function nleFrame() {
+    const p = reduce ? 1 : progress(nle);
+    v1.concat(a1).forEach(c => c.classList.add('on'));
+    const showRaz = p > .08, cut = phase(p, .14, .3), e = ease(cut);
+    razors.forEach(r => r.classList.toggle('on', showRaz && cut < 1));
+    razors.forEach((r, k) => r.style.left = raw[k + 1][0] + '%');
+    gaps.forEach(g => { g.classList.toggle('cut', p > .12); g.classList.toggle('on', p <= .12); });
+    raw.forEach(([a], k) => { const l = a + (packed[k] - a) * e; v1[k].style.left = l + '%'; a1[k].style.left = l + '%'; });
+    caps.forEach((c, k) => c.classList.toggle('on', p > .34 + k * .025));
+    gfx.forEach((c, k) => c.classList.toggle('on', p > .5 + k * .035));
+    mus.forEach(c => c.classList.toggle('on', p > .63));
+    sfx.forEach((c, k) => c.classList.toggle('on', p > .7 + k * .02));
+    const sweep = phase(p, .8, .97), labels = ['Ready', 'scissors|Cutting pauses', 'speech|Adding captions', 'sparkles|Motion graphics', 'music|Music + sound FX', 'clapper|Rendering', 'check|Done'];
+    const st = p < .1 ? 0 : p < .32 ? 1 : p < .48 ? 2 : p < .62 ? 3 : p < .8 ? 4 : sweep < 1 ? 5 : 6;
+    if (status.dataset.s != st) { status.dataset.s = st; const [ic, tx] = labels[st].includes('|') ? labels[st].split('|') : ['', labels[st]]; status.innerHTML = (ic ? `<img class="emo" src="emoji/${ic}.webp" alt=""> ` : '') + tx; status.classList.toggle('done', st === 6); }
+    const lw = $('.lbl').offsetWidth, w = ntr.clientWidth - lw;
+    nph.style.setProperty('--px', `${sweep * .74 * w}px`);
+    const secs = sweep * 30; ntc.textContent = `00;00;${String(Math.floor(secs)).padStart(2, '0')};${String(Math.floor((secs % 1) * 30)).padStart(2, '0')}`;
+  }
+  nleFrame();
+
   /* ---------- nav goes dark over dark sections ---------- */
-  const nav = $('.nav'), darks = $$('.scrub, .race, .closing');
+  const nav = $('.nav'), darks = $$('.scrub, .nle, .filmstrip, .race, .closing');
   function navFrame() { const on = darks.some(d => { const r = d.getBoundingClientRect(); return r.top <= 26 && r.bottom >= 26; }); nav.classList.toggle('dark', on); }
 
   /* ---------- bottom timeline: scroll = playhead + timecode ---------- */
@@ -60,7 +110,7 @@
     const y = scrollY;
     if (y !== last) {
       last = y;
-      if (!reduce) { heroFrame(); scrubFrame(); howFrame(); }
+      if (!reduce) { heroFrame(); scrubFrame(); howFrame(); nleFrame(); }
       navFrame();
       const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? y / max : 0;
       tc.textContent = fmtTC(p * 30); php.style.left = (p * tl.clientWidth) + 'px';
@@ -83,7 +133,7 @@
   sb.addEventListener('click', () => {
     hv.muted = !hv.muted; if (!hv.muted) { hv.currentTime = 0; hv.play(); }
     sb.setAttribute('aria-pressed', String(!hv.muted));
-    sb.innerHTML = hv.muted ? '<span aria-hidden="true">🔇</span> Tap for sound' : '<span aria-hidden="true">🔊</span> Sound on';
+    sb.innerHTML = hv.muted ? '<img class="emo" src="emoji/mute.webp" alt=""> Tap for sound' : '<img class="emo" src="emoji/speaker.webp" alt=""> Sound on';
   });
 
   /* ---------- before / after ---------- */
