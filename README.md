@@ -137,5 +137,5 @@ Cut To Edit is **free to use, for personal and commercial videos**, under the
 machine. You may not resell it, offer it as a service, or publish modified versions. The videos you make are yours.
 Third-party models, fonts and libraries keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Made in Mumbai by Prasheek Kamble, [Cutting Film Entertainment](https://github.com/prashdev). Questions and
+Made by [Prasheek Kamble](https://github.com/prashdev). Questions and
 bug reports go in [Issues](https://github.com/prashdev/Cut.To.Edit/issues).
