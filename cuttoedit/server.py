@@ -76,6 +76,7 @@ def _grid(paths, w=360, cols=4):
 
 
 def _project(pid):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(pid)): raise ValueError(f"unknown project_id {pid}")
     d = env.PROJECTS / pid
     if not (d / "meta.json").exists(): raise ValueError(f"unknown project_id {pid}; call start_project first")
     return d, json.loads((d / "meta.json").read_text())
@@ -115,10 +116,31 @@ def _media_refs(obj, md):
         return re.sub(r"media:([A-Za-z0-9._-]+)", lambda m: (md / m.group(1)).as_uri(), obj)
     return obj
 
+_PATHISH = re.compile(r"^(~|/|\\\\|[A-Za-z]:[\\/])")
+_FILEURI = re.compile(r"file://[^\s\"'()<>]+")
+
+
+_PATHKEYS = {"src", "music_file", "music", "file", "path", "logo", "image", "img", "video", "font", "sfx", "watermark"}
+
+
+def _guard_plan(obj, key=None):
+    """ChatGPT mode: every file path or file:// link inside a plan must sit in the allowed folders."""
+    from urllib.parse import urlsplit, unquote
+    from urllib.request import url2pathname
+    if isinstance(obj, dict):
+        for k, v in obj.items(): _guard_plan(v, k)
+    elif isinstance(obj, list):
+        for v in obj: _guard_plan(v, key)
+    elif isinstance(obj, str):
+        if key in _PATHKEYS and _PATHISH.match(obj.strip()): _guard(obj.strip())
+        for u in _FILEURI.findall(obj): _guard(url2pathname(unquote(urlsplit(u).path)))
+
+
 def _prepare_plan(plan, words, project_dir=None):
     if isinstance(plan, str): plan = json.loads(plan)
     plan = _resolve(plan, words)
     if project_dir is not None: plan = _media_refs(plan, Path(project_dir) / "media")
+    if SANDBOX is not None: _guard_plan(plan)
     base = dict(DEFAULTS)
     tid = plan.get("template")
     if tid:
@@ -315,15 +337,38 @@ def _scan_files(exts, limit=400):
     return sorted(found, reverse=True)
 
 
+SANDBOX = None   # set in ChatGPT/HTTP mode: the only folders tools may read or write
+
+
+def enable_http_sandbox():
+    """Limit file access to the usual media folders + Cut To Edit's data folder (used when served over the internet)."""
+    global SANDBOX
+    home = Path.home()
+    roots = [home / d for d in SEARCH_DIRS] + [home / "CutToEdit", env.HOME]
+    extra = os.environ.get("CUTTOEDIT_ALLOW_DIRS", "")
+    roots += [Path(x).expanduser() for x in extra.split(os.pathsep) if x.strip()]
+    SANDBOX = [r.resolve() for r in roots]
+
+
+def _guard(p):
+    """In ChatGPT mode, refuse paths outside the allowed folders (symlinks and .. resolved first)."""
+    p = Path(p)
+    if SANDBOX is None: return p
+    rp = p.expanduser().resolve()
+    if any(rp == r or r in rp.parents for r in SANDBOX): return p
+    raise ValueError(f"'{p}' is outside the folders Cut To Edit may use from ChatGPT (Downloads, Desktop, Movies, Videos, "
+                     "Documents, Pictures). Ask the user to move the file into Downloads and tell you its name.")
+
+
 def _resolve_file(name, exts, what="file"):
     """Full path, ~ path, or just a file name searched in Downloads/Desktop/Documents/Pictures/Videos."""
     raw = str(name).strip().strip('"').strip("'"); p = Path(raw).expanduser()
-    if p.exists(): return p
+    if p.exists(): return _guard(p)
     fs = _scan_files(exts); key = p.name.lower()
     exact = [f for f in fs if f[2].name.lower() == key]
-    if exact: return exact[0][2]
+    if exact: return _guard(exact[0][2])
     part = [f for f in fs if key and key.rsplit(".", 1)[0] in f[2].name.lower()]
-    if len(part) == 1: return part[0][2]
+    if len(part) == 1: return _guard(part[0][2])
     if part: raise ValueError(f"several {what}s match: " + "; ".join(str(f[2]) for f in part[:8]) + " - ask the user which one")
     raise ValueError(f"couldn't find the {what} '{raw}'. Ask the user to put it in Downloads and tell you its name.")
 
@@ -351,16 +396,16 @@ def _resolve_video(name: str) -> Path:
     """Accept a full path, a path with ~, a bare file name, or 'latest'."""
     raw = name.strip().strip('"').strip("'")
     p = Path(raw).expanduser()
-    if p.exists(): return p
+    if p.exists(): return _guard(p)
     vids = _scan_videos()
     if raw.lower() in ("", "latest", "newest", "last", "my latest video", "most recent"):
-        if vids: return vids[0][2]
+        if vids: return _guard(vids[0][2])
         raise ValueError("no videos found in Downloads, Desktop, Movies, Videos or Documents")
     key = p.name.lower()
     exact = [v for v in vids if v[2].name.lower() == key]
-    if exact: return exact[0][2]
+    if exact: return _guard(exact[0][2])
     partial = [v for v in vids if key and key.rsplit(".", 1)[0] in v[2].name.lower()]
-    if len(partial) == 1: return partial[0][2]
+    if len(partial) == 1: return _guard(partial[0][2])
     if partial: raise ValueError("several videos match: " + "; ".join(str(v[2]) for v in partial[:8]) + " - ask the user which one")
     raise ValueError(f"couldn't find '{raw}'. Call find_videos to show the user their recent videos and let them pick.")
 
@@ -447,9 +492,17 @@ CONNECT IT
   Settings > Extensions) > Install > switch it on > start a new chat. First use asks permission: choose "Allow always".
 - Claude Code: install uv, unzip CutToEdit.mcpb to a folder, then
   claude mcp add cut-to-edit -s user -- uv run --directory "<folder>" src/server.py
-- ChatGPT plans (Codex): add to ~/.codex/config.toml
-  [mcp_servers.cut-to-edit]  command = "uv"  args = ["run", "--directory", "<folder>", "src/server.py"]
-  startup_timeout_sec = 120  tool_timeout_sec = 600     (the ChatGPT chat app itself can't run local tools)
+- ChatGPT app (Plus/Pro/Business/Enterprise/Edu, on the web): run the ChatGPT starter once
+    Mac:     curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.sh | bash
+    Windows: irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.ps1 | iex
+  It prints a private https address ending in /mcp. In ChatGPT: Settings > turn on Developer mode, then
+  Settings > Apps > Create > paste the address, Authentication "No authentication" > Create. Keep the window open while
+  you edit; next time double-click "Cut To Edit for ChatGPT" on your Desktop (the free address changes each start -
+  update it in ChatGPT if so). From ChatGPT, Cut To Edit can only open files in Downloads, Desktop, Movies, Videos,
+  Documents and Pictures.
+- Codex: add to ~/.codex/config.toml
+  [mcp_servers.cut-to-edit]  command = "uvx"  args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
+  startup_timeout_sec = 180  tool_timeout_sec = 600
 
 USE IT - just say: "Edit my video with Cut To Edit"
   (or pick "Edit my video with Cut To Edit" from the + menu). Then answer a few quick questions:
@@ -721,7 +774,8 @@ def render(project_id: str, plan: dict, holds: list[dict] | None = None, music: 
         h["at"] = float(h["at"]); h["exact"] = True
         if not any(c["t0"] < h["at"] < c["t1"] for c in p.get("cards", [])) and h["at"] < meta["duration"] - 0.1:
             warn.append(f"hold at {h['at']:.2f}s is not inside a card - the speaker will freeze on screen")
-    src = Path((meta.get("clips") or [meta["source"]])[0]); output = Path(output_path).expanduser() if output_path else src.with_name(src.stem + "_edited.mp4")
+    src = Path((meta.get("clips") or [meta["source"]])[0]); output = _guard(Path(output_path).expanduser()) if output_path else src.with_name(src.stem + "_edited.mp4")
+    if music not in ("auto", "none", "", None): _guard(Path(music).expanduser())
     jid = uuid.uuid4().hex[:6]; JOBS[jid] = {"stage": "queued", "started": time.time(), "warnings": warn}
     threading.Thread(target=_render_job, args=(jid, d, p, hl, music, output), daemon=True).start()
     return json.dumps({"job_id": jid, "warnings": warn, "note": "rendering takes roughly 20-60 s per second of video depending on the computer; poll render_status every minute or so"})
@@ -736,6 +790,16 @@ def render_status(job_id: str) -> str:
 
 
 def main():
+    """cuttoedit            -> stdio (Claude Desktop, Claude Code, Codex)
+    cuttoedit chatgpt    -> HTTPS connector for the ChatGPT app (tunnel + secret address)
+    cuttoedit http       -> plain local HTTP server on 127.0.0.1 (bring your own tunnel)"""
+    args = sys.argv[1:]
+    if args and args[0] in ("chatgpt", "http", "--http"):
+        from cuttoedit import chatgpt
+        rest = args[1:] + (["--no-tunnel"] if args[0] != "chatgpt" else [])
+        return chatgpt.main(rest)
+    if args and args[0] in ("-h", "--help", "help"):
+        print(main.__doc__); return
     mcp.run()
 
 

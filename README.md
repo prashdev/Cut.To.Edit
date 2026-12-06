@@ -15,8 +15,8 @@ Turn a raw talking-to-camera clip into a finished short, inside the Claude or Ch
 
 ---
 
-Cut To Edit is an AI video editor that runs as an extension for **Claude Desktop**, **Claude Code** and **Codex**
-(included with ChatGPT plans). You give it a clip. It gives you back a vertical 1080×1920 MP4 for Reels, Shorts and
+Cut To Edit is an AI video editor that runs as an extension for **Claude Desktop**, **Claude Code**, the
+**ChatGPT app** (developer mode) and **Codex**. You give it a clip. It gives you back a vertical 1080×1920 MP4 for Reels, Shorts and
 TikTok, with:
 
 - pauses and retakes cut out, and several takes joined in script order
@@ -71,7 +71,40 @@ curl -LsSf https://astral.sh/uv/install.sh | sh          # Windows: powershell -
 claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/Cut.To.Edit cuttoedit
 ```
 
-### ChatGPT (Codex)
+### ChatGPT
+
+Works in the ChatGPT app on the web with a Plus, Pro, Business, Enterprise or Edu plan, through developer mode.
+ChatGPT can only reach tools on a public https address, so Cut To Edit starts on your computer and opens a private,
+temporary tunnel to it. Your video still never leaves your computer.
+
+1. Start it (the first run installs everything and downloads about 700 MB of models):
+
+   ```bash
+   # Mac / Linux
+   curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.sh | bash
+   ```
+
+   ```powershell
+   # Windows (PowerShell)
+   irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.ps1 | iex
+   ```
+
+   It prints an address like `https://some-words.trycloudflare.com/<secret>/mcp`. Keep the window open.
+2. In ChatGPT: **Settings › Security and login › Developer mode** (on some accounts **Settings › Apps › Advanced
+   settings**), switch it on.
+3. **Settings › Apps › Create** (or chatgpt.com/plugins › **+** › *Add custom MCP server*). Name it *Cut To Edit*,
+   paste the address, choose **No authentication**, tick *I understand*, then **Create**.
+4. Start a new chat, pick **Cut To Edit** from the **+** menu and say *"Edit my video with Cut To Edit"*.
+
+Next time, double-click **Cut To Edit for ChatGPT** on your Desktop. The free tunnel address changes every start, so
+paste the new one into the app's settings in ChatGPT (or use `cuttoedit chatgpt --public-url https://your-tunnel` with
+your own fixed ngrok or Cloudflare tunnel).
+
+What keeps it safe: the address carries a long random secret (any other path gets 404), only the tunnel's host name is
+accepted, it can only open files in Downloads, Desktop, Movies, Videos, Documents and Pictures, and it switches off when
+you close the window. `cuttoedit chatgpt --new-secret` makes a new address if you ever shared the old one.
+
+### Codex
 
 Install [uv](https://docs.astral.sh/uv/) as above, then add this to `~/.codex/config.toml` and restart Codex:
 
@@ -82,9 +115,6 @@ args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Ed
 startup_timeout_sec = 180
 tool_timeout_sec = 600
 ```
-
-The ChatGPT chat app itself only connects to internet-hosted tools. Cut To Edit runs on your computer, so ChatGPT
-users use it through Codex.
 
 ## Styles
 
@@ -110,7 +140,7 @@ new style.
 ## Requirements
 
 - Windows 10/11, macOS 12+ or Linux, 8 GB RAM, about 2 GB free disk
-- Claude Desktop, Claude Code, or Codex
+- Claude Desktop, Claude Code, ChatGPT (Plus or higher, developer mode) or Codex
 - A vertical clip of you talking (MP4/MOV, 15 to 90 seconds works best)
 
 ## Privacy
@@ -129,7 +159,7 @@ cuttoedit/            the MCP server and editing engine (Python)
   templates/          the 13 styles (template.json, example plan, preview)
 bundle/               Claude Desktop extension manifest + build script (→ CutToEdit.mcpb)
 docs/                 the website (GitHub Pages)
-install/              one-line installers for Claude Code / Codex
+install/              one-line installers for Claude Code / Codex, and the ChatGPT starter
 ```
 
 Build the extension yourself: `cd bundle && ./build.sh` (needs `uv` and `npm i -g @anthropic-ai/mcpb`).

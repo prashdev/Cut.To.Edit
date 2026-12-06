@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-07): works in ChatGPT
+- **ChatGPT app support.** `cuttoedit chatgpt` (or the one-line ChatGPT starter in `install/`) serves the same tools
+  over streamable HTTP, opens a free Cloudflare quick tunnel and prints a private https address to add in ChatGPT
+  (developer mode > Apps > Create). The editing still runs on your computer.
+- Safety in ChatGPT mode: a long random secret in the address (other paths get 404), only the tunnel's host name and
+  ChatGPT's origins are accepted, file access limited to Downloads, Desktop, Movies, Videos, Documents, Pictures and
+  Cut To Edit's own folder (paths inside plans are checked too), and project ids are validated.
+- `cuttoedit http --port N` for a plain local HTTP server; `--public-url` to use your own tunnel (ngrok, named
+  Cloudflare tunnel); `--new-secret` to change the address.
+- Installers leave a "Cut To Edit for ChatGPT" launcher on the Desktop.
+
 ## 1.1.0 (2026-12-07): four new styles
 - **Talking Head + Motion**: captions drawn behind the speaker when they stay readable (each line is checked against
   the person cut-out; otherwise it moves or comes in front), never on the face (new face detection) or on a pop-up;

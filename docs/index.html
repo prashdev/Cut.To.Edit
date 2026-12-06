@@ -123,7 +123,7 @@
     <div class="how-track">
       <article class="card"><span class="idx">[01]</span>
         <div class="vis vis-chat"><span class="bubble">Edit my video with Cut To <span class="ed">Edit</span></span><svg class="cursor c-card"><use href="#cursor"/></svg></div>
-        <h3>Say the line.</h3><p>In Claude or Codex. That's the whole setup.</p></article>
+        <h3>Say the line.</h3><p>In Claude, ChatGPT or Codex. That's the whole setup.</p></article>
       <article class="card"><span class="idx">[02]</span>
         <div class="vis vis-styles"><img src="media/style-gen-z-chaos.jpg" alt="" loading="lazy"><img src="media/style-premium-launch.jpg" alt="" loading="lazy" class="picked"><img src="media/style-stellar-science.jpg" alt="" loading="lazy"></div>
         <h3>Pick a style.</h3><p>Thirteen looks, a "help me choose", or copy any reel.</p></article>
@@ -206,7 +206,8 @@
   <div class="tabs" role="tablist" aria-label="Choose your app">
     <button role="tab" aria-selected="true" aria-controls="tab-desktop" id="t-desktop" data-tab="desktop">Claude Desktop</button>
     <button role="tab" aria-selected="false" aria-controls="tab-code" id="t-code" data-tab="code" tabindex="-1">Claude Code</button>
-    <button role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex" data-tab="codex" tabindex="-1">ChatGPT (Codex)</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-chatgpt" id="t-chatgpt" data-tab="chatgpt" tabindex="-1">ChatGPT</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex" data-tab="codex" tabindex="-1">Codex</button>
   </div>
 
   <div class="panel" role="tabpanel" id="tab-desktop" aria-labelledby="t-desktop">
@@ -227,6 +228,18 @@
         <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button class="copy" type="button">Copy</button></pre></li>
       <li><b>Add Cut To Edit</b>
         <pre><code>claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/Cut.To.Edit cuttoedit</code><button class="copy" type="button">Copy</button></pre></li>
+      <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
+    </ol>
+  </div>
+
+  <div class="panel" role="tabpanel" id="tab-chatgpt" aria-labelledby="t-chatgpt" hidden>
+    <ol class="install-steps">
+      <li><b>Start it on your computer</b> <span class="muted">(Mac shown; keep the window open)</span>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.sh | bash</code><button class="copy" type="button">Copy</button></pre>
+        <span class="muted">Windows PowerShell:</span>
+        <pre><code>irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.ps1 | iex</code><button class="copy" type="button">Copy</button></pre></li>
+      <li><b>Turn on Developer mode</b> in ChatGPT Settings. <span class="muted">Plus, Pro, Business, Enterprise or Edu, on the web.</span></li>
+      <li><b>Settings › Apps › Create.</b> Paste the private address it printed, pick <i>No authentication</i>, Create.</li>
       <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
     </ol>
   </div>
@@ -252,8 +265,9 @@ tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></p
   <details><summary>Is it really free?</summary><p>Yes. For personal and commercial videos.</p></details>
   <details><summary>Does my video get uploaded?</summary><p>No. Everything is edited on your own computer.</p></details>
   <details><summary>How long does it take?</summary><p>The storyboard in about a minute. The final video in 10 to 30.</p></details>
-  <details><summary>What do I need?</summary><p>A Windows or Mac laptop with 8 GB RAM, Claude (or Codex) and a vertical clip of you talking.</p></details>
-  <details><summary>Does it work with ChatGPT?</summary><p>Yes, through Codex, which comes with ChatGPT plans.</p></details>
+  <details><summary>What do I need?</summary><p>A Windows or Mac laptop with 8 GB RAM, Claude, ChatGPT (Plus or higher) or Codex, and a vertical clip of you talking.</p></details>
+  <details><summary>Does it work with ChatGPT?</summary><p>Yes. Run the ChatGPT starter, then add the private address it prints as an app in ChatGPT's developer mode. Your video still stays on your computer.</p></details>
+  <details><summary>Is the ChatGPT address safe?</summary><p>It carries a long secret, only opens files in your Downloads, Desktop, Movies, Videos, Documents and Pictures, and switches off when you close the window. Don't share it.</p></details>
 </section>
 
 <!-- 11. CLOSING -->
