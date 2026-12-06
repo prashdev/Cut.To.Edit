@@ -106,6 +106,10 @@ How to choose (say why in one line, offer one alternative):
 | science / space / mind-blowing facts | stellar-science |
 | viral 'what if' facts, funny explainers, young TikTok/Reels audience, a punchline at the end | gen-z-chaos |
 | product / app / AI tool launch, SaaS, agency or service promo, founder announcement | premium-launch |
+| ONE person talking to camera (advice, coaching, personal brand), no b-roll needed | talking-head-motion |
+| tech / AI news, explainers with screen recordings, screenshots or proof to show | split-screen |
+| podcast or interview clip with energy, footage or b-roll to cut to, quotable lines | creative-podcast |
+| faceless voiceover story: history, science, psychology, case study | vox-explainer |
 
 Learning a NEW template from a reference video: `analyze_reference` → look at the sheets → describe palette (hex), fonts
 (closest from the font list below, or the user's own), caption treatment, big-word treatment, card types, pacing (cuts/min,
@@ -148,6 +152,35 @@ Building blocks (all can be set in a plan or a template's `defaults`):
   window; cards `week_fail` (kicker, headline, x_from, x_to, posted, stamp, stamp_at), `logo_reveal` (name,
   tagline_words, chip, chip_at), `logo_end` (name, sub). Captions: `caption_variant: "clean"`, `caption_accent`.
   Brand mark is drawn (play button + cut line) - never draw other companies' logos.
+- Talking Head + Motion (motion.js): `caption_style: "th"` - word fields `k` ("s" small white | "b" huge accent keyword |
+  "i" italic serif), `br` (new line), `strike` (red hand-drawn line through the word); caption `y`, `behind`
+  ("auto" default | true | false), `max_hidden` (0.3). AUTO DEPTH: each caption is drawn behind the speaker only if the
+  person hides <= 30% of it and < 28% of any keyword; otherwise it moves up/down (or shrinks) and sits in front - never on
+  the face (eyebrows to chin, found by face detection) and never on a pop-up. Write captions at y 1100-1300 (chest) or
+  220-420 (big words behind the head) and let the engine place them. `camera` {framings [{t, z}] (wide 1.0 / tight
+  1.12-1.2, switch on sentence starts), drift .04, sway 6, whips [t]} keeps the shot moving. Overlays: `ring`
+  (layer "back", glow ring around the head), `bubble` (text, x, y, side), `warn` (text, em), `viewfinder`, `glass_pill`
+  (text) + every Premium Launch pop-up. fx `blinds` (0.3-0.4 s) for a wipe.
+- Split Screen (split.js): `split` {t0 (0 = from the start, ~1.5 s = full-screen hook first), zoom, top_bg, enter};
+  the speaker fills the bottom half centred on their face; the top half shows `broll` entries with `"area": "top"`
+  (enter slide | zoom | cut) or graphics: `app_window` (body terminal: lines [{t, text, prompt, status}] | table: cols,
+  rows [{t, label, values}] | list: items [{t, text, value}] | image: src, highlight {t, x, y, w, h}; title), `flow`
+  (items [{t, title, sub, icon, hot, left, right}], gap), `counter` (from, to, prefix, suffix, label, count_at),
+  `headline` (words [{w, t}], hot) - all with y/h as fractions of the TOP half; captions `caption_style: "seam"`
+  (accent_words) sit on the seam. Keep the top half filled at every moment.
+- Creative Podcast (podcast.js + compositor): `caption_style: "pod"` (same word fields and auto depth as "th", thin type,
+  one bold "b" word; `beside: "auto"` on wide shots puts the words in the empty space next to the speaker);
+  `caption_accent: "wardrobe"` takes the colour from the speaker's clothes; overlays `name_tag` (name, role),
+  `broll_title` (words [{w, t, color, br}] chunky headline over b-roll); card `type_slam` (bg black | paper | mat, words
+  [{w, t, red, br}], one per beat); `panels` [{t0, t1, layout 2v|2h|3v|3h, cells [{src: "speaker"} | {src: "media:x.mp4",
+  start}], stagger}]; `transitions` [{t, type: whip_left | whip_right | zoom_in | zoom_out | spin, dur}]; `freeze` [{t0, t1}];
+  b-roll `ramp: true` (speed ramp); `snap_to_beat: true` moves cut points onto the music beat. Cut something every 1-3 s.
+- Vox Explainer (vox.js): the whole video is `vox` cards (one per sentence, back to back, speaker never shown) with
+  `items` [{kind: photo (src, text, id) | clip (torn halftone photo) | cutout (transparent PNG) | paper (torn backdrop,
+  color) | plate (words [{w, t, yellow, br}], dotted, color) | circle_word (small, text) | magnifier (src) | tv (src) |
+  string (from, to: photo ids), t, x, y, w, rot, depth, enter: pop | drop | slide_left | slide_right}], `circles`
+  [{t, x, y, w, h}] (red hand-drawn ellipse), `ink_out` (ink-blot exit), `paper` colour; `caption_style: "vox"`
+  (accent_words turn yellow) with `captions_over_cards: true`.
 - `fx`: [{t0, t1, type: flash | bw | rgb | invert}] – `bw` greys the footage only (stickers keep colour; `"layer": "all"` for everything).
 - `punch`: [{t0, t1, scale, ease (0 = hard zoom cut), drift (slow push per second)}].
 - `music_mood`: mysterious | tense | uplifting | melancholic | lofi | premium | electronic | documentary | hype (140 bpm trap);

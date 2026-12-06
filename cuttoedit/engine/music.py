@@ -6,7 +6,7 @@ import sys, json, numpy as np, wave
 plan = json.load(open(sys.argv[1])); DUR = float(sys.argv[2]); OUT = sys.argv[3]
 SR = 48000; N = int(DUR * SR); t = np.arange(N) / SR
 BPM = float(plan.get('music_bpm', 96)); beat = 60 / BPM; rng = np.random.default_rng(1)
-cards = [(c["t0"], c["t1"]) for c in plan["cards"]]
+cards = [(c["t0"], c["t1"]) for c in plan.get("cards", [])]
 relief = plan.get("music_relief_at", DUR - 5)              # punchline: tension drops, chord brightens
 def in_card(x): return any(a - 0.3 <= x <= b for a, b in cards)
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (2026-12-07): four new styles
+- **Talking Head + Motion**: captions drawn behind the speaker when they stay readable (each line is checked against
+  the person cut-out; otherwise it moves or comes in front), never on the face (new face detection) or on a pop-up;
+  a camera that never sits still (wide/tight switches, drift, handheld sway, whip zooms); new pop-ups: head ring,
+  chat bubble, warning pill, viewfinder, glass pill, red strike-through; blinds wipe.
+- **Split Screen**: speaker on the bottom half, kept centred on the face; b-roll, screenshots, app windows (terminal,
+  table, list, image), flowcharts, counters and headlines on the top half; captions on the seam; hook-then-split.
+- **Creative Podcast**: cuts and transitions snapped to the music beat (new beat detection), whip / zoom / spin
+  transitions, 2-up and 3-up split panels, freeze frames, b-roll speed ramps, name tag, thin captions with a bold
+  word coloured from the speaker's clothes, full-screen type slams, chunky headlines over b-roll.
+- **Vox Explainer**: voiceover-led paper collage - pinned polaroids, red string, torn halftone clippings, cut-out
+  stickers, title plates, a magnifier, a retro TV, red circles, ink-blot exits, serif captions.
+- Fix: music no longer fails for plans without full-screen cards.
+
 ## 1.0.0 (2026-12-04): public launch as Cut To Edit
 - Renamed from EditAgent to **Cut To Edit**. The data folder moves from `~/.editagent` to `~/.cuttoedit`
   automatically, keeping downloaded models.

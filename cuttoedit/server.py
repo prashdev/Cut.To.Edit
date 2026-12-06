@@ -134,7 +134,7 @@ def _prepare_plan(plan, words, project_dir=None):
     for c in p.get("cards", []):
         if c.get("type") not in ("statement", "stat", "compare", "list", "custom", "counter", "collapse", "sun_city", "scale",
                                  "blackout", "strip", "paper_number", "map_route", "isotype", "newspaper", "bars", "graph", "orbit_chips",
-                                 "fold_counter", "tower", "week_fail", "logo_reveal", "logo_end"):
+                                 "fold_counter", "tower", "week_fail", "logo_reveal", "logo_end", "type_slam", "vox"):
             warn.append(f"unknown card type {c.get('type')}")
         if c.get("t1", 0) - c.get("t0", 0) < 1.0: warn.append(f"card at {c.get('t0')} is shorter than 1s - viewers can't read it")
     for c in p.get("captions", []):
@@ -646,6 +646,11 @@ def _render_job(jid, d, p, holds, music, output):
             p.update(music_file=str(d / "music.wav"), music_vol=p.get("music_vol", 0.32))
         elif music and music != "none":
             p.update(music_file=str(Path(music).expanduser()), music_vol=p.get("music_vol", 0.25))
+        if p.get("snap_to_beat") and p.get("music_file"):          # podcast style: cuts land on the music beat
+            J["stage"] = "finding the beat"
+            from cuttoedit.engine.beats import beat_times, snap
+            try: p = snap(p, beat_times(p["music_file"], dur), p.get("snap_window", 0.15))
+            except Exception as e: J.setdefault("notes", []).append(f"beat snap skipped: {e}")
         plan_path.write_text(json.dumps(p))
         J["stage"] = "rendering frames"; total = int(dur * 30)
         def prog(line):

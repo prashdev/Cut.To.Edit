@@ -1,0 +1,41 @@
+{
+ "id": "creative-podcast",
+ "label": "Creative Podcast",
+ "tagline": "A podcast clip cut like a hip-hop edit: footage and b-roll on every beat, whip and zoom transitions, split-screen panels, freeze frames, thin captions with one bold word, and full-screen type slams.",
+ "best_for": ["podcast and interview clips", "panel talks", "founder or expert sound bites", "any talk with b-roll to cut to"],
+ "avoid_for": ["calm tutorials", "faceless voiceovers", "screen-recording walkthroughs"],
+ "tags": ["podcast", "hip-hop edit", "transitions", "split screen", "b-roll", "kinetic type"],
+ "energy": 5,
+ "pace": {"cuts_per_min": 70, "avg_shot_s": 0.9, "words_per_sec": 2.8,
+          "caption_words": "thin airy words with ONE bold emphasis word per line; 2-6 words per block; behind the mic/person when readable, beside them on wide shots",
+          "cards_per_30s": "2-3 type_slam cards (0.8-1.6 s) + b-roll or panels every 1-3 s", "holds_s": [0, 0.3]},
+ "look": {"grade": "film_warm", "vignette": {"shape": "soft", "strength": 0.32}, "bg_dim": 0, "grain": 0.03, "transition": "beat-synced whip / zoom / spin / flash"},
+ "palette": {"caption": "#ffffff", "emphasis": "wardrobe colour (auto) or white", "slam": "#ffffff + #e8202a", "bg": "black / paper / green cutting mat"},
+ "fonts": {"captions": "Inter Tight 300 + 700", "slams": "Anton", "name_tag": "Inter Tight"},
+ "captions": {"style": "pod", "accent": "'wardrobe' = picked from the speaker's clothes", "y": "1150-1350; set beside:'auto' on wide shots"},
+ "cards": ["type_slam (bg: black | paper | mat; words one per beat; red:true on the punch word)"],
+ "stickers": ["name_tag", "broll_title", "badge", "comment_cta"],
+ "edit": {
+  "snap_to_beat": "true: b-roll, panels, cards, transitions and freeze starts move onto the nearest music beat (within 0.15 s)",
+  "transitions": "[{t, type: whip_left|whip_right|zoom_in|zoom_out|spin, dur: .14}] on cut points, with a swish sfx",
+  "panels": "[{t0, t1, layout: '2v'|'2h'|'3v'|'3h', cells: [{src:'speaker'} | {src:'media:clip.mp4', start}], stagger: .12}]",
+  "freeze": "[{t0, t1}] 0.3-0.6 s on a punchline + fx bw + shake",
+  "broll": "{src, t0, t1, ramp: true} for a speed ramp (fast -> slow -> fast)"
+ },
+ "sound": {"music_mood": "hype", "music_bpm": 96, "sfx": "swish on every transition, boom on type slams, scratch into a freeze, record stop on the punchline"},
+ "signature_moves": [
+  {"name": "Name tag", "when": "first time the guest speaks", "how": "name_tag for 2-3 s, bottom left."},
+  {"name": "Beat cuts", "when": "always", "how": "b-roll and panels every 1-3 s with snap_to_beat: true; a transition on most cuts."},
+  {"name": "Panel stack", "when": "a list or a comparison", "how": "panels 3v (speaker + two clips) snapping in one per beat."},
+  {"name": "Type slam", "when": "the one line people will quote", "how": "type_slam card, one word per beat, punch word red, bg black or mat."},
+  {"name": "Freeze punch", "when": "the punchline", "how": "freeze 0.4 s + fx bw + shake + scratch sfx."},
+  {"name": "Headline on b-roll", "when": "a number or a result", "how": "broll_title over the clip ('$120,000')."}
+ ],
+ "never": ["a shot longer than 3 s without a cut, panel or text change", "captions on the face", "transitions off the beat", "more than one type slam in a row"],
+ "defaults": {
+  "caption_style": "pod", "caption_accent": "wardrobe", "caption_behind": "auto", "captions_over_cards": false,
+  "look": "film_warm", "vignette": {"shape": "soft", "strength": 0.32}, "bg_dim": 0, "transition_style": "cut", "grain": 0.03, "snap_to_beat": true,
+  "music_mood": "hype", "music_bpm": 96, "music_vol": 0.24,
+  "theme": {"podFont": "Inter Tight", "slamFont": "Anton", "uiFont": "Inter Tight", "capsFont": "Inter Tight", "accent": "#ffffff", "bad": "#e8202a"}
+ }
+}

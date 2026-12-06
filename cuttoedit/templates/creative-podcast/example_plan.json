@@ -1,0 +1,537 @@
+{
+ "template": "creative-podcast",
+ "end_at": 31.34,
+ "fade_out": 0.1,
+ "captions": [
+  {
+   "t0": "@w0-0.05",
+   "t1": "@w4-0.1",
+   "words": [
+    {
+     "w": "is your",
+     "t": "@w0"
+    },
+    {
+     "w": "editor",
+     "t": "@w2",
+     "k": "b"
+    },
+    {
+     "w": "taking",
+     "t": "@w3",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w8-0.05",
+   "t1": "@w10-0.1",
+   "words": [
+    {
+     "w": "one",
+     "t": "@w8",
+     "k": "b"
+    },
+    {
+     "w": "video?",
+     "t": "@w9",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w10-0.05",
+   "t1": "@w16-0.1",
+   "words": [
+    {
+     "w": "don't worry, I've got a",
+     "t": "@w10"
+    },
+    {
+     "w": "fix.",
+     "t": "@w15",
+     "k": "b",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w22-0.05",
+   "t1": "@w26-0.1",
+   "words": [
+    {
+     "w": "it eats you up",
+     "t": "@w22"
+    },
+    {
+     "w": "and",
+     "t": "@w25",
+     "br": true
+    }
+   ],
+   "y": 1200,
+   "beside": "auto"
+  },
+  {
+   "t0": "@w30-0.05",
+   "t1": "@w33-0.1",
+   "words": [
+    {
+     "w": "so I",
+     "t": "@w30"
+    },
+    {
+     "w": "built",
+     "t": "@w32",
+     "k": "b",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w37-0.05",
+   "t1": "@w43-0.1",
+   "words": [
+    {
+     "w": "that edits your videos",
+     "t": "@w37"
+    },
+    {
+     "w": "for you.",
+     "t": "@w41",
+     "k": "b",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w52-0.05",
+   "t1": "@w58-0.1",
+   "words": [
+    {
+     "w": "pick a style,",
+     "t": "@w52"
+    },
+    {
+     "w": "check the",
+     "t": "@w55",
+     "br": true
+    },
+    {
+     "w": "preview",
+     "t": "@w57",
+     "k": "b",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w67-0.05",
+   "t1": "@w73-0.1",
+   "words": [
+    {
+     "w": "this video was edited by",
+     "t": "@w67"
+    },
+    {
+     "w": "Cut To Edit.",
+     "t": "@w72",
+     "k": "b",
+     "br": true
+    }
+   ],
+   "y": 1200
+  },
+  {
+   "t0": "@w73-0.05",
+   "t1": "@w81.end",
+   "words": [
+    {
+     "w": "comment",
+     "t": "@w73"
+    },
+    {
+     "w": "edit",
+     "t": "@w74",
+     "k": "b"
+    },
+    {
+     "w": "and I'll send it to you.",
+     "t": "@w75",
+     "br": true
+    }
+   ],
+   "y": 1200
+  }
+ ],
+ "cards": [
+  {
+   "type": "type_slam",
+   "t0": "@w4-0.05",
+   "t1": "@w8-0.05",
+   "bg": "black",
+   "words": [
+    {
+     "w": "two",
+     "t": "@w4"
+    },
+    {
+     "w": "days",
+     "t": "@w5",
+     "red": true
+    },
+    {
+     "w": "to edit",
+     "t": "@w6",
+     "br": true
+    }
+   ]
+  },
+  {
+   "type": "type_slam",
+   "t0": "@w26-0.05",
+   "t1": "@w30-0.1",
+   "bg": "mat",
+   "words": [
+    {
+     "w": "posting",
+     "t": "@w26"
+    },
+    {
+     "w": "daily",
+     "t": "@w27"
+    },
+    {
+     "w": "feels",
+     "t": "@w28",
+     "br": true
+    },
+    {
+     "w": "impossible",
+     "t": "@w29",
+     "red": true,
+     "br": true
+    }
+   ]
+  },
+  {
+   "type": "type_slam",
+   "t0": "@w65-0.05",
+   "t1": "@w67-0.05",
+   "bg": "black",
+   "words": [
+    {
+     "w": "plot",
+     "t": "@w65"
+    },
+    {
+     "w": "twist",
+     "t": "@w66",
+     "red": true
+    }
+   ]
+  }
+ ],
+ "overlays": [
+  {
+   "type": "name_tag",
+   "t0": "@w0+0.1",
+   "t1": "@w4-0.15",
+   "name": "Prasheek Kamble",
+   "role": "Founder, Cut To Edit"
+  },
+  {
+   "type": "broll_title",
+   "t0": "@w33-0.05",
+   "t1": "@w37-0.1",
+   "y": 0.42,
+   "words": [
+    {
+     "w": "Cut",
+     "t": "@w33"
+    },
+    {
+     "w": "To",
+     "t": "@w33+0.12"
+    },
+    {
+     "w": "Edit",
+     "t": "@w33+0.24",
+     "color": "#ffd84a"
+    }
+   ]
+  },
+  {
+   "type": "broll_title",
+   "t0": "@w60-0.05",
+   "t1": "@w65-0.1",
+   "y": 0.42,
+   "words": [
+    {
+     "w": "finished",
+     "t": "@w61"
+    },
+    {
+     "w": "video",
+     "t": "@w62",
+     "br": true
+    },
+    {
+     "w": "ready",
+     "t": "@w64",
+     "color": "#ffd84a",
+     "br": true
+    }
+   ]
+  },
+  {
+   "type": "comment_cta",
+   "t0": "@w73-0.1",
+   "t1": "@w81.end",
+   "x": 0.5,
+   "y": 0.14,
+   "scale": 1.0,
+   "heading": "Comment to get it",
+   "word": "EDIT",
+   "type_at": "@w74",
+   "send_at": "@w75+0.1",
+   "user": "you"
+  }
+ ],
+ "panels": [
+  {
+   "t0": "@w16-0.05",
+   "t1": "@w22-0.1",
+   "layout": "3v",
+   "cells": [
+    {
+     "src": "speaker"
+    },
+    {
+     "src": "media:paper.mp4",
+     "start": 2
+    },
+    {
+     "src": "media:science.mp4",
+     "start": 1
+    }
+   ],
+   "stagger": 0.35
+  },
+  {
+   "t0": "@w43-0.05",
+   "t1": "@w52-0.1",
+   "layout": "2h",
+   "cells": [
+    {
+     "src": "speaker"
+    },
+    {
+     "src": "media:styles.jpg"
+    }
+   ],
+   "stagger": 0.3
+  }
+ ],
+ "broll": [
+  {
+   "src": "media:paper.mp4",
+   "t0": "@w33-0.05",
+   "t1": "@w37-0.1",
+   "start": 4,
+   "zoom": 1.06
+  },
+  {
+   "src": "media:science.mp4",
+   "t0": "@w60-0.05",
+   "t1": "@w65-0.1",
+   "start": 3,
+   "ramp": true,
+   "zoom": 1.05
+  }
+ ],
+ "transitions": [
+  {
+   "t": "@w10-0.05",
+   "type": "zoom_in"
+  },
+  {
+   "t": "@w16-0.05",
+   "type": "whip_left"
+  },
+  {
+   "t": "@w22-0.1",
+   "type": "whip_right"
+  },
+  {
+   "t": "@w30-0.1",
+   "type": "spin"
+  },
+  {
+   "t": "@w33-0.05",
+   "type": "zoom_in"
+  },
+  {
+   "t": "@w37-0.1",
+   "type": "whip_left"
+  },
+  {
+   "t": "@w43-0.05",
+   "type": "whip_right"
+  },
+  {
+   "t": "@w52-0.1",
+   "type": "zoom_out"
+  },
+  {
+   "t": "@w60-0.05",
+   "type": "whip_left"
+  },
+  {
+   "t": "@w67-0.05",
+   "type": "zoom_in"
+  },
+  {
+   "t": "@w73-0.05",
+   "type": "whip_right"
+  }
+ ],
+ "freeze": [
+  {
+   "t0": "@w59",
+   "t1": "@w59+0.45"
+  }
+ ],
+ "fx": [
+  {
+   "type": "bw",
+   "t0": "@w59",
+   "t1": "@w59+0.45",
+   "layer": "all"
+  },
+  {
+   "type": "flash",
+   "t0": "@w4-0.05",
+   "t1": "@w4+0.08",
+   "strength": 0.6
+  },
+  {
+   "type": "rgb",
+   "t0": "@w65-0.05",
+   "t1": "@w65+0.12",
+   "strength": 0.7
+  }
+ ],
+ "shake": [
+  {
+   "t": "@w59",
+   "amp": 22
+  },
+  {
+   "t": "@w5",
+   "amp": 14
+  },
+  {
+   "t": "@w29",
+   "amp": 16
+  }
+ ],
+ "punch": [
+  {
+   "t0": "@w8-0.05",
+   "t1": "@w10-0.05",
+   "scale": 1.18,
+   "ease": 0
+  },
+  {
+   "t0": "@w25-0.05",
+   "t1": "@w26-0.05",
+   "scale": 1.14,
+   "ease": 0
+  },
+  {
+   "t0": "@w55-0.05",
+   "t1": "@w58-0.05",
+   "scale": 1.15,
+   "ease": 0
+  }
+ ],
+ "sfx": [
+  {
+   "t": "@w4-0.05",
+   "type": "boom",
+   "vol": 0.18
+  },
+  {
+   "t": "@w10-0.05",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w16-0.05",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w22-0.1",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w26-0.05",
+   "type": "boom",
+   "vol": 0.16
+  },
+  {
+   "t": "@w30-0.1",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w33-0.05",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w43-0.05",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w52-0.1",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w59",
+   "type": "scratch",
+   "vol": 0.16
+  },
+  {
+   "t": "@w60-0.05",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w65-0.05",
+   "type": "boom",
+   "vol": 0.18
+  },
+  {
+   "t": "@w67-0.05",
+   "type": "swish",
+   "vol": 0.12
+  },
+  {
+   "t": "@w73-0.05",
+   "type": "swish",
+   "vol": 0.12
+  }
+ ]
+}

@@ -39,7 +39,7 @@ questionnaire, one question at a time, each with a recommended default so you ca
 
 | # | Step | What you do |
 |---|------|-------------|
-| 1 | **Style** | Pick one of 9 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or send a reel you love and it copies the look. |
+| 1 | **Style** | Pick one of 13 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or send a reel you love and it copies the look. |
 | 2 | **Clips and script** | Put your clip(s) in Downloads and say the names. Several takes are joined in order. It checks every line against your script. |
 | 3 | **Storyboard** | Before anything renders, you see a numbered frame for every key moment (about 1 minute). Ask for changes: *"#3 bigger"*, *"faster"*. |
 | 4 | **Fonts** | Keep the style's font or drop your own `.ttf` / `.otf` in Downloads. |
@@ -99,6 +99,10 @@ users use it through Codex.
 | Notebook Explainer | You in a photo card on paper, highlighter | Calm education |
 | Velvet Masterclass | Wine-red studio, gold script, glass cards | Coaches, courses |
 | Paper Collage Documentary | Giant serif numbers, maps, newspaper stamps | History, data |
+| Talking Head + Motion | Big keywords behind your head, a camera that never sits still, glassy UI pop-ups | One person to camera |
+| Split Screen | You on the bottom half; b-roll, app windows, terminals and big text on the top half | Tech news, explainers |
+| Creative Podcast | Beat-synced cuts, whip and zoom transitions, split panels, freeze frames, type slams | Podcast and interview clips |
+| Vox Explainer | Paper collage: pinned polaroids, torn clippings, red string, serif captions, ink wipes | Faceless story explainers |
 
 You can also add your own: send a reference video and Cut To Edit saves its pacing, captions, graphics and sound as a
 new style.
@@ -122,7 +126,7 @@ cuttoedit/            the MCP server and editing engine (Python)
   server.py           tools: questionnaire, storyboard, render, styles, media, fonts
   playbook.md         the guided questionnaire and plan format the AI follows
   engine/             cut, transcribe, compose, music, sfx + HTML/JS graphics (templates/*.js)
-  templates/          the 9 styles (template.json, example plan, preview)
+  templates/          the 13 styles (template.json, example plan, preview)
 bundle/               Claude Desktop extension manifest + build script (→ CutToEdit.mcpb)
 docs/                 the website (GitHub Pages)
 install/              one-line installers for Claude Code / Codex

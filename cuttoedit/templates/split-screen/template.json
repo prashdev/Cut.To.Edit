@@ -1,0 +1,35 @@
+{
+ "id": "split-screen",
+ "label": "Split Screen",
+ "tagline": "Speaker on the bottom half, proof on the top half: b-roll, screenshots, app windows, terminals, tables and big text that change with every line, captions on the seam.",
+ "best_for": ["tech and AI news", "explainers with screen recordings or screenshots", "product walkthroughs", "commentary on articles, tweets or clips"],
+ "avoid_for": ["emotional personal stories", "dance or lifestyle clips", "faceless voiceovers"],
+ "tags": ["split screen", "tech", "explainer", "b-roll", "ui", "news"],
+ "energy": 3,
+ "pace": {"cuts_per_min": 30, "avg_shot_s": 2.0, "words_per_sec": 2.7,
+          "caption_words": "1-3 words at a time, medium sans, white on a black box, on the seam",
+          "cards_per_30s": "none - the top half changes every 2-4 s instead", "holds_s": [0, 0.4]},
+ "look": {"grade": "clean", "vignette": {"shape": "none"}, "bg_dim": 0, "transition": "top half: slide / zoom / cut; speaker never moves"},
+ "palette": {"top_bg": "#0b0b0d", "accent": "#ffd400", "good": "#3fd07a", "bad": "#ff5252"},
+ "fonts": {"captions": "Inter Tight 600", "ui": "Inter Tight", "code": "Space Grotesk"},
+ "captions": {"style": "seam", "y": 960},
+ "layout": "plan.split = {t0: start of the split (0 = from the first frame; ~1-2 s = full-screen hook first), zoom: 1.0-1.25 (tighter crop of the speaker), top_bg, enter: 'slide'|'zoom'|'cut'}",
+ "cards": [],
+ "stickers": ["app_window (body: terminal | table | image | list)", "flow", "counter", "headline", "window_progress", "checklist", "badge", "comment_cta", "chat_flow"],
+ "top_half_media": "plan.broll entries with area:'top' (clips, screen recordings, screenshots, photos), enter:'slide'|'zoom'|'cut'",
+ "sound": {"music_mood": "hype", "music_bpm": 116, "sfx": "swish on every top-half change, keyclicks while a terminal types, pop per table row or chip, ding on a result"},
+ "signature_moves": [
+  {"name": "Hook then split", "when": "first 1-2 s", "how": "split.t0 at the end of the hook line: full-screen speaker, then it snaps into the bottom half."},
+  {"name": "Proof on top", "when": "every claim", "how": "the top half shows the thing being said: b-roll or a screenshot (area:'top'), or an app_window with a terminal / table / list."},
+  {"name": "Flowchart build", "when": "a chain of steps or layers", "how": "flow: chips appear on their words, joined by a dotted line with diamond nodes."},
+  {"name": "Number punch", "when": "a big number", "how": "counter counting up on the word, with a short label."},
+  {"name": "Headline", "when": "nothing to show", "how": "headline: the key sentence in big text, keyword in a white box."}
+ ],
+ "never": ["the top half empty for more than 1 s", "graphics in the bottom half over the face", "captions anywhere but the seam", "two windows on top at once"],
+ "defaults": {
+  "caption_style": "seam", "captions_over_cards": false, "look": "clean", "vignette": {"shape": "none"}, "bg_dim": 0, "transition_style": "cut", "grain": 0.008,
+  "split": {"t0": 0, "zoom": 1.0, "top_bg": "#0b0b0d", "enter": "slide"},
+  "music_mood": "hype", "music_bpm": 116, "music_vol": 0.18,
+  "theme": {"accent": "#ffd400", "good": "#3fd07a", "bad": "#ff5252", "uiFont": "Inter Tight", "headFont": "Inter Tight", "seamFont": "Inter Tight", "capsFont": "Inter Tight"}
+ }
+}

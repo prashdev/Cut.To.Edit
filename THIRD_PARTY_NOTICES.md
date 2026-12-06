@@ -9,6 +9,7 @@ third-party components below. Each is used under its own licence. Nothing here c
 |---|---|---|
 | NVIDIA Parakeet-TDT 0.6B v2 speech model (int8 ONNX export via sherpa-onnx) | word-timed transcription | CC-BY-4.0 |
 | MediaPipe Selfie Segmentation model | cutting the speaker out of the background | Apache-2.0 |
+| YuNet face detector (OpenCV Zoo, downloaded at setup) | keeping captions and text off the face | MIT |
 | Chromium (installed by Playwright) | drawing captions and graphics | BSD-style (Chromium licences) |
 
 Parakeet-TDT 0.6B v2 is © NVIDIA Corporation, licensed under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/).

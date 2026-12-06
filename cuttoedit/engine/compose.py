@@ -2,7 +2,7 @@
 usage: python3 compose.py work/cut.mp4 plan.json out.mp4 [start_s end_s]
 Layers per frame: graded footage -> 'back' graphics -> person cut-out -> dot grid -> 'front' graphics/cards,
 then whip-blur transitions, punch-in zooms, and an audio mix of voice + SFX."""
-from cuttoedit.env import ffmpeg as _ff, duration as _dur, HOME as _HOME, PARAKEET_DIR as _PK, SEG_MODEL as _SEG, SFX as _SFXDIR, chrome as _chrome
+from cuttoedit.env import FACE_MODEL as _FACE, FACE_URL as _FACE_URL, ffmpeg as _ff, duration as _dur, HOME as _HOME, PARAKEET_DIR as _PK, SEG_MODEL as _SEG, SFX as _SFXDIR, chrome as _chrome
 FF = _ff()
 import sys, json, subprocess, numpy as np, cv2, os
 from playwright.sync_api import sync_playwright
@@ -24,6 +24,28 @@ def person_mask(rgb):
     x = cv2.resize(rgb, (256, 256)).astype(np.float32) / 255.
     it.set_tensor(I["index"], x[None]); it.invoke()
     return cv2.resize(it.get_tensor(O["index"])[0, ..., 0], (rgb.shape[1], rgb.shape[0]))
+
+# ---------- face (YuNet): keeps captions off the face; optional, falls back to the body outline ----------
+_FD = {"det": None, "tried": False, "box": None, "miss": 0}
+def face_box(bgr, fi):
+    """Smoothed face box [x, y, w, h] in 1080x1920 frame pixels, or None."""
+    if not _FD["tried"]:
+        _FD["tried"] = True
+        try:
+            if not _FACE.exists():
+                import urllib.request; _FACE.parent.mkdir(parents=True, exist_ok=True); urllib.request.urlretrieve(_FACE_URL, str(_FACE))
+            _FD["det"] = cv2.FaceDetectorYN.create(str(_FACE), "", (270, 480), 0.6, 0.3, 20)
+        except Exception: _FD["det"] = None
+    if _FD["det"] is None: return None
+    if fi % 2 == 0 or _FD["box"] is None:
+        _, faces = _FD["det"].detect(cv2.resize(bgr, (270, 480), interpolation=cv2.INTER_AREA))
+        if faces is not None and len(faces):
+            f = max(faces, key=lambda r: r[2] * r[3]); b = np.array(f[:4], np.float32) * 4
+            _FD["box"] = b if _FD["box"] is None else _FD["box"] * .5 + b * .5; _FD["miss"] = 0
+        else:
+            _FD["miss"] += 1
+            if _FD["miss"] > 15: _FD["box"] = None
+    return None if _FD["box"] is None else [round(float(v)) for v in _FD["box"]]
 
 # ---------- look ----------
 LOOKS = {  # (contrast, saturation, (B,G,R) gains, black lift, shadow tint BGR)
@@ -183,6 +205,28 @@ def zoom_at(t):
             z = max(z, 1 + (p.get("scale", 1.07) - 1) * k)
     return z
 
+def camera_at(t):
+    """Talking-head camera: the shot is never still. plan.camera = {
+      framings: [{t, z}]   hard switches between wide (1.0) and tight (~1.2) crops, e.g. on sentence starts,
+      drift: .04          slow push-in across each framing (alternates in / out),
+      sway: 7             handheld drift in px,
+      whips: [t]          fast zoom-in hit (with blur) on a moment}.  Returns (zoom, dx, dy)."""
+    cam = plan.get("camera")
+    if not cam: return 1.0, 0.0, 0.0
+    fr = sorted(cam.get("framings", []), key=lambda f: f["t"]); z0, ta, tb, idx = 1.0, 0.0, dur, 0
+    for i, f in enumerate(fr):
+        if f["t"] <= t: z0, ta, idx = f.get("z", 1.0), f["t"], i
+    for f in fr:
+        if f["t"] > t: tb = f["t"]; break
+    k = (t - ta) / max(.5, tb - ta); dr = cam.get("drift", .04)
+    z = z0 * (1 + dr * (k if idx % 2 == 0 else (1 - k)))
+    for w in cam.get("whips", []):
+        q = t - w
+        if -.12 <= q < .22: z *= 1 + .16 * (1 - abs(q - .02) / .2) ** 2 if abs(q - .02) < .2 else 1
+    sw = cam.get("sway", 7)
+    dx = sw * (np.sin(t * .83) + .45 * np.sin(t * 2.07 + 1.3)); dy = sw * .7 * (np.sin(t * .61 + .7) + .4 * np.sin(t * 1.73))
+    return z, dx, dy
+
 def fx_footage(g, t):
     """Black & white on the footage only, so stickers and captions keep their colour on top."""
     for f in plan.get("fx", []):
@@ -205,6 +249,12 @@ def fx_post(comp, t, fi):
             comp = comp * (1 - ramp) + lum * ramp
         elif ty == "rgb": comp = glitch(comp, f.get("strength", .6) * (1 - k * .5), fi)
         elif ty == "invert": comp = 1 - comp
+        elif ty == "blinds":                                                     # vertical blinds wipe
+            cov = np.sin(np.pi * k); n = f.get("stripes", 34); sw = comp.shape[1] / n
+            xs = (np.arange(comp.shape[1]) % sw) / sw
+            col = np.array([1, 1, 1] if f.get("color", "white") == "white" else [0, 0, 0], np.float32)
+            on = (xs < cov)[None, :, None]
+            comp = np.where(on, col, comp * (1 - .25 * cov))
     if plan.get("transition_style") == "flash":
         for bd in boundaries():
             q = t - bd
@@ -234,30 +284,151 @@ IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif")
 def _cover(img, w, h):
     ih, iw = img.shape[:2]; s = max(w / iw, h / ih); r = cv2.resize(img, (int(iw * s + .5), int(ih * s + .5)), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
     y0, x0 = (r.shape[0] - h) // 2, (r.shape[1] - w) // 2; return r[y0:y0 + h, x0:x0 + w]
+def _broll_frame(i, b, t, w, h):
+    """Frame of b-roll entry i at time t, cover-fitted to w x h with a slow push (BGR uint8), or None."""
+    src = b["src"]; st = _BR.setdefault(i, {})
+    k = (t - b["t0"]) / max(.01, b["t1"] - b["t0"])
+    if src.lower().endswith(IMG_EXT):
+        if "img" not in st: st["img"] = cv2.imread(src)
+        if st["img"] is None: return None
+        fr = st["img"]
+    else:
+        if "cap" not in st: st["cap"] = cv2.VideoCapture(src); st["fps"] = st["cap"].get(5) or 30; st["n"] = int(st["cap"].get(7)) or 1; st["last"] = -9
+        el = t - b["t0"]
+        if b.get("ramp"):                                                    # speed ramp: fast -> slow-mo -> fast
+            L = max(.01, b["t1"] - b["t0"]); a = b.get("ramp_amount", .6); el = L * (k + a * np.sin(2 * np.pi * k) / (2 * np.pi))
+        fi_ = int((b.get("start", 0) + el * b.get("speed", 1)) * st["fps"]) % st["n"]
+        if fi_ != st["last"] + 1: st["cap"].set(cv2.CAP_PROP_POS_FRAMES, fi_)
+        ok, fr = st["cap"].read(); st["last"] = fi_
+        if not ok: return None
+    fr = _cover(fr, w, h); z = 1 + (b.get("zoom", 1.08) - 1) * k       # slow Ken Burns push
+    return transform(fr, z, .5, b.get("pan", 0) * k * 60, 0)
+
 def broll_at(t):
-    """(frame BGR 1080x1920 uint8, spec) of the b-roll covering time t, or (None, None)."""
+    """(frame BGR 1080x1920 uint8, spec) of the full-screen b-roll covering time t, or (None, None)."""
     for i, b in enumerate(plan.get("broll", [])):
-        if not (b["t0"] <= t < b["t1"]): continue
-        src = b["src"]; st = _BR.setdefault(i, {})
-        k = (t - b["t0"]) / max(.01, b["t1"] - b["t0"])
-        if src.lower().endswith(IMG_EXT):
-            if "img" not in st: st["img"] = cv2.imread(src)
-            if st["img"] is None: return None, None
-            fr = st["img"]
-        else:
-            if "cap" not in st: st["cap"] = cv2.VideoCapture(src); st["fps"] = st["cap"].get(5) or 30; st["n"] = int(st["cap"].get(7)) or 1; st["last"] = -9
-            fi_ = int((b.get("start", 0) + (t - b["t0"]) * b.get("speed", 1)) * st["fps"]) % st["n"]
-            if fi_ != st["last"] + 1: st["cap"].set(cv2.CAP_PROP_POS_FRAMES, fi_)
-            ok, fr = st["cap"].read(); st["last"] = fi_
-            if not ok: return None, None
-            st["frame"] = fr
-        fr = _cover(fr, W, H); z = 1 + (b.get("zoom", 1.08) - 1) * k       # slow Ken Burns push
-        return transform(fr, z, .5, b.get("pan", 0) * k * 60, 0), b
+        if b.get("area") == "top" or not (b["t0"] <= t < b["t1"]): continue
+        fr = _broll_frame(i, b, t, W, H)
+        return (fr, b) if fr is not None else (None, None)
     return None, None
 
+# ---------- split screen: speaker on the bottom half, b-roll / graphics / text on the top half ----------
+SPLIT_H = H // 2
+_SP = {"c": None}
+def split_compose(g, fr, t, fi):
+    """plan.split = {t0: when the split starts (before it: full-screen speaker hook), t1, zoom: 1.0, top_bg: '#0b0b0d',
+    seam: '#000000'}.  Top-half media: plan.broll entries with area:'top' (+ enter: 'cut'|'slide'|'zoom').  Returns the
+    graded frame, or None when the split is off at time t."""
+    sp = plan.get("split")
+    if not sp: return None
+    t0, t1 = sp.get("t0", 0), sp.get("t1", 1e9)
+    if not (t0 <= t < t1): return None
+    h, w = g.shape[:2]
+    # bottom: the speaker, cropped to the face and shoulders, kept centred on the face
+    fb = face_box(fr, fi); sz = sp.get("zoom", 1.0)
+    cw, ch = int(w / sz), int(SPLIT_H / sz)
+    cx, cy = (fb[0] + fb[2] / 2, fb[1] + fb[3] * .62) if fb else (w / 2, h * .40)
+    tgt = np.array([cx, cy], np.float32); _SP["c"] = tgt if _SP["c"] is None else _SP["c"] * .85 + tgt * .15
+    x0 = int(np.clip(_SP["c"][0] - cw / 2, 0, w - cw)); y0 = int(np.clip(_SP["c"][1] - ch / 2, 0, h - ch))
+    bottom = cv2.resize(g[y0:y0 + ch, x0:x0 + cw], (w, h - SPLIT_H), interpolation=cv2.INTER_AREA if sz <= 1 else cv2.INTER_LINEAR)
+    # top: b-roll for this moment, else the panel colour (graphics and text are drawn on it by the html layers)
+    col = sp.get("top_bg", "#0b0b0d").lstrip("#"); rgb = np.array([int(col[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
+    top = np.ones((SPLIT_H, w, 3), np.float32) * rgb
+    for i, b in enumerate(plan.get("broll", [])):
+        if b.get("area") != "top" or not (b["t0"] <= t < b["t1"]): continue
+        bf = _broll_frame(i, b, t, w, SPLIT_H)
+        if bf is None: break
+        bf = grade(bf); k = (t - b["t0"]) / .3; e = 1 - (1 - min(1, max(0, k))) ** 3; en = b.get("enter", sp.get("enter", "slide"))
+        if en == "slide" and e < 1:
+            off = int((1 - e) * SPLIT_H); top[off:] = bf[:SPLIT_H - off]
+        elif en == "zoom" and e < 1:
+            top = top * (1 - e) + transform(bf, 1.15 - .15 * e, .5) * e
+        else: top = bf
+        break
+    out = np.concatenate([top, bottom], 0)
+    seam = sp.get("seam", "#000000").lstrip("#"); sc = np.array([int(seam[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
+    out[SPLIT_H - 3:SPLIT_H + 3] = sc
+    shade = np.linspace(.35, 0, 40, dtype=np.float32)[:, None, None]; out[SPLIT_H + 3:SPLIT_H + 43] *= (1 - shade)
+    k = (t - t0) / .3                                                      # the top panel slides down over the hook shot
+    if t0 > 0.05 and k < 1:
+        e = 1 - (1 - max(0, k)) ** 3; off = int(e * SPLIT_H); hook = g.copy()
+        if off > 0: hook[:off] = out[SPLIT_H - off:SPLIT_H]; hook[max(0, off - 3):off + 3] = sc
+        out = hook
+    return out
+
+# ---------- podcast edit: split panels, hip-hop transitions ----------
+def _cell_speaker(g, fr, fi, cw, ch):
+    fb = face_box(fr, fi); h, w = g.shape[:2]
+    s = min(w / cw, h / ch) * .92; sw, sh = int(cw * s), int(ch * s)
+    cx, cy = (fb[0] + fb[2] / 2, fb[1] + fb[3] * .55) if fb else (w / 2, h * .38)
+    x0 = int(np.clip(cx - sw / 2, 0, w - sw)); y0 = int(np.clip(cy - sh / 2, 0, h - sh))
+    return cv2.resize(g[y0:y0 + sh, x0:x0 + sw], (cw, ch), interpolation=cv2.INTER_AREA)
+
+_PANEL = {}
+def panels_at(g, fr, t, fi):
+    """plan.panels = [{t0, t1, layout: '2v'|'2h'|'3v'|'3h', cells: [{src: 'speaker' | media path, start, zoom}],
+    gap: 10, stagger: .12, enter: 'slide'|'snap'}]: the frame becomes 2-3 panels that snap in one after another."""
+    for pi, P in enumerate(plan.get("panels", [])):
+        if not (P["t0"] <= t < P["t1"]): continue
+        h, w = g.shape[:2]; lay = P.get("layout", "2v"); n = 3 if lay.startswith("3") else 2; gap = P.get("gap", 10)
+        vert = lay.endswith("v")
+        out = cv2.GaussianBlur(cv2.resize(g, (w // 8, h // 8)), (0, 0), 3); out = cv2.resize(out, (w, h)) * .35   # dark blur behind empty slots
+        for ci, cell in enumerate((P.get("cells") or [{"src": "speaker"}] * n)[:n]):
+            if vert: ch = (h - gap * (n - 1)) // n; cw = w; x, y = 0, ci * (ch + gap)
+            else: cw = (w - gap * (n - 1)) // n; ch = h; x, y = ci * (cw + gap), 0
+            if cell.get("src", "speaker") == "speaker": im = _cell_speaker(g, fr, fi, cw, ch)
+            else:
+                spec = {**cell, "t0": P["t0"], "t1": P["t1"]}
+                bf = _broll_frame(("panel", pi, ci), spec, t, cw, ch); im = grade(bf) if bf is not None else np.zeros((ch, cw, 3), np.float32)
+            k = 1.0 if ci == 0 else (t - P["t0"] - ci * P.get("stagger", .12)) / .22          # first panel is there on the cut
+            if k <= 0: continue
+            e = 1 - (1 - min(1, k)) ** 3
+            if P.get("enter", "slide") == "slide" and e < 1:                      # slide in from alternate sides
+                off = int((1 - e) * (cw if vert else ch)) * (1 if ci % 2 else -1); sh_ = np.zeros_like(im)
+                if vert:
+                    if off > 0: sh_[:, off:] = im[:, :cw - off]
+                    else: sh_[:, :cw + off] = im[:, -off:]
+                else:
+                    if off > 0: sh_[off:] = im[:ch - off]
+                    else: sh_[:ch + off] = im[-off:]
+                im = sh_
+            out[y:y + ch, x:x + cw] = im
+        return out
+    return None
+
+def _radial(img, z, s):
+    if s < .05: return transform(img, z) if z != 1 else img
+    acc = np.zeros_like(img)
+    for i in range(4): acc += transform(img, z * (1 + i * .025 * s), .5)
+    return acc / 4
+
+def transitions_post(comp, t):
+    """plan.transitions = [{t, type: 'whip_left'|'whip_right'|'zoom_in'|'zoom_out'|'spin', dur: .14}] around a cut at t."""
+    for tr in plan.get("transitions", []):
+        d = tr.get("dur", .14); q = (t - tr["t"]) / d
+        if not (-1 <= q <= 1): continue
+        ty = tr.get("type", "whip_left"); s = 1 - abs(q); h, w = comp.shape[:2]
+        if ty.startswith("whip"):
+            sign = -1 if ty == "whip_left" else 1
+            off = sign * (w * .5 * (1 + q) ** 2 if q < 0 else -w * .5 * (1 - q) ** 2)
+            comp = np.roll(comp, int(off), 1); comp = motion_blur(comp, min(1, s * 1.3))
+        elif ty == "zoom_in":
+            z = 1 + .55 * (1 + q) ** 2 if q < 0 else 1 + .55 * (1 - q) ** 2
+            comp = _radial(comp, z, s)
+        elif ty == "zoom_out":
+            z = 1 - .22 * (1 + q) ** 2 if q < 0 else 1 + .4 * (1 - q) ** 2
+            comp = _radial(comp, z, s)
+        elif ty == "spin":
+            a = 14 * (1 + q) ** 2 if q < 0 else -14 * (1 - q) ** 2
+            M = cv2.getRotationMatrix2D((w / 2, h / 2), a, 1 + .25 * s); comp = cv2.warpAffine(comp, M, (w, h), borderMode=cv2.BORDER_REFLECT)
+            comp = motion_blur(comp, s * .8)
+    return comp
+
 def whip_strength(t):
-    if plan.get("transition_style", "whip") not in ("whip", "paper"): return 0.0
     s = 0.0
+    for w in (plan.get("camera") or {}).get("whips", []):
+        s = max(s, .55 * max(0, 1 - abs(t - w - .02) / .12))
+    if plan.get("transition_style", "whip") not in ("whip", "paper"): return s
     for c in plan.get("cards", []):
         for b in (c["t0"], c["t1"]):
             s = max(s, max(0, 1 - abs(t - b) / 0.2))
@@ -289,6 +460,9 @@ enc = None if (REUSE or STILLS) else subprocess.Popen([FF, "-v", "error", "-y", 
                         "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "veryfast", "-pix_fmt", "yuv420p", tmpv],
                        stdin=subprocess.PIPE)
 prev_m = None
+_FREEZE = {}
+MASK_JS = plan.get("caption_style") in ("th", "pod") or any(c.get("style") in ("th", "pod") for c in plan.get("captions", [])) \
+    or any(o.get("type") == "ring" for o in plan.get("overlays", [])) or plan.get("mask_js")
 from contextlib import nullcontext
 with (nullcontext() if REUSE else sync_playwright()) as pw:
   if not REUSE:
@@ -314,18 +488,43 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         ok, fr = cap.read()
         if not ok: break
         t = fi / FPS
+        for zi, fz in enumerate(plan.get("freeze", [])):                     # freeze frame: hold the picture, voice runs on
+            if fz["t0"] <= t < fz["t1"]:
+                fr = _FREEZE.setdefault(zi, fr.copy()); break
         fr = cv2.resize(fr, (W, H), interpolation=cv2.INTER_CUBIC)
-        fr = transform(fr, zoom_at(t))
+        cz, cdx, cdy = camera_at(t)
+        z = zoom_at(t) * cz
+        if cdx or cdy: z = max(z, 1 + 2.2 * (abs(cdx) + abs(cdy)) / W)          # never show the frame edge
+        fr = transform(fr, z, 0.38, cdx, cdy)
         g = fx_footage(grade(fr), t)
         m = person_mask(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))
         m = m if prev_m is None else 0.6 * m + 0.4 * prev_m; prev_m = m   # temporal smoothing
         mk = cv2.GaussianBlur(np.clip((m - .4) / .25, 0, 1), (0, 0), 1.6)[..., None]
+        if plan.get("caption_accent") == "wardrobe" and not _FD.get("wardrobe") and not REUSE:
+            fb_ = face_box(fr, fi)
+            if fb_ is not None:                                               # caption colour from the speaker's clothes
+                y1 = int(min(H - 2, fb_[1] + fb_[3] * 1.35)); reg = mk[y1:, :, 0] > .6
+                if reg.sum() > 2000:
+                    px = fr[y1:][reg].reshape(-1, 3).astype(np.uint8)[None]
+                    hsv = cv2.cvtColor(px, cv2.COLOR_BGR2HSV)[0].astype(np.float32); hh = np.median(hsv[:, 0]); ss = max(150, np.median(hsv[:, 1])); vv = 235
+                    b_, g_, r_ = cv2.cvtColor(np.uint8([[[hh, min(255, ss), vv]]]), cv2.COLOR_HSV2BGR)[0, 0]
+                    _FD["wardrobe"] = f"#{int(r_):02x}{int(g_):02x}{int(b_):02x}"
+                    pg.evaluate("c=>{window.PLAN.caption_accent=c;window.PLAN.theme=Object.assign(window.PLAN.theme||{},{podAccent:c})}", _FD["wardrobe"])
+        if MASK_JS:
+            gm = cv2.resize(mk[..., 0], (54, 96), interpolation=cv2.INTER_AREA)
+            pg.evaluate("([m,f])=>{window.MASK=m;window.FACE=f}", [np.round(gm, 2).tolist(), face_box(fr, fi)])
         bc, ba = layer(t, "back")
         in_card = any(c["t0"] <= t <= c["t1"] for c in plan.get("cards", []))
         photo = (plan.get("layout") or {}).get("mode") == "photo_card" and not in_card
         bfr, bsp = broll_at(t)
         shr = shrink_at(g, t)
-        if shr is not None:
+        spl = split_compose(g, fr, t, fi) if shr is None and bfr is None else None
+        pan = panels_at(g, fr, t, fi) if spl is None and shr is None else None
+        if pan is not None:
+            mk = np.zeros_like(mk); g = bgd = subj = pan
+        elif spl is not None:
+            mk = np.zeros_like(mk); g = bgd = subj = spl
+        elif shr is not None:
             mk = np.zeros_like(mk); g = bgd = subj = shr
         elif bfr is not None:
             bg_ = fx_footage(grade(bfr), t)
@@ -352,6 +551,7 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
             for b in boundaries():
                 if abs(t - b) < .25: comp = comp * (abs(t - b) / .25)
         comp = fx_post(comp, t, fi)
+        comp = transitions_post(comp, t)
         sx, sy = shake_at(t)
         if sx or sy: comp = transform(comp, 1.03, 0.5, sx, sy)
         if plan.get("grain"): comp = np.clip(comp + np.random.default_rng(fi).normal(0, plan["grain"], comp.shape[:2])[..., None], 0, 1)

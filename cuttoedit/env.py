@@ -25,6 +25,8 @@ PARAKEET_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-mode
 PARAKEET_DIR = MODELS / "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
 SEG_URL = "https://registry.npmjs.org/@mediapipe/selfie_segmentation/-/selfie_segmentation-0.1.1675465747.tgz"
 SEG_MODEL = MODELS / "selfie_segmentation.tflite"
+FACE_URL = "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+FACE_MODEL = MODELS / "face_detection_yunet_2023mar.onnx"
 
 
 def ffmpeg():
@@ -95,6 +97,9 @@ def setup(log=print):
         with tarfile.open(tg) as t:
             m = t.extractfile("package/selfie_segmentation.tflite"); SEG_MODEL.write_bytes(m.read())
         tg.unlink()
+    if not FACE_MODEL.exists():
+        try: _download(FACE_URL, FACE_MODEL, log)
+        except Exception as e: log(f"face detector not downloaded ({e}); captions will use the body outline instead")
     if not (SFX / "thud.wav").exists():
         subprocess.run([sys.executable, "-m", "cuttoedit.engine.sfx", str(SFX)], check=True, env=env_for_children())
     if not _browser_ok():

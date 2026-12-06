@@ -1,0 +1,129 @@
+{
+ "id": "vox-explainer",
+ "label": "Vox Explainer",
+ "tagline": "A voiceover-led mini documentary built as a moving paper collage: aged paper, pinned polaroids, torn photo clippings, red string, title plates, a magnifying glass, a retro TV, serif captions and ink-blot transitions.",
+ "best_for": [
+  "faceless voiceover explainers",
+  "history, science and psychology stories",
+  "true-story or case-study narration",
+  "talking-head audio told as a story"
+ ],
+ "avoid_for": [
+  "product demos",
+  "podcast clips",
+  "high-energy Gen Z edits"
+ ],
+ "tags": [
+  "vox",
+  "explainer",
+  "documentary",
+  "collage",
+  "paper",
+  "faceless"
+ ],
+ "energy": 3,
+ "pace": {
+  "cuts_per_min": 24,
+  "avg_shot_s": 2.5,
+  "words_per_sec": 2.4,
+  "caption_words": "lowercase italic serif, 2-6 words, one keyword yellow",
+  "cards_per_30s": "the whole video is vox scenes (one per sentence, 2-5 s each); the speaker is never shown",
+  "holds_s": [
+   0,
+   0.5
+  ]
+ },
+ "look": {
+  "grade": "film_warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.4
+  },
+  "grain": 0.035,
+  "transition": "ink blots, slides between boards"
+ },
+ "palette": {
+  "paper": "#e8dcc6",
+  "plate": "#5a2a22",
+  "yellow": "#f2c230",
+  "rose": "#b98a80",
+  "red": "#c8201e"
+ },
+ "fonts": {
+  "captions": "DM Serif italic",
+  "plates": "Jost 800",
+  "handwriting": "Caveat"
+ },
+ "captions": {
+  "style": "vox",
+  "y": 1580,
+  "over_cards": true
+ },
+ "cards": [
+  "vox (scene: items photo | clip | cutout | paper | plate | circle_word | magnifier | tv | string; circles; ink_out)"
+ ],
+ "stickers": [],
+ "media": "2-4 images per scene: the user's own, Wikimedia Commons / Library of Congress (public domain), Pexels / Pixabay; transparent PNGs become sticker cut-outs",
+ "sound": {
+  "music_mood": "documentary",
+  "music_bpm": 84,
+  "sfx": "paper rustle (swish) on each element, pop on plates, thud on the circle word, scratch into ink blots"
+ },
+ "signature_moves": [
+  {
+   "name": "Evidence board",
+   "when": "introducing people, places or clues",
+   "how": "photo items with pins + a string between them."
+  },
+  {
+   "name": "Title plate",
+   "when": "the key phrase of a sentence",
+   "how": "plate with words landing on their timestamps, keyword yellow:true; add a circle around it for emphasis."
+  },
+  {
+   "name": "Look closer",
+   "when": "'inside', 'actually', 'the detail is'",
+   "how": "magnifier over the scene revealing a second image."
+  },
+  {
+   "name": "Archive TV",
+   "when": "old footage, news, 'back then'",
+   "how": "tv showing an archive image with scanlines."
+  },
+  {
+   "name": "Ink out",
+   "when": "the end of a section",
+   "how": "ink_out on the last scene of the section."
+  }
+ ],
+ "never": [
+  "the speaker on screen",
+  "more than 5 items in one scene",
+  "a scene longer than 5 s without a new item",
+  "colour photos (keep them halftone unless color:true)"
+ ],
+ "defaults": {
+  "caption_style": "vox",
+  "captions_over_cards": true,
+  "look": "film_warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.4
+  },
+  "bg_dim": 0,
+  "transition_style": "cut",
+  "grain": 0.035,
+  "music_mood": "documentary",
+  "music_bpm": 84,
+  "music_vol": 0.22,
+  "theme": {
+   "voxPaper": "#e8dcc6",
+   "voxPlate": "#5a2a22",
+   "voxYellow": "#f2c230",
+   "voxRose": "#b98a80",
+   "voxRed": "#c8201e",
+   "voxSerif": "DM Serif",
+   "voxSans": "Jost"
+  }
+ }
+}
