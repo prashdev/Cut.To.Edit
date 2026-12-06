@@ -9,6 +9,7 @@ Turn a raw talking-to-camera clip into a finished short, inside the Claude or Ch
   <a href="https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
   <a href="https://prashdev.github.io/Cut.To.Edit/">Website</a> ·
   <a href="#install">Install</a> ·
+  <a href="CHATGPT.md">ChatGPT setup</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="LICENSE">Licence</a>
 </p>
@@ -72,6 +73,8 @@ claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://githu
 ```
 
 ### ChatGPT
+
+> **Full step-by-step guide with safety tips and troubleshooting: [CHATGPT.md](CHATGPT.md)**
 
 Works in the ChatGPT app on the web with a Plus, Pro, Business, Enterprise or Edu plan, through developer mode.
 ChatGPT can only reach tools on a public https address, so Cut To Edit starts on your computer and opens a private,
