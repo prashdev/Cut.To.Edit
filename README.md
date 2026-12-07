@@ -52,6 +52,19 @@ questionnaire, one question at a time, each with a recommended default so you ca
 The order is built into the extension, not just suggested to the AI: the render tool refuses until every step is done
 and the storyboard has been approved.
 
+## Community styles
+
+Styles made and shared by other Cut To Edit editors, ideal if you're new and not sure what to ask for.
+
+- **Use one:** say *"show me community styles"*. You get a picture menu with each style's name and who made it. Pick a
+  number and it's added to your styles.
+- **Share yours:** made or cloned a style you love? Say *"share my style"*. Cut To Edit puts a small file in your
+  Downloads (the style recipe and a preview picture only: never your video, voice, script or files) and gives you a
+  link to the [Share a style](https://github.com/prashdev/Cut.To.Edit/issues/new?template=share-style.yml) form. Sign
+  in to GitHub (free), drag the file in, submit. Once it's reviewed it appears in everyone's menu with your name.
+
+How the library works, and how to review submissions: [community/README.md](community/README.md).
+
 ## Clone a reel
 
 Love how another creator edits? Paste the link:

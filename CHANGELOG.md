@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 (2026-12-07): community styles
+- **Community styles:** say "community styles" to see styles shared by other editors (picture menu with names and
+  credits); pick one and it's added to your styles (`community_styles`, `use_community_style`).
+- **Share your style:** say "share my style" after making or cloning one. Cut To Edit packs only the style recipe and a
+  preview picture into a zip in Downloads and gives a link to the "Share a style" form on GitHub (`share_style`).
+- **Review before publishing:** the maintainer adds the `approved-style` label and a GitHub Action validates the zip
+  again and publishes it to `community/` with the sharer's credit.
+- Shared styles are checked twice (when shared and when installed): no scripts, event handlers, links, web addresses
+  or file paths; fonts that aren't bundled are swapped for Inter Tight; preview pictures are re-encoded.
+
 ## 1.3.0 (2026-12-07): clone a reel from a link
 - **Clone a reel:** paste an Instagram reel link (TikTok / YouTube Shorts too) and Cut To Edit fetches it to your
   computer, studies it, saves the look as your own style with a menu picture, shows a side-by-side of the reel and

@@ -1,0 +1,47 @@
+name: Share a style
+description: Share your Cut To Edit style so every user can pick it from Community styles.
+title: "Community style: "
+labels: ["community-style"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! Cut To Edit made a file called **CutToEdit-style-….zip** in your Downloads.
+        It only holds the style recipe and a preview picture: no video, voice, script or personal files.
+        After review it appears in everyone's **Community styles** menu with your name.
+  - type: input
+    id: style-name
+    attributes:
+      label: Style name
+      placeholder: Fast podcast cuts
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Name to credit
+      description: Shown next to the style. Your first name, creator name or handle.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is it good for?
+      placeholder: Two-person podcast clips, lots of punch-ins and bold captions.
+    validations:
+      required: true
+  - type: textarea
+    id: style-file
+    attributes:
+      label: Style file
+      description: Drag the CutToEdit-style-….zip file from your Downloads into this box.
+      placeholder: Drop the .zip here
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Sharing
+      options:
+        - label: I made this style and I'm happy for every Cut To Edit user to use it. It doesn't copy anyone's logo, brand or artwork.
+          required: true

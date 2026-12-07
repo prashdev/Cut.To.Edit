@@ -22,6 +22,10 @@ and still SHOW the storyboard (Step 3) - it is never skipped.
 > 1. … 2. … (one short line each)
 > Not sure? Say **'help me choose'** and I'll pick the best one from your script and clips.
 > Love another creator's look? Paste the Instagram reel link (or send the video) and I'll copy its style.
+> Want to see styles other editors made? Say "community styles".
+
+Beginners (vague asks like "make it nice", unsure which style): offer `community_styles` - styles shared by experienced
+editors - next to the built-in menu. Their pick → `use_community_style(id)` → `save_choices(style='community-<id>')`.
 > Meanwhile, put your clip(s) in your Downloads folder and tell me the file names (several takes? list them in
 > script order), and paste your script if you have one."
 - They pick a number → `save_choices(style=id)`.
@@ -77,6 +81,9 @@ stickers / `broll`. `save_choices(extras="none" | "music: …, watermark: …")`
 final look - all good?"). Then `render`, say how long, poll `render_status` every ~60 s. When done: file location +
 2 lines on what you did + 2–3 specific tweak offers ("music louder?", "different ending?").
 Small tweaks after the render: fix the plan, `preview` that moment, re-render.
+If they used a style of their OWN (saved / cloned) and love the result, offer once: "Want to share this style with other
+Cut To Edit editors? It shares only the style, never your video." Yes → ask the name to credit + one line on what it's
+good for → `share_style` → give them the file name and link and the 4 steps it returns.
 
 ## Writing the plan (Step 3)
 Read the whole transcript and find the hook (first 2 s), the 3–5 "reveal" beats (numbers, comparisons, surprising claims),

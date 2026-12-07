@@ -329,6 +329,86 @@ def save_template(template: dict, ref_id: str | None = None) -> str:
     return f"saved template '{tid}'" + (" with a preview picture" if (d / "preview.jpg").exists() else "")
 
 
+COMMUNITY_DIR = env.HOME / "community"
+
+
+@mcp.tool()
+def community_styles(search: str = ""):
+    """The COMMUNITY STYLE menu: styles made and shared by other Cut To Edit editors (reviewed before they're listed).
+    Shows a numbered picture + list (name, look, best for, made by). Use it when the user says 'community styles',
+    'what do other editors use', or is a beginner unsure what to ask for. Then use_community_style(<id>) on their pick.
+    search filters by words in the name / look / tags."""
+    from cuttoedit import community as cm
+    try:
+        idx = cm.index(COMMUNITY_DIR)
+    except Exception as e:
+        return f"Couldn't reach the community style library right now ({str(e)[:80]}). Check the internet and try again, or pick a built-in style (show_styles)."
+    st = [x for x in idx.get("styles", []) if isinstance(x, dict) and cm.ID_RE.match(str(x.get("id", "")))]
+    q = search.lower().strip()
+    if q: st = [x for x in st if q in json.dumps(x, ensure_ascii=False).lower()]
+    if not st:
+        return ("No community styles yet" + (f" matching '{search}'" if q else "") + ". Tell the user: built-in styles are "
+                "below (show_styles), and once they make a style they love they can share it with everyone - just say "
+                "'share my style'.")
+    st = st[:24]; tiles, rows = [], []
+    for i, x in enumerate(st, 1):
+        b = cm.preview(x["id"], COMMUNITY_DIR)
+        im = cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_COLOR) if b else None
+        if im is None: im = np.full((480, 540, 3), 40, np.uint8)
+        im = cv2.resize(im, (540, 480)); bar = np.full((70, 540, 3), 20, np.uint8)
+        cv2.putText(bar, f"{i}. {str(x.get('label', x['id']))[:26]}", (12, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2, cv2.LINE_AA)
+        tiles.append(np.vstack([bar, im]))
+        rows.append(f"{i}. {x.get('label')} by {x.get('author', 'a Cut To Edit editor')} - {x.get('tagline', '')} "
+                    f"Best for: {', '.join((x.get('best_for') or [])[:3])}. (id: {x['id']})")
+    cols = min(4, len(tiles))
+    while len(tiles) % cols: tiles.append(np.zeros_like(tiles[0]))
+    grid = np.vstack([np.hstack(tiles[r:r + cols]) for r in range(0, len(tiles), cols)])
+    grid = cv2.resize(grid, (grid.shape[1] * 3 // 4 // 2 * 2, grid.shape[0] * 3 // 4 // 2 * 2))
+    ok, buf = cv2.imencode(".jpg", grid, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    return ["COMMUNITY STYLES - made by other editors. Show the picture and the list, then ask which one they'd like "
+            "(a number). Recommend one in one line if you know their script.\n" + "\n".join(rows),
+            Image(data=buf.tobytes(), format="jpeg")]
+
+
+@mcp.tool()
+def use_community_style(style_id: str) -> str:
+    """Download a community style (id from community_styles), check it, and add it to the user's styles as
+    'community-<id>'. Then save_choices(style='community-<id>') and get_template('community-<id>') before planning."""
+    from cuttoedit import community as cm
+    sid = str(style_id).strip().removeprefix("community-")
+    t, pv = cm.fetch(sid)
+    tid = f"community-{sid}"; d = env.USER_TEMPLATES / tid; d.mkdir(parents=True, exist_ok=True)
+    t["id"] = tid; t["source"] = "community"
+    (d / "template.json").write_text(json.dumps(t, indent=1, ensure_ascii=False), encoding="utf-8")
+    if pv: (d / "preview.jpg").write_bytes(pv)
+    return (f"Added '{t['label']}' by {t.get('author', 'a Cut To Edit editor')} as style id '{tid}'. Now: "
+            f"save_choices(style='{tid}') and get_template('{tid}'), then carry on with the normal steps.")
+
+
+@mcp.tool()
+def share_style(template_id: str, author: str, description: str = "") -> str:
+    """Share one of the user's OWN saved styles (from save_template / a cloned reel) with every Cut To Edit user.
+    ASK first: the name to credit (author) and one line on what it's good for (description). Makes a small file in
+    their Downloads (the style recipe + preview picture only: no video, voice, script, file paths or font files) and
+    returns a link to the sharing form. Tell them: open the link, sign in to GitHub (free), drag the file into the
+    'Style file' box, Submit. Prasheek reviews it, then it appears in everyone's Community styles."""
+    from cuttoedit import community as cm
+    T = _templates().get(template_id)
+    if not T: return f"unknown style '{template_id}'. Their own styles: " + ", ".join(k for k, v in _templates().items() if str(env.USER_TEMPLATES) in v["_dir"])
+    if str(env.USER_TEMPLATES) not in T["_dir"]: return "That's a built-in style - everyone already has it. Share a style the user made (save_template) instead."
+    if T.get("source") == "community": return "That style came from the community library already - it's shared."
+    pvf = Path(T["_dir"]) / "preview.jpg"
+    zp, sid, warn = cm.package(T, pvf.read_bytes() if pvf.exists() else None, author, description,
+                               Path.home() / "Downloads" if (Path.home() / "Downloads").is_dir() else env.HOME / "share")
+    author = re.sub(r"[<>\n\r]", "", str(author or "")).strip()[:40] or "anonymous"
+    link = cm.share_link(T["label"], author, description)
+    return json.dumps({"file": str(zp), "share_link": link, "style_id": sid, "warnings": warn,
+                       "tell_the_user": "Your style is packed in Downloads as " + zp.name + ". To share it: 1) open the link, "
+                       "2) sign in to GitHub (free account), 3) drag that file into the 'Style file' box, 4) tick the box "
+                       "and press Submit. Once it's approved it shows up in everyone's Community styles with your name."},
+                      indent=1, ensure_ascii=False)
+
+
 @mcp.tool()
 def add_font(font_path: str, name: str | None = None) -> str:
     """Add the user's own font file (.ttf/.otf/.woff/.woff2) so templates and plans can use it by name
@@ -639,6 +719,7 @@ USE IT - just say: "Edit my video with Cut To Edit"
   (or pick "Edit my video with Cut To Edit" from the + menu). Then answer a few quick questions:
   1. Style - pick a number from the style menu, say "help me choose", or paste an Instagram reel link whose look
      you love ("Clone this reel: instagram.com/reel/...") - it studies the reel and copies the style
+     ... or say "community styles" to use a style shared by other editors (and "share my style" to share yours)
   2. Your clips + script - put the clip(s) in Downloads and say the names (several takes? list them in order)
   3. Storyboard - a numbered preview of every key moment in about a minute; ask for changes here
   4. Fonts - keep the style's or drop your own .ttf/.otf in Downloads
@@ -681,6 +762,7 @@ def show_styles():
             "'Which editing style do you like for this video?'\n" + "\n".join(rows) +
             "\nOr:\n- Not sure? Say 'help me choose' - I'll pick the best one from your script and clips.\n"
             "- Love another creator's look? Paste the Instagram reel link (or send the video) and I'll copy its style.\n"
+            "- Want to see styles other editors made? Say 'community styles'.\n"
             "If you already have their script/clips, add ONE line recommending a number and why. Save the answer with save_choices(style=...).",
             Image(data=buf.tobytes(), format="jpeg")]
 
