@@ -1,3 +1,6 @@
+/* Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+   Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+   copy, redistribute, sell or publish modified versions of this code without written permission. */
 /* Cut To Edit style module: template themes, caption styles, big-word styles and template cards.
    Loaded after the core engine (stellar.html), extends it. All animation is a pure function of time t. */
 (function(){

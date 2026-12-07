@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Paths, tool discovery and one-time setup (models, ffmpeg, browser, SFX kit).
 Everything heavy lives in ~/.cuttoedit so the package itself stays small."""
 import os, sys, shutil, subprocess, tarfile, urllib.request, re, json

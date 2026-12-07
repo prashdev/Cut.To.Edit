@@ -1,3 +1,6 @@
+/* Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+   Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+   copy, redistribute, sell or publish modified versions of this code without written permission. */
 /* Cut To Edit "Talking Head + Motion" module.
    - CAP.th: heavy rounded captions with a size hierarchy (small white lines + one huge accent keyword), a red
      hand-drawn strike, and AUTO depth: each caption is drawn behind the speaker when the person would hide no more

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 # Cut To Edit installer for macOS / Linux.
 # Registers the agent with every AI app it finds: Claude Code, Claude Desktop, Codex.
 #   curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/install.sh | bash

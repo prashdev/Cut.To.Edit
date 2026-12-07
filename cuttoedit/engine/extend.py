@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Insert 'breathing' pauses: freeze-frame + silent audio holds at chosen points, snapped to the quietest
 moment nearby, then shift every time in the plan so graphics stay in sync.
 usage: python3 extend.py cut.mp4 plan.json holds.json out_dir

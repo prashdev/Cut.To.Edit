@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Publish a shared style into community/ (used by the GitHub Action, or by hand).
 
   python scripts/community_add.py --zip CutToEdit-style-x.zip [--author NAME] [--issue N]

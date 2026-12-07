@@ -1,3 +1,6 @@
+/* Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+   Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+   copy, redistribute, sell or publish modified versions of this code without written permission. */
 /* Cut To Edit "Premium Launch" module: clean product-promo graphics for founders and creators.
    Glassy UI windows, checklists, calendars, logo reveal, a chat-app walkthrough, an editor timeline (for the
    zoom-out reveal) and a comment call-to-action. Every function is a pure function of time t. */

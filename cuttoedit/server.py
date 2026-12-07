@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Cut To Edit MCP server: gives any MCP-capable AI (Claude Code, Claude Desktop, Codex, ...) the tools to
 turn a raw talking clip into a fully edited short: pause cutting, word-timed captions, motion graphics,
 subject cut-out text, story cards, sound design, original music and a cinematic grade.

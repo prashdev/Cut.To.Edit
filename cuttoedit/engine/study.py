@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Deep study of a reference reel so the AI can rebuild its STYLE (never its content).
 
 Measures: every cut and what kind of transition it is (hard cut, punch-in, whip, zoom, flash, dip to black, dissolve),

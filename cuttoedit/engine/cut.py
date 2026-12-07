@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Step 1: remove pauses. Writes cut.mp4 and cutmap.json (kept ranges, for mapping original -> cut times).
 usage: python3 cut.py raw.mp4 outdir [threshold_db] [min_pause_s]"""
 from cuttoedit.env import ffmpeg as _ff, duration as _dur, HOME as _HOME, PARAKEET_DIR as _PK, SEG_MODEL as _SEG, SFX as _SFXDIR, chrome as _chrome

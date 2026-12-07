@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 # Builds dist/CutToEdit.mcpb (Claude Desktop extension). Needs: uv, npm i -g @anthropic-ai/mcpb
 set -euo pipefail
 cd "$(dirname "$0")"; ROOT=$(cd .. && pwd); OUT=build/stage

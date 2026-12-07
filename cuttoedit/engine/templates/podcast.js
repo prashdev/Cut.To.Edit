@@ -1,3 +1,6 @@
+/* Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+   Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+   copy, redistribute, sell or publish modified versions of this code without written permission. */
 /* Cut To Edit "Creative Podcast" module (the edit itself - beat cuts, whip/zoom transitions, split panels, freeze
    frames - is done by the compositor). Here:
    - name_tag: thin rounded outline pill with the guest's name and role (bottom left).

@@ -209,9 +209,15 @@ Build the extension yourself: `cd bundle && ./build.sh` (needs `uv` and `npm i -
 
 ## Licence
 
+**Copyright © 2026 Prasheek Kamble. All rights reserved.**
+
 Cut To Edit is **free to use, for personal and commercial videos**, under the
-[Cut To Edit Source-Available License](LICENSE). The source is public so you can see exactly what runs on your
-machine. You may not resell it, offer it as a service, or publish modified versions. The videos you make are yours.
+[Cut To Edit Source-Available License](LICENSE). The videos you make are yours.
+
+The code is public so you can see exactly what runs on your computer. That is not permission to copy it: copying its
+code into other projects, publishing modified versions or forks, reselling it, offering it as a service, or building a
+competing product from it is not allowed without written permission. Infringing copies will be reported for takedown.
+
 Third-party models, fonts and libraries keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Made by [Prasheek Kamble](https://github.com/prashdev). Questions and

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 # Cut To Edit for ChatGPT (macOS / Linux).
 # Installs Cut To Edit (first time only), then starts it with a private HTTPS address you paste into ChatGPT.
 #   curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.sh | bash

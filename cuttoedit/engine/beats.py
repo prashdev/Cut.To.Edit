@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Beat grid of a music file (wav/mp3/m4a) and snapping of edit points to it.
 Onset envelope (spectral flux) -> tempo by autocorrelation (70-180 BPM) -> phase that best fits the onsets."""
 import numpy as np, subprocess

@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Original 'mysterious science' score, synthesised and arranged to the edit's structure.
 D minor, 96 BPM: sub drone + dark detuned pad, a ticking clock, a pulsing arpeggio with echoes,
 a heartbeat kick during the big reveals, and a lift into a brighter chord on the punchline.

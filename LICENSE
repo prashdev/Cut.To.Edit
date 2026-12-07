@@ -1,4 +1,4 @@
-Cut To Edit Source-Available License, Version 1.0
+Cut To Edit Source-Available License, Version 1.1
 
 Copyright (c) 2026 Prasheek Kamble. All rights reserved
 except as expressly granted below.
@@ -29,6 +29,14 @@ and the website in this repository. "Licensor" means Prasheek Kamble.
       any other product or service, or present a modified version as official.
    e. Remove or change any copyright, license or attribution notice.
    f. Use the Software in breach of any law or of the terms of the AI service you run it in.
+   g. Copy the source code, templates or graphics engine into another project, or use them to build or
+      train a competing product, service or AI model.
+   h. Remove or alter the provenance markers in the source code.
+
+   Public visibility of the source code on GitHub or elsewhere does not grant any right beyond Section 1.
+   GitHub's "fork" button only creates a copy on GitHub under GitHub's Terms of Service; it does not give
+   permission to change, publish or distribute that copy outside Section 1. The Licensor may request the
+   removal of infringing copies, including through GitHub's DMCA process.
 
 4. CONTRIBUTIONS
    If you send an issue, suggestion or pull request, you grant the Licensor a perpetual, worldwide,

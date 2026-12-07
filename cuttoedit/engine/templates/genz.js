@@ -1,3 +1,6 @@
+/* Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+   Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+   copy, redistribute, sell or publish modified versions of this code without written permission. */
 /* Cut To Edit Gen Z module: chunky pop captions, die-cut stickers (paper fold, stacks, versus, counters, text),
    and loud explainer cards (fold counter, tower vs mountain / moon). Pure functions of time t. */
 (function(){

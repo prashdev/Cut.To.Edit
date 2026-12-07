@@ -1,3 +1,6 @@
+# Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+# Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+# copy, redistribute, sell or publish modified versions of this code without written permission.
 """Run Cut To Edit for the ChatGPT app (web / desktop) through developer mode.
 
 ChatGPT only talks to MCP servers on a public HTTPS address, while Cut To Edit has to run on your own computer (that is

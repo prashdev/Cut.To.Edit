@@ -1,3 +1,6 @@
+/* Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+   Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+   copy, redistribute, sell or publish modified versions of this code without written permission. */
 /* Cut To Edit "Split Screen" module: speaker on the bottom half (done by the compositor), and on the top half
    (0-960 px) b-roll, drawn graphics or big text. Captions sit on the seam.
    - CAP.seam: 1-3 words at a time, clean medium sans, white on a black box, centred on the seam.
