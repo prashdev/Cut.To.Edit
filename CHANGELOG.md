@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (2026-12-07): clone a reel from a link
+- **Clone a reel:** paste an Instagram reel link (TikTok / YouTube Shorts too) and Cut To Edit fetches it to your
+  computer, studies it, saves the look as your own style with a menu picture, shows a side-by-side of the reel and
+  your clip in that style, then deletes the download. New tools `clone_reel` and `compare_with_reel`.
+- **Much deeper reference study** (also for `analyze_reference` with a file): each cut's transition type (cut,
+  punch-in with scale, whip direction, zoom, flash, dip to black, dissolve), camera move per shot, face share and
+  framing, split-screen divider, caption position / size / colours / change rate, words per second and per caption,
+  music tempo and cuts-on-beat share, SFX density, nearest Cut To Edit look. New sheets: transitions (before | cut |
+  after) and caption close-ups.
+- If Instagram needs a login, the AI asks before using the browser's Instagram login (one download only, never
+  saved); otherwise the user drops the file in. The downloader updates itself once if Instagram changes something.
+- `save_template(..., ref_id)` gives cloned styles a preview picture and records where they came from.
+
 ## 1.2.0 (2026-12-07): works in ChatGPT
 - **ChatGPT app support.** `cuttoedit chatgpt` (or the one-line ChatGPT starter in `install/`) serves the same tools
   over streamable HTTP, opens a free Cloudflare quick tunnel and prints a private https address to add in ChatGPT

@@ -2,26 +2,49 @@
 turn a raw talking clip into a fully edited short: pause cutting, word-timed captions, motion graphics,
 subject cut-out text, story cards, sound design, original music and a cinematic grade.
 The AI client does the creative planning; everything renders locally on the user's machine."""
-import sys, os, re, json, uuid, shutil, subprocess, threading, time
+import sys, os, re, json, uuid, shutil, subprocess, threading, time, functools
 from pathlib import Path
 import cv2, numpy as np
 from mcp.server.mcpserver import MCPServer, Image
+from mcp.server.mcpserver.exceptions import ToolError
 from cuttoedit import env
 
 INSTRUCTIONS = (
     "Cut To Edit edits short vertical videos (Reels/Shorts/TikTok) on the user's computer. Call get_playbook before the "
     "first edit. The user's one-liner is 'Edit my video with Cut To Edit' (or anything like 'edit my video'): answer it by "
     "starting the guided questionnaire, ALWAYS in this order, ONE question per message, plain friendly words, numbered "
-    "options with a recommended default: (1) STYLE first - show_styles (picture menu + 'help me choose' + 'copy a video I "
-    "love'), and ask them to share clips (Downloads + file names, in script order) and the script; (2) clips -> "
+    "options with a recommended default: (1) STYLE first - show_styles (picture menu + 'help me choose' + 'copy a reel I "
+    "love: paste its Instagram link'), and ask them to share clips (Downloads + file names, in script order) and the script; (2) clips -> "
     "start_project; (3) STORYBOARD - always build the plan and show the storyboard before any full video, collect "
     "feedback; (4) FONTS - keep the style's or upload their own (add_font); (5) BRAND COLOURS - keep, hex codes, or from a "
     "logo (colors_from_image); (6) FOOTAGE - only if the script shows real things (history, places, medical, products, "
     "people, news) ask for stock clips/photos (find_media/add_media), otherwise say you'll use illustrations; (7) EXTRAS - "
     "'anything else to add? your own music, a logo watermark, photos'; (8) final storyboard if anything changed, then "
     "render. Record every answer with save_choices - it says what is left; render refuses until every step is done. "
-    "If the user asks how to install, connect or use it, call how_to_use. For 'edit it like this video', analyze_reference.")
+    "If the user asks how to install, connect or use it, call how_to_use. For 'edit it like this video': a reel LINK -> clone_reel, a video file -> analyze_reference.")
 mcp = MCPServer(name="cut-to-edit", instructions=INSTRUCTIONS)
+_register_tool = mcp.tool
+
+
+def _tool(*a, **k):
+    """Like mcp.tool, but our error messages ("couldn't find 'clip.mp4'...") reach the AI instead of a bare
+    "Error executing tool" - they tell it what to ask the user."""
+    deco = _register_tool(*a, **k)
+
+    def reg(fn):
+        @functools.wraps(fn)
+        def wrapped(*x, **y):
+            try:
+                return fn(*x, **y)
+            except ToolError:
+                raise
+            except Exception as e:
+                raise ToolError(str(e) or e.__class__.__name__) from e
+        return deco(wrapped)
+    return reg
+
+
+mcp.tool = _tool
 PY = sys.executable
 JOBS = {}
 TASKS = {}
@@ -186,7 +209,8 @@ def setup_cuttoedit() -> str:
 
 @mcp.tool()
 def check_task(task_id: str):
-    """Fetch the result of a step that was still working (start_project, preview, analyze_reference)."""
+    """Fetch the result of a step that was still working (start_project, preview, analyze_reference, clone_reel,
+    compare_with_reel)."""
     return _collect(task_id, WAIT)
 
 
@@ -197,14 +221,55 @@ def get_playbook() -> str:
     return (env.PKG / "playbook.md").read_text(encoding="utf-8")
 
 
+CLONE_STEPS = (
+    "NEXT (do these in order):\n"
+    "1. Tell the user in plain words, 5 short lines max, what makes this reel's style: pace, captions (look, size, where, "
+    "how many words), transitions, camera moves, graphics/b-roll, colour, music feel. Use the numbers above, the sheets, "
+    "and what you see - the measurements are estimates, trust your eyes where they disagree.\n"
+    "2. Build it as a Cut To Edit style: start from the closest built-in template (get_template), then save_template with "
+    "id 'cloned-<short-name>', label like 'Cloned: <creator or topic>', and defaults built ONLY from existing building "
+    "blocks (caption styles, transition_style, look, camera, punch, cards, music_mood/bpm, snap_to_beat, fonts). Pass "
+    "ref_id so the style gets a preview picture. Then save_choices(style=<that id>).\n"
+    "3. Once the user's clip is loaded (start_project) and you have a plan, call compare_with_reel(project_id, plan, "
+    "ref_id) and ask 'Does this look like the reel?' - adjust and compare again if they want changes, then continue the "
+    "normal steps (storyboard...).\n"
+    "Copy the STYLE only: never reuse the creator's footage, music, logo, characters or exact words.")
+
+
+def _study(video_path, ref_meta=None):
+    rid = uuid.uuid4().hex[:8]; out = env.HOME / "refs" / rid
+    res = json.loads(_run("study", video_path, out).strip().splitlines()[-1])
+    meta = {"ref_id": rid, "duration": res["duration_s"], "stills": res.get("stills", []), **(ref_meta or {})}
+    (out / "meta.json").write_text(json.dumps(meta))
+    short = {k: v for k, v in res.items() if k not in ("images", "stills")}
+    short["transitions"] = {"counts": res["transitions"]["counts"], "list": res["transitions"]["list"][:20]}
+    short["camera"] = {"seconds_by_move": res["camera"]["seconds_by_move"]}
+    return rid, res, short
+
+
 def _analyze_reference_impl(video_path: str) -> list:
-    video_path = str(_resolve_video(video_path))
-    """Measure a reference video the user wants to imitate (pacing, cuts, pauses, music bed, SFX hits, colour) and
-    return a contact sheet + key frames so you can SEE its text styles and graphics. Then describe its style in your
-    own words and save it with save_style. Don't copy logos, characters or exact artwork - capture the style."""
-    out = env.HOME / "refs" / uuid.uuid4().hex[:8]
-    res = json.loads(_run("analyze", video_path, out).strip().splitlines()[-1])
-    return [json.dumps(res, indent=1), Image(path=res["images"][0]), Image(path=res["images"][1])]
+    src = _resolve_video(video_path)
+    rid, res, short = _study(src, {"source": str(src)})
+    return [json.dumps({"ref_id": rid, **short}, indent=1) + "\n\n" + CLONE_STEPS] + [Image(path=p) for p in res["images"]]
+
+
+def _clone_reel_impl(link: str, use_browser_login: bool = False, browser: str | None = None) -> list:
+    from cuttoedit import reel
+    try:
+        got = reel.download(link, use_browser_login, browser)
+    except reel.LoginNeeded:
+        return ["LOGIN NEEDED - Instagram wants a logged-in account for this reel. Ask the user exactly this (one message):\n"
+                "'Instagram needs you to be logged in to fetch this reel. Can I use the Instagram login from your web browser "
+                "(Chrome, Edge, Firefox or Safari)? I only use it for this one download and don't save it. Or, if you prefer, "
+                "download the reel on your phone (Share > Download), put it in Downloads and tell me the file name.'\n"
+                "If they say yes: call clone_reel again with use_browser_login=true (and browser='firefox' etc. if they name "
+                "one). If they send a file instead: analyze_reference(<file name>)."]
+    try:
+        rid, res, short = _study(got["path"], {"link": got["url"], "creator": got.get("creator"), "handle": got.get("handle")})
+    finally:
+        reel.forget(got["path"])          # never keep someone else's video
+    head = {"ref_id": rid, "reel": {"link": got["url"], "creator": got.get("creator"), "used_browser_login": got["used_login"]}}
+    return [json.dumps({**head, **short}, indent=1) + "\n\n" + CLONE_STEPS] + [Image(path=p) for p in res["images"]]
 
 
 @mcp.tool()
@@ -243,15 +308,25 @@ def get_template(template_id: str) -> str:
 
 
 @mcp.tool()
-def save_template(template: dict) -> str:
+def save_template(template: dict, ref_id: str | None = None) -> str:
     """Save a NEW template you built from a reference video (after analyze_reference): same fields as get_template returns
     (id, label, tagline, best_for, avoid_for, tags, energy, pace, look, palette, fonts, captions, big, cards, sound,
     signature_moves, never, defaults). Its defaults must only use caption styles, big styles, cards, looks and fonts that
     exist (see get_playbook). Saved templates appear in list_templates for every future edit."""
     tid = re.sub(r"[^a-z0-9-]+", "-", str(template.get("id") or template.get("label", "my-template")).lower()).strip("-")
     d = env.USER_TEMPLATES / tid; d.mkdir(parents=True, exist_ok=True)
+    if ref_id:
+        try:
+            _, rm = _ref(ref_id)
+            if rm.get("link") or rm.get("creator"): template.setdefault("cloned_from", {"link": rm.get("link"), "creator": rm.get("creator")})
+            st = [x["path"] for x in rm.get("stills", []) if Path(x["path"]).exists()]
+            if len(st) >= 2:
+                a, b = cv2.imread(st[1]), cv2.imread(st[-2])
+                pv = np.hstack([cv2.resize(a, (270, 480)), cv2.resize(b, (270, 480))]); cv2.imwrite(str(d / "preview.jpg"), pv)
+        except Exception:
+            pass
     template["id"] = tid; (d / "template.json").write_text(json.dumps(template, indent=1, ensure_ascii=False), encoding="utf-8")
-    return f"saved template '{tid}'"
+    return f"saved template '{tid}'" + (" with a preview picture" if (d / "preview.jpg").exists() else "")
 
 
 @mcp.tool()
@@ -445,11 +520,67 @@ def _preview_impl(project_id: str, plan: dict, times: list[float]) -> list:
 
 @mcp.tool()
 def analyze_reference(video_path: str):
-    """Measure a reference video the user wants to imitate (pacing, cuts, pauses, music bed, SFX hits, colour) and
-    return a contact sheet + key frames so you can SEE its text styles and graphics. Then describe its style in your
-    own words and save it with save_style. Don't copy logos, characters or exact artwork - capture the style.
+    """Study a reference video FILE the user wants to imitate (full path or file name): every cut and its transition
+    type, camera moves, faces/framing, split screen, on-screen text (position, size, colours, how often it changes),
+    words per second and per caption, music tempo and beat-sync, SFX, colour grade. Returns the numbers plus sheets to
+    look at (contact sheet, transitions, caption close-ups, key frames) and a ref_id for save_template /
+    compare_with_reel. For an Instagram/TikTok/Shorts LINK use clone_reel instead. May return a pending task_id: then
+    call check_task."""
+    return _bounded("studying the reference video", _analyze_reference_impl, video_path)
+
+
+@mcp.tool()
+def clone_reel(link: str, use_browser_login: bool = False, browser: str | None = None):
+    """The user pasted an Instagram reel link (TikTok / YouTube Shorts links work too) and wants their video edited in
+    that style. Downloads the reel to THEIR computer, studies it in depth (same as analyze_reference), deletes the
+    download, and returns the measurements, sheets to look at and a ref_id. Use it the moment a reel link appears - no
+    need to ask first. Leave use_browser_login false: if Instagram needs a login, this tells you to ASK the user, and only
+    after a clear yes call again with use_browser_login=true. Clones the STYLE only, never the content.
     May return a pending task_id: then call check_task."""
-    return _bounded("analyzing reference", _analyze_reference_impl, video_path)
+    return _bounded("fetching and studying the reel", _clone_reel_impl, link, use_browser_login, browser)
+
+
+def _ref(ref_id):
+    if not re.fullmatch(r"[a-f0-9]{8}", str(ref_id)): raise ValueError("unknown ref_id")
+    d = env.HOME / "refs" / ref_id
+    if not (d / "meta.json").exists(): raise ValueError("unknown ref_id - study the reel again (clone_reel / analyze_reference)")
+    return d, json.loads((d / "meta.json").read_text())
+
+
+def _compare_impl(project_id: str, plan: dict, ref_id: str) -> list:
+    d, meta = _project(project_id); rd, rm = _ref(ref_id)
+    stills = [s for s in rm.get("stills", []) if Path(s["path"]).exists()]
+    if not stills: raise ValueError("no reference stills saved for that ref_id")
+    pick = [stills[k] for k in sorted(set(int(round(x)) for x in np.linspace(0, len(stills) - 1, 4)))]
+    total = float(meta.get("duration") or 30); rdur = float(rm.get("duration") or 30)
+    times = [round(min(total - 0.2, max(0.2, s["t"] / rdur * total)), 2) for s in pick]
+    words = json.loads((d / "words.json").read_text())
+    p, warn = _prepare_plan(plan, words, d); pp = d / "plan_compare.json"; pp.write_text(json.dumps(p))
+    out = d / "compare"; shutil.rmtree(out, ignore_errors=True)
+    _run("compose", d / "cut.mp4", pp, out, env_extra={"CUTTOEDIT_STILLS": ",".join(str(t) for t in times)})
+    mine = sorted(out.glob("still_*.png"))
+    W, H = 300, 533; bar = 34
+
+    def tile(path, text):
+        im = cv2.imread(str(path)); im = cv2.resize(im, (W, H)) if im is not None else np.zeros((H, W, 3), np.uint8)
+        top = np.full((bar, W, 3), 20, np.uint8)
+        cv2.putText(top, text, (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (255, 255, 255), 1, cv2.LINE_AA)
+        return np.vstack([top, im])
+    row1 = np.hstack([tile(s["path"], f"REEL {s['t']:.1f}s") for s in pick])
+    row2 = np.hstack([tile(mine[k] if k < len(mine) else "", f"YOURS {times[k]:.1f}s") for k in range(len(pick))])
+    gap = np.full((10, row1.shape[1], 3), 255, np.uint8)
+    ok, buf = cv2.imencode(".jpg", np.vstack([row1, gap, row2]), [cv2.IMWRITE_JPEG_QUALITY, 86])
+    return [json.dumps({"warnings": warn, "note": "Top: the reel. Bottom: the user's clip with your plan at the same "
+                        "points. Compare caption look/size/position, framing, graphics density, colour. Show it and ask "
+                        "'Does this look like the reel? Anything to change?'"}), Image(data=buf.tobytes(), format="jpeg")]
+
+
+@mcp.tool()
+def compare_with_reel(project_id: str, plan: dict, ref_id: str):
+    """Side-by-side check after cloning a reel: 4 moments of the reel (top) next to the user's clip rendered with your
+    plan at the same points (bottom). Show it and ask if it looks right before the storyboard/render.
+    May return a pending task_id: then call check_task."""
+    return _bounded("rendering the side-by-side", _compare_impl, project_id, plan, ref_id)
 
 
 @mcp.tool()
@@ -475,7 +606,7 @@ def preview(project_id: str, plan: dict, times: list[float]):
             description="Start a guided edit: pick a style, share your clips and script, check a storyboard, render.")
 def edit_my_video() -> str:
     return ("I want to edit a video with Cut To Edit. Start the guided flow: first call show_styles and show me the style "
-            "menu (with 'help me choose' and 'copy a video I love' options), and tell me how to share my clips (put them in "
+            "menu (with 'help me choose' and 'paste an Instagram reel link to copy its style' options), and tell me how to share my clips (put them in "
             "Downloads and tell you the names, in script order) and my script while I pick. Then go step by step: "
             "storyboard, fonts, brand colours, my own footage if needed, extras (music / logo / photos), final video. "
             "One question at a time.")
@@ -506,7 +637,8 @@ CONNECT IT
 
 USE IT - just say: "Edit my video with Cut To Edit"
   (or pick "Edit my video with Cut To Edit" from the + menu). Then answer a few quick questions:
-  1. Style - pick a number from the style menu, say "help me choose", or send a video whose look you love
+  1. Style - pick a number from the style menu, say "help me choose", or paste an Instagram reel link whose look
+     you love ("Clone this reel: instagram.com/reel/...") - it studies the reel and copies the style
   2. Your clips + script - put the clip(s) in Downloads and say the names (several takes? list them in order)
   3. Storyboard - a numbered preview of every key moment in about a minute; ask for changes here
   4. Fonts - keep the style's or drop your own .ttf/.otf in Downloads
@@ -548,7 +680,7 @@ def show_styles():
     return ["STYLE MENU - show the picture, then ask exactly this (plain words, one short line per style):\n"
             "'Which editing style do you like for this video?'\n" + "\n".join(rows) +
             "\nOr:\n- Not sure? Say 'help me choose' - I'll pick the best one from your script and clips.\n"
-            "- Love another creator's look? Send me that video and I'll copy its style.\n"
+            "- Love another creator's look? Paste the Instagram reel link (or send the video) and I'll copy its style.\n"
             "If you already have their script/clips, add ONE line recommending a number and why. Save the answer with save_choices(style=...).",
             Image(data=buf.tobytes(), format="jpeg")]
 

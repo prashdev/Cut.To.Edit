@@ -26,6 +26,8 @@ Parakeet-TDT 0.6B v2 is © NVIDIA Corporation, licensed under CC-BY-4.0 (https:/
 | sherpa-onnx | Apache-2.0 |
 | soundfile | BSD-3-Clause |
 | imageio-ffmpeg | BSD-2-Clause (downloads an FFmpeg binary licensed GPL/LGPL) |
+| yt-dlp | Unlicense (public domain) |
+| curl_cffi | MIT |
 
 ## Fonts (bundled)
 

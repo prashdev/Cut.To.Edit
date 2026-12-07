@@ -40,7 +40,7 @@ questionnaire, one question at a time, each with a recommended default so you ca
 
 | # | Step | What you do |
 |---|------|-------------|
-| 1 | **Style** | Pick one of 13 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or send a reel you love and it copies the look. |
+| 1 | **Style** | Pick one of 13 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or paste an Instagram reel link you love and it copies the look ([how](#clone-a-reel)). |
 | 2 | **Clips and script** | Put your clip(s) in Downloads and say the names. Several takes are joined in order. It checks every line against your script. |
 | 3 | **Storyboard** | Before anything renders, you see a numbered frame for every key moment (about 1 minute). Ask for changes: *"#3 bigger"*, *"faster"*. |
 | 4 | **Fonts** | Keep the style's font or drop your own `.ttf` / `.otf` in Downloads. |
@@ -51,6 +51,33 @@ questionnaire, one question at a time, each with a recommended default so you ca
 
 The order is built into the extension, not just suggested to the AI: the render tool refuses until every step is done
 and the storyboard has been approved.
+
+## Clone a reel
+
+Love how another creator edits? Paste the link:
+
+> **Clone this reel for my video: https://www.instagram.com/reel/…**
+
+TikTok and YouTube Shorts links work too, and so does a video file. Cut To Edit then:
+
+1. **Fetches the reel to your computer** (nothing goes through our servers).
+2. **Studies it:** every cut and what kind of transition it is (hard cut, punch-in, whip, zoom, flash, fade), camera
+   moves, how much of it is the speaker vs b-roll, split screens, where the captions sit, how big they are, their
+   colours and how many words they show, talking speed, music tempo and whether cuts land on the beat, sound
+   effects, and the colour grade.
+3. **Tells you in five plain lines** what makes that style, then saves it as a new style of your own ("Cloned: …"),
+   with a picture in the style menu so you can reuse it.
+4. **Shows a side-by-side:** the reel on top, your clip in that style underneath. Say what to change, or "looks good".
+5. **Deletes the downloaded reel.** Only the style is kept.
+
+It copies the **style**, never the content: not the creator's footage, music, logo or words.
+
+**If Instagram asks for a login:** Instagram often only shows reels to logged-in visitors. Cut To Edit tries without a
+login first. If that fails, it asks you before using the Instagram login from your web browser (Chrome, Edge, Firefox
+or Safari; Firefox works most reliably), and only for that one download. You can always say no and download the reel
+yourself instead: in the Instagram app tap **Share › Download**, put it in Downloads and say the file name. Private
+accounts only work that way. Automated downloading isn't something Instagram's terms allow, so use it for the
+occasional reference reel, not in bulk.
 
 ## Install
 

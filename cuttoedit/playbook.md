@@ -21,13 +21,17 @@ and still SHOW the storyboard (Step 3) - it is never skipped.
 > "Let's edit your video! First, pick a style - reply with a number:
 > 1. … 2. … (one short line each)
 > Not sure? Say **'help me choose'** and I'll pick the best one from your script and clips.
-> Love another creator's look? Send me that video and I'll copy its style.
+> Love another creator's look? Paste the Instagram reel link (or send the video) and I'll copy its style.
 > Meanwhile, put your clip(s) in your Downloads folder and tell me the file names (several takes? list them in
 > script order), and paste your script if you have one."
 - They pick a number → `save_choices(style=id)`.
 - "Help me choose" → wait for the script/clips, then recommend ONE with a one-line reason ("Your script is a product
   launch with a twist ending, so **Premium Launch** fits best - shall I go with it?") → save `style="auto:<id>"` once they agree.
-- Reference video → `analyze_reference` → `save_template` → save that style.
+- Reel LINK (Instagram, TikTok, YouTube Shorts) → `clone_reel(link)` straight away (no need to ask). If it says LOGIN
+  NEEDED, ask the user its exact question; only after a clear yes call `clone_reel(link, use_browser_login=true)`.
+  Video FILE → `analyze_reference`. Then follow the steps it returns: describe the style in ≤5 plain lines →
+  `save_template(..., ref_id=...)` (id `cloned-…`) → `save_choices(style=…)` → after `start_project` and a first plan,
+  `compare_with_reel(project_id, plan, ref_id)` and ask "Does this look like the reel?" → normal steps.
 
 **Step 2 - clips and script.** `start_project` (takes in SCRIPT order - check each take's first words; `find_videos`
 if unsure). Tell them in one line: length, pauses cut, anything missing / misheard vs their script ("I heard
@@ -111,7 +115,18 @@ How to choose (say why in one line, offer one alternative):
 | podcast or interview clip with energy, footage or b-roll to cut to, quotable lines | creative-podcast |
 | faceless voiceover story: history, science, psychology, case study | vox-explainer |
 
-Learning a NEW template from a reference video: `analyze_reference` → look at the sheets → describe palette (hex), fonts
+Learning a NEW template from a reference (`clone_reel` for a link, `analyze_reference` for a file) → look at the sheets
+(contact sheet, transitions before|cut|after, caption close-ups, key frames) and the numbers. How to map them:
+- transitions: mostly whip_* → `transition_style: "whip"`; flash → "flash"; dip_to_black → "fade_black"; zoom_in/out →
+  `transitions` whip/zoom entries on those beats; punch_in → `punch` on emphasis words (scale ≈ the measured one).
+- camera: "never still" / push_in / handheld → `camera` framings + drift + sway (see Talking Head + Motion); still → none.
+- text: y and line height (in 1920 px) → caption y and size; text_tones/highlight_colour → theme accent; words per
+  caption → caption block size; one word at a time → slam/word-pop styles.
+- people: face share low / broll share high → b-roll heavy (Creative Podcast) or faceless (Vox); split_screen bottom →
+  Split Screen template.
+- sound: cuts_on_beat_share ≥ .5 → `snap_to_beat: true`; music_bpm → `music_bpm`; many sfx hits → whoosh/pop on every cut.
+- colour: `nearest_look`.
+Then describe palette (hex), fonts
 (closest from the font list below, or the user's own), caption treatment, big-word treatment, card types, pacing (cuts/min,
 words per caption, pauses), sound → `save_template` with `defaults` built ONLY from the building blocks below. Never copy the
 reference's logos, people, footage, artwork or music: rebuild the style.
