@@ -6,3 +6,22 @@ bundle/dist/
 Thumbs.db
 *.egg-info/
 build/
+
+# never commit secrets, personal data or test media
+.env
+.env.*
+*.pem
+*.key
+*.p12
+chatgpt_token
+.cuttoedit/
+projects/
+refs/
+*.log
+*_edited.mp4
+/*.mp4
+/*.mov
+.venv/
+venv/
+.vscode/
+.idea/
