@@ -1,4 +1,29 @@
 {
  "version": 1,
- "styles": []
+ "styles": [
+  {
+   "id": "aalekh",
+   "label": "Aalekh",
+   "tagline": "Architect's-sketchbook explainer: cream graph paper, ink line drawings that draw themselves, terracotta + water-blue accents, and the speaker moving between full frame, a corner circle, a side window and a cut-out beside the diagrams.",
+   "best_for": [
+    "civic and social-impact explainers",
+    "how-it-works stories about places, infrastructure and the environment",
+    "talking-head creators without b-roll",
+    "numbers that need a moment to land"
+   ],
+   "tags": [
+    "explainer",
+    "sketchbook",
+    "line art",
+    "premium",
+    "picture-in-picture",
+    "diagrams",
+    "serif"
+   ],
+   "energy": 3,
+   "author": "Prashax",
+   "description": "Premium explainer for civic and how-it-works stories: cream graph paper, self-drawing line diagrams, terracotta + water-blue accents, and the speaker moving between full frame, a corner circle, a side window and a cut-out.",
+   "added": "2026-12-08"
+  }
+ ]
 }
