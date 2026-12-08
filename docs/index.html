@@ -250,14 +250,11 @@
 
   <div class="panel" role="tabpanel" id="tab-codex" aria-labelledby="t-codex" hidden>
     <ol class="install-steps">
-      <li><b>Install uv</b> <span class="muted">(Windows shown)</span>
-        <pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code><button class="copy" type="button">Copy</button></pre></li>
-      <li><b>Paste into</b> <code>~/.codex/config.toml</code>, then restart Codex
-        <pre><code>[mcp_servers.cut-to-edit]
-command = "uvx"
-args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
-startup_timeout_sec = 180
-tool_timeout_sec = 600</code><button class="copy" type="button">Copy</button></pre></li>
+      <li><b>Run once</b> <span class="muted">(desktop app, CLI or IDE; Windows PowerShell)</span>
+        <pre><code>irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.ps1 | iex</code><button class="copy" type="button">Copy</button></pre>
+        <span class="muted">Mac:</span>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.sh | bash</code><button class="copy" type="button">Copy</button></pre></li>
+      <li><b>Quit Codex and open it again.</b> <span class="muted">Saw "couldn't connect" before? This line fixes it. Also switch off any Cut To Edit app marked "created by me" inside Codex.</span></li>
       <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
     </ol>
   </div>

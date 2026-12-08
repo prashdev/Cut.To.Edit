@@ -14,17 +14,17 @@ if ! command -v uv >/dev/null 2>&1; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 fi
-UVX="$(command -v uvx)"
-ARGS=(--python 3.12 --from "$REPO" cuttoedit)
 
 echo "==> Pre-installing and downloading models (one time, ~500 MB)"
 uv tool install --python 3.12 --force "$REPO" >/dev/null
-"$(uv tool dir)/cuttoedit/bin/python" -c "from cuttoedit import env; print(env.setup())"
+# Apps start the installed program by its full path: fast, and works even when a desktop app can't see uv on PATH.
+EXE="$(uv tool dir --bin)/cuttoedit"
+"$EXE" setup
 
 if command -v claude >/dev/null 2>&1; then
   echo "==> Claude Code"
   claude mcp remove cuttoedit -s user >/dev/null 2>&1 || true
-  claude mcp add cuttoedit -s user -- "$UVX" "${ARGS[@]}"
+  claude mcp add cuttoedit -s user -- "$EXE"
 fi
 
 DESKTOP_CFG=""
@@ -34,27 +34,17 @@ case "$(uname)" in
 esac
 if [ -n "$DESKTOP_CFG" ] && [ -d "$(dirname "$DESKTOP_CFG")" ]; then
   echo "==> Claude Desktop ($DESKTOP_CFG)"
-  python3 - "$DESKTOP_CFG" "$UVX" "$REPO" <<'PY'
+  python3 - "$DESKTOP_CFG" "$EXE" <<'PY'
 import json, sys, os
-p, uvx, repo = sys.argv[1:4]
+p, exe = sys.argv[1:3]
 cfg = json.load(open(p)) if os.path.exists(p) and os.path.getsize(p) else {}
-cfg.setdefault("mcpServers", {})["cuttoedit"] = {"command": uvx, "args": ["--python", "3.12", "--from", repo, "cuttoedit"]}
+cfg.setdefault("mcpServers", {})["cuttoedit"] = {"command": exe, "args": []}
 json.dump(cfg, open(p, "w"), indent=2)
 PY
 fi
 
-if [ -d "$HOME/.codex" ] || command -v codex >/dev/null 2>&1; then
-  echo "==> Codex (~/.codex/config.toml)"
-  mkdir -p "$HOME/.codex"; CFG="$HOME/.codex/config.toml"; touch "$CFG"
-  if ! grep -q "^\[mcp_servers.cuttoedit\]" "$CFG"; then
-    cat >> "$CFG" <<EOF
-
-[mcp_servers.cuttoedit]
-command = "$UVX"
-args = ["--python", "3.12", "--from", "$REPO", "cuttoedit"]
-startup_timeout_sec = 60
-tool_timeout_sec = 600
-EOF
-  fi
+if [ -d "${CODEX_HOME:-$HOME/.codex}" ] || command -v codex >/dev/null 2>&1; then
+  echo "==> Codex (desktop app, CLI, IDE)"
+  "$EXE" setup-codex --program "$EXE"
 fi
-echo "==> Done. Restart your AI app, then say: \"Edit ~/Videos/myclip.mp4 with Cut To Edit\""
+echo "==> Done. Quit and reopen your AI app, put your clip in Downloads, then say: \"Edit my video with Cut To Edit, my clip is myclip.mp4\""

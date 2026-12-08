@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.1 (2026-12-08): Codex desktop fix
+- **Fixes "Cut To Edit couldn't connect" in the Codex desktop app.** New one-line Codex installer
+  (`install/codex.ps1`, `install/codex.sh`) and `cuttoedit setup-codex`. They install or update Cut To Edit and
+  register it in `~/.codex/config.toml` by the program's full path. Previously the entry used `uvx`, which desktop
+  apps often can't find and which re-downloaded from GitHub at every start, and Codex's 60-second start-up limit cut
+  it off. Older Cut To Edit entries are replaced, the rest of the file is kept, a backup is saved and the result is
+  validated.
+- The main installers now start Cut To Edit by its full path for Claude Code, Claude Desktop and Codex too. The
+  ChatGPT starter also connects the Codex desktop app if it's installed.
+- Docs: Codex section, a troubleshooting row in the ChatGPT guide and the website's Codex tab.
+
 ## 1.5.0 (2026-12-08): fewer tokens, auto update check, quick mode
 - **Small edits instead of re-sending the plan:** the plan is saved on your computer with version history. Changes are
   tiny operations (`edit_plan`), and you can say "#3" to mean whatever storyboard frame 3 shows. `get_plan` reads one

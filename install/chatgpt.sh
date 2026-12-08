@@ -18,7 +18,13 @@ fi
 if ! command -v cuttoedit >/dev/null 2>&1 || [ "${CUTTOEDIT_UPDATE:-0}" = "1" ]; then
   echo "==> Installing Cut To Edit and downloading models (one time, ~700 MB)"
   uv tool install --python 3.12 --force "$REPO" >/dev/null
-  "$(uv tool dir)/cuttoedit/bin/python" -c "from cuttoedit import env; print(env.setup())"
+  "$(uv tool dir --bin)/cuttoedit" setup
+fi
+
+# Also connect the Codex desktop app (if installed) so it runs Cut To Edit directly, without the tunnel.
+if [ -d "${CODEX_HOME:-$HOME/.codex}" ]; then
+  "$(uv tool dir --bin)/cuttoedit" setup-codex --program "$(uv tool dir --bin)/cuttoedit" >/dev/null \
+    && echo "==> Codex desktop app connected too (restart Codex to use it)" || true
 fi
 
 # A double-click launcher for next time.

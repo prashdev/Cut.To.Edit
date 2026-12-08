@@ -17,8 +17,17 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command cuttoedit -ErrorAction SilentlyContinue) -or $env:CUTTOEDIT_UPDATE -eq "1") {
   Write-Host "==> Installing Cut To Edit and downloading models (one time, ~700 MB)"
   uv tool install --python 3.12 --force $Repo | Out-Null
-  $ToolPy = Join-Path (uv tool dir) "cuttoedit\Scripts\python.exe"
-  & $ToolPy -c "from cuttoedit import env; print(env.setup())"
+  & (Join-Path (uv tool dir --bin) "cuttoedit.exe") setup
+}
+
+# Also connect the Codex desktop app (if installed) so it runs Cut To Edit directly, without the tunnel.
+$CodexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE ".codex" }
+if (Test-Path $CodexDir) {
+  try {
+    $CteExe = Join-Path (uv tool dir --bin) "cuttoedit.exe"
+    & $CteExe setup-codex --program $CteExe | Out-Null
+    Write-Host "==> Codex desktop app connected too (restart Codex to use it)"
+  } catch { }
 }
 
 # A double-click launcher for next time.

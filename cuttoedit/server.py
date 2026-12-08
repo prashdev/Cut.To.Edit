@@ -730,9 +730,12 @@ CONNECT IT
   you edit; next time double-click "Cut To Edit for ChatGPT" on your Desktop (the free address changes each start -
   update it in ChatGPT if so). From ChatGPT, Cut To Edit can only open files in Downloads, Desktop, Movies, Videos,
   Documents and Pictures.
-- Codex: add to ~/.codex/config.toml
-  [mcp_servers.cut-to-edit]  command = "uvx"  args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
-  startup_timeout_sec = 180  tool_timeout_sec = 600
+- Codex (desktop app, CLI, IDE): run once, then quit and reopen Codex
+    Windows: irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.ps1 | iex
+    Mac:     curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.sh | bash
+  "Cut To Edit couldn't connect" in the Codex desktop app? Run the same line - it updates Cut To Edit and connects it
+  to Codex directly (no tunnel). If Codex also shows a 'Cut To Edit' app marked 'created by me' (the ChatGPT tunnel
+  version), switch that one off in Codex.
 
 USE IT - just say: "Edit my video with Cut To Edit"
   (or pick "Edit my video with Cut To Edit" from the + menu). Then answer a few quick questions:
@@ -1317,12 +1320,19 @@ def render_status(job_id: str) -> str:
 def main():
     """cuttoedit            -> stdio (Claude Desktop, Claude Code, Codex)
     cuttoedit chatgpt    -> HTTPS connector for the ChatGPT app (tunnel + secret address)
-    cuttoedit http       -> plain local HTTP server on 127.0.0.1 (bring your own tunnel)"""
+    cuttoedit http       -> plain local HTTP server on 127.0.0.1 (bring your own tunnel)
+    cuttoedit setup-codex -> register with Codex (desktop app / CLI / IDE) to run from this computer
+    cuttoedit setup      -> download the models (one time)"""
     args = sys.argv[1:]
     if args and args[0] in ("chatgpt", "http", "--http"):
         from cuttoedit import chatgpt
         rest = args[1:] + (["--no-tunnel"] if args[0] != "chatgpt" else [])
         return chatgpt.main(rest)
+    if args and args[0] in ("setup", "setup-models"):
+        print(env.setup()); return
+    if args and args[0] in ("setup-codex", "codex"):
+        from cuttoedit import codexcfg
+        return codexcfg.main(args[1:])
     if args and args[0] in ("-h", "--help", "help"):
         print(main.__doc__); return
     mcp.run()

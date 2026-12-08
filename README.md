@@ -160,15 +160,36 @@ you close the window. `cuttoedit chatgpt --new-secret` makes a new address if yo
 
 ### Codex
 
-Install [uv](https://docs.astral.sh/uv/) as above, then add this to `~/.codex/config.toml` and restart Codex:
+Works in the Codex desktop app, the Codex CLI and the IDE extension (they share one settings file). Run this once, then
+quit Codex completely and open it again:
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.ps1 | iex
+```
+
+```bash
+# Mac / Linux
+curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.sh | bash
+```
+
+It installs (or updates) Cut To Edit and adds it to `~/.codex/config.toml` using the program's full path, so Codex
+starts it straight from your computer with no tunnel or web address. It keeps the rest of your settings and saves a
+backup first. To do it by hand, add this (use your own path) and restart Codex:
 
 ```toml
 [mcp_servers.cut-to-edit]
-command = "uvx"
-args = ["--python", "3.12", "--from", "git+https://github.com/prashdev/Cut.To.Edit", "cuttoedit"]
+command = 'C:\Users\you\.local\bin\cuttoedit.exe'   # Mac: '/Users/you/.local/bin/cuttoedit'
+args = []
 startup_timeout_sec = 180
 tool_timeout_sec = 600
 ```
+
+**"Cut To Edit couldn't connect" in the Codex desktop app?** Run the line above for your computer, then quit and reopen
+Codex. If Codex also lists a *Cut To Edit* app marked **created by me**, that's the ChatGPT tunnel version synced from
+your ChatGPT account. It only works while the ChatGPT window is open, so switch it off in Codex (keep it on in ChatGPT
+on the web). Then put your clip in Downloads and say *"Edit my video with Cut To Edit, my clip is myclip.mp4"*. You
+don't need to attach the clip to the chat.
 
 ## Styles
 

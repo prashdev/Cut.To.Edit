@@ -12,18 +12,17 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
   $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
 }
-$Uvx = (Get-Command uvx).Source
-$EaArgs = @("--python", "3.12", "--from", $Repo, "cuttoedit")
 
 Write-Host "==> Pre-installing and downloading models (one time, ~500 MB)"
 uv tool install --python 3.12 --force $Repo | Out-Null
-$ToolPy = Join-Path (uv tool dir) "cuttoedit\Scripts\python.exe"
-& $ToolPy -c "from cuttoedit import env; print(env.setup())"
+# Apps start the installed program by its full path: fast, and works even when an app can't see uv on PATH.
+$Exe = Join-Path (uv tool dir --bin) "cuttoedit.exe"
+& $Exe setup
 
 if (Get-Command claude -ErrorAction SilentlyContinue) {
   Write-Host "==> Claude Code"
   claude mcp remove cuttoedit -s user 2>$null
-  claude mcp add cuttoedit -s user -- $Uvx @EaArgs
+  claude mcp add cuttoedit -s user -- $Exe
 }
 
 $DesktopCfg = Join-Path $env:APPDATA "Claude\claude_desktop_config.json"
@@ -31,18 +30,13 @@ if (Test-Path (Split-Path $DesktopCfg)) {
   Write-Host "==> Claude Desktop ($DesktopCfg)"
   $cfg = if ((Test-Path $DesktopCfg) -and (Get-Item $DesktopCfg).Length -gt 0) { Get-Content $DesktopCfg -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
   if (-not $cfg.mcpServers) { $cfg | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
-  $cfg.mcpServers | Add-Member -Force -NotePropertyName cuttoedit -NotePropertyValue ([pscustomobject]@{ command = $Uvx; args = $EaArgs })
+  $cfg.mcpServers | Add-Member -Force -NotePropertyName cuttoedit -NotePropertyValue ([pscustomobject]@{ command = $Exe; args = @() })
   $cfg | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $DesktopCfg
 }
 
-$CodexDir = Join-Path $env:USERPROFILE ".codex"
+$CodexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE ".codex" }
 if ((Test-Path $CodexDir) -or (Get-Command codex -ErrorAction SilentlyContinue)) {
-  Write-Host "==> Codex ($CodexDir\config.toml)"
-  New-Item -ItemType Directory -Force $CodexDir | Out-Null
-  $CodexCfg = Join-Path $CodexDir "config.toml"
-  if (-not (Test-Path $CodexCfg) -or -not (Select-String -Path $CodexCfg -Pattern "^\[mcp_servers.cuttoedit\]" -Quiet)) {
-    $u = $Uvx -replace '\\', '\\'
-    Add-Content $CodexCfg "`n[mcp_servers.cuttoedit]`ncommand = `"$u`"`nargs = [`"--python`", `"3.12`", `"--from`", `"$Repo`", `"cuttoedit`"]`nstartup_timeout_sec = 60`ntool_timeout_sec = 600"
-  }
+  Write-Host "==> Codex (desktop app, CLI, IDE)"
+  & $Exe setup-codex --program $Exe
 }
-Write-Host "==> Done. Restart your AI app, then say: `"Edit C:\Users\me\Videos\myclip.mp4 with Cut To Edit`""
+Write-Host "==> Done. Quit and reopen your AI app, put your clip in Downloads, then say: `"Edit my video with Cut To Edit, my clip is myclip.mp4`""

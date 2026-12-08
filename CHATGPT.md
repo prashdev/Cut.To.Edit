@@ -156,6 +156,7 @@ minutes on a laptop. Keep the Cut To Edit window open until it's done.
 | "cuttoedit: command not found" | Close the window, open a new Terminal / PowerShell and run the Step 1 line again. |
 | "...is outside the folders Cut To Edit may use" | Move your clip into Downloads and tell ChatGPT its file name. |
 | Cut To Edit isn't in the + menu | Start a new chat. Check the app is switched on in Settings › Apps. |
+| Codex desktop app says "Cut To Edit couldn't connect" | Codex runs Cut To Edit directly, no tunnel needed. Run the Codex line in the README (Windows: `irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.ps1 \| iex`), quit and reopen Codex, and switch off the *created by me* Cut To Edit app inside Codex. |
 | The first edit is very slow | The first run downloads models once. After that it's much faster. |
 | Update to the newest version | Mac: `curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.sh \| CUTTOEDIT_UPDATE=1 bash`. Windows: run `$env:CUTTOEDIT_UPDATE="1"`, then the Step 1 line. |
 
