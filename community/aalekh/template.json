@@ -1,0 +1,150 @@
+{
+ "id": "aalekh",
+ "label": "Aalekh",
+ "tagline": "Explainer talking head: the speaker cut out over footage or warm 2D illustrations, two-line amber + white subtitles, chunky yellow headline slams, arrow and chevron callouts, a flat-cartoon 'how it works' sequence, whips on the beat.",
+ "best_for": [
+  "social-impact and civic explainers",
+  "'this one idea can solve X' stories",
+  "places, infrastructure, environment, India stories",
+  "creators who speak to camera and cut to b-roll"
+ ],
+ "avoid_for": [
+  "fast meme edits",
+  "podcasts with two people",
+  "pure screen-recording tutorials"
+ ],
+ "tags": [
+  "explainer",
+  "talking head",
+  "b-roll",
+  "2D animation",
+  "subtitles",
+  "headline slams",
+  "warm"
+ ],
+ "energy": 3,
+ "pace": {
+  "cuts_per_min": 15,
+  "avg_shot_s": 4,
+  "words_per_sec": 1.6,
+  "caption_words": "one sentence per block, two lines: first line amber (#f5ae0b), second line white, ~1 block per 2-3 s",
+  "cards_per_30s": "one 6-10 s flat 2D 'how it works' animation sequence per video; b-roll or illustrations behind the speaker the rest of the time",
+  "holds_s": [
+   0,
+   0.3
+  ]
+ },
+ "look": {
+  "grade": "film_warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.25
+  },
+  "bg_dim": 0,
+  "grain": 0.012,
+  "transition": "whip on the beat, zoom into the animation"
+ },
+ "palette": {
+  "caption_top": "#f5ae0b",
+  "caption_bottom": "#ffffff",
+  "headline": "#ffe11a",
+  "callout": "#f5b400",
+  "bad": "#e3161b",
+  "good": "#3fbf3f",
+  "illustration": "earth browns, brick orange #d9542b, grass green, sky #dcecf5"
+ },
+ "fonts": {
+  "captions": "Poppins 600",
+  "headlines": "Archivo Black",
+  "ui": "Poppins"
+ },
+ "captions": {
+  "style": "pod",
+  "layout": "2 lines, top line amber, bottom line white, soft dark shadow",
+  "y": "1180-1300 (chest, over the footage); behind:auto"
+ },
+ "big": "slam_text headlines in yellow Archivo Black near the top (y .12-.2): the name of the thing, 'CENTURIES OLD CONCEPT', the key number",
+ "cards": [
+  "custom flat 2D animation (top-down and cross-section diagrams that build step by step)"
+ ],
+ "stickers": [
+  "curved yellow arrows pointing at the subject",
+  "red down-chevrons for a problem",
+  "green chevrons for a good number",
+  "round logo/icon badges for partners",
+  "comment_cta at the end"
+ ],
+ "sound": {
+  "music_mood": "documentary",
+  "music_bpm": 120,
+  "sfx": "swish on every whip, pop on badges and arrows, hit on headline slams, soft whoosh into the animation"
+ },
+ "signature_moves": [
+  {
+   "name": "Speaker over the story",
+   "when": "whenever there is footage of the place or problem",
+   "how": "broll with speaker:true (cut-out in front), or a back-layer illustration when there is no footage."
+  },
+  {
+   "name": "Two-tone subtitle",
+   "when": "every sentence",
+   "how": "pod caption, words of line 1 color #f5ae0b, br, line 2 white."
+  },
+  {
+   "name": "Headline slam",
+   "when": "the name of the idea, 'centuries old', 'cheap + effective', the big number",
+   "how": "slam_text overlay, yellow, y .13-.18, 1.5-2.5 s, hit sfx."
+  },
+  {
+   "name": "Problem chevrons",
+   "when": "something bad (no recharge, flooding)",
+   "how": "red chevrons pointing down, back layer, 2 s."
+  },
+  {
+   "name": "How-it-works cartoon",
+   "when": "explaining the mechanism",
+   "how": "custom card sequence, 6-10 s, zoom in, flat earth palette, builds one layer at a time."
+  },
+  {
+   "name": "Comment CTA",
+   "when": "the closing question",
+   "how": "comment_cta overlay with word COMMENT."
+  }
+ ],
+ "never": [
+  "captions over the face",
+  "more than one headline at a time",
+  "a still camera for more than 3 s",
+  "copying other creators' footage or logos"
+ ],
+ "defaults": {
+  "caption_style": "pod",
+  "caption_accent": "#f5ae0b",
+  "caption_behind": "auto",
+  "captions_over_cards": true,
+  "look": "film_warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.25
+  },
+  "bg_dim": 0,
+  "transition_style": "whip",
+  "grain": 0.012,
+  "snap_to_beat": true,
+  "music_mood": "documentary",
+  "music_bpm": 120,
+  "music_vol": 0.18,
+  "theme": {
+   "podFont": "Poppins",
+   "podAccent": "#f5ae0b",
+   "accent": "#ffe11a",
+   "bad": "#e3161b",
+   "headFont": "Archivo Black",
+   "uiFont": "Poppins",
+   "capsFont": "Poppins",
+   "ink": "#ffffff"
+  }
+ },
+ "author": "Prashax",
+ "description": "Explainer talking head for civic and social-impact stories: speaker over footage or warm 2D illustrations, amber + white two-line subtitles, yellow headline slams and a flat-cartoon how-it-works sequence."
+}

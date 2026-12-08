@@ -1,4 +1,29 @@
 {
  "version": 1,
- "styles": []
+ "styles": [
+  {
+   "id": "aalekh",
+   "label": "Aalekh",
+   "tagline": "Explainer talking head: the speaker cut out over footage or warm 2D illustrations, two-line amber + white subtitles, chunky yellow headline slams, arrow and chevron callouts, a flat-cartoon 'how it works' sequence, whips on the beat.",
+   "best_for": [
+    "social-impact and civic explainers",
+    "'this one idea can solve X' stories",
+    "places, infrastructure, environment, India stories",
+    "creators who speak to camera and cut to b-roll"
+   ],
+   "tags": [
+    "explainer",
+    "talking head",
+    "b-roll",
+    "2D animation",
+    "subtitles",
+    "headline slams",
+    "warm"
+   ],
+   "energy": 3,
+   "author": "Prashax",
+   "description": "Explainer talking head for civic and social-impact stories: speaker over footage or warm 2D illustrations, amber + white two-line subtitles, yellow headline slams and a flat-cartoon how-it-works sequence.",
+   "added": "2026-12-08"
+  }
+ ]
 }
