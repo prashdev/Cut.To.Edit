@@ -1160,8 +1160,7 @@ def add_media(project_id: str, files: list[str]):
 @mcp.tool()
 def colors_from_image(image_path: str, count: int = 5) -> str:
     """Pull the main brand colours (hex) out of a logo, brand sheet or screenshot (full path or file name). Show the user
-    the hex codes, confirm, then put them in the plan's "theme" (accent / ink / card / highlight, and accent2-4 for
-    Gen Z Chaos)."""
+    the hex codes, confirm, then put them in the plan's "theme" (accent / ink / card / highlight)."""
     src = _resolve_file(image_path, IMAGE_EXT, "image")
     im = cv2.imread(str(src), cv2.IMREAD_UNCHANGED)
     if im is None: raise ValueError("couldn't open that image")

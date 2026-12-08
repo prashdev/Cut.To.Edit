@@ -1,0 +1,150 @@
+{
+ "id": "infotainment",
+ "label": "Infotainment",
+ "tagline": "Explainer reels that teach: real footage with the presenter cut out in the corner, big cream headlines paired with a yellow or coral italic word, a deep-teal board for facts and figures, and clean sentence-case subtitles.",
+ "best_for": [
+  "explainers and 'how does this work' stories",
+  "local stories, places, science, civic and social topics",
+  "presenter + footage + facts reels",
+  "educational creators"
+ ],
+ "avoid_for": [
+  "fast hype or meme edits",
+  "two-person podcasts",
+  "videos with no footage or facts to show"
+ ],
+ "tags": [
+  "infotainment",
+  "explainer",
+  "educational",
+  "documentary",
+  "presenter cut-out",
+  "editorial type",
+  "teal"
+ ],
+ "energy": 3,
+ "pace": {
+  "cuts_per_min": 15,
+  "avg_shot_s": 3.8,
+  "words_per_sec": 2.4,
+  "caption_words": "one short phrase at a time (3-6 words), sentence case, 1-2 lines",
+  "cards_per_30s": "one teal fact board or figure every 10-15 s; real footage the rest of the time",
+  "holds_s": [
+   0,
+   0.4
+  ]
+ },
+ "look": {
+  "grade": "warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.2
+  },
+  "transition": "hard cuts; one crash zoom on the question"
+ },
+ "palette": {
+  "cream": "#FFF8E7",
+  "coral": "#FF5440",
+  "yellow": "#FFE55B",
+  "teal": "#1E484C",
+  "clay": "#B87755",
+  "water": "#56C9D0"
+ },
+ "fonts": {
+  "display": "Inter Display (heavy, tight tracking)",
+  "italic": "Instrument Serif italic",
+  "captions": "Inter Tight 650"
+ },
+ "captions": {
+  "style": "info",
+  "y": "1640 on the speaker; 1000 (above the head) while the presenter is a cut-out in the corner"
+ },
+ "cards": [
+  "info_board (layer back, teal, with photos / a figure / a note)",
+  "compare_glasses on an info_board"
+ ],
+ "stickers": [
+  "info_title",
+  "giant_word",
+  "big_number",
+  "torn_header",
+  "logo_badge",
+  "comment_bubble",
+  "pointer",
+  "qmarks"
+ ],
+ "sound": {
+  "music_mood": "documentary",
+  "music_bpm": 104,
+  "sfx": "riser into the opening question, music drops for the question beat, soft boom on a key word, pop on the comment bubble"
+ },
+ "signature_moves": [
+  {
+   "name": "Frame-one hook",
+   "when": "first 2-5 s",
+   "how": "footage of the subject + presenter cut-out bottom-left (shrink shape:'cutout', over_footage:true, scale .66-.72, x .30, y .80) + info_title 'THIS' / 'well?' at the top + a pointer drawing onto the thing you're talking about."
+  },
+  {
+   "name": "Question crash zoom",
+   "when": "the presenter asks 'How?' / 'Why?'",
+   "how": "punch scale 1.15-1.2 on the question word, qmarks beside the head, music_drops for ~1.3 s, riser sfx leading into it."
+  },
+  {
+   "name": "Teal fact board",
+   "when": "a number, a dimension, a comparison, a process",
+   "how": "info_board on layer 'back' (title big + italic, then photos / figure / note); presenter as a cut-out over it or not shown. compare_glasses for 'more vs fewer'."
+  },
+  {
+   "name": "Number reveal",
+   "when": "a big figure",
+   "how": "big_number over footage at the top (value, unit in coral italic, indian:true for lakh/crore commas)."
+  },
+  {
+   "name": "Names on time",
+   "when": "an organisation or person is named",
+   "how": "logo_badge popping exactly on the spoken name (one at a time), title above with the name."
+  },
+  {
+   "name": "Torn header",
+   "when": "a new chapter / 'government + community'",
+   "how": "torn_header: teal backdrop, a photo band with a torn edge, title on top; presenter cut-out over the teal below."
+  },
+  {
+   "name": "Comment CTA",
+   "when": "the last line",
+   "how": "info_title inline ('your' / 'city?') + comment_bubble at the chest (y .68-.72) above the subtitle."
+  }
+ ],
+ "never": [
+  "titles over the face",
+  "more than one title + one graphic at a time",
+  "ALL CAPS subtitles",
+  "logos you don't have permission to use"
+ ],
+ "defaults": {
+  "caption_style": "info",
+  "captions_over_cards": true,
+  "look": "warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.2
+  },
+  "transition_style": "cut",
+  "grain": 0.008,
+  "music_mood": "documentary",
+  "music_bpm": 104,
+  "music_vol": 0.16,
+  "theme": {
+   "accent": "#FFE55B",
+   "infoCream": "#FFF8E7",
+   "infoCoral": "#FF5440",
+   "infoYellow": "#FFE55B",
+   "infoTeal": "#1E484C",
+   "infoWater": "#56C9D0",
+   "infoClay": "#B87755",
+   "infoDisplay": "Inter Display",
+   "infoSerif": "Serif",
+   "infoSans": "Inter Tight"
+  }
+ }
+}

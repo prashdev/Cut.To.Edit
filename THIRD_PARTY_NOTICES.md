@@ -31,7 +31,7 @@ Parakeet-TDT 0.6B v2 is © NVIDIA Corporation, licensed under CC-BY-4.0 (https:/
 
 ## Fonts (bundled)
 
-16 font families in `cuttoedit/engine/templates/fonts/`. They are licensed under the SIL Open Font
+17 font families in `cuttoedit/engine/templates/fonts/` (including Inter Display, added in 1.6.0). They are licensed under the SIL Open Font
 License 1.1. The copyright lines and full licence text are in
 [`cuttoedit/engine/templates/fonts/OFL.txt`](cuttoedit/engine/templates/fonts/OFL.txt).
 

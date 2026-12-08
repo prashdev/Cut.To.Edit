@@ -148,13 +148,15 @@ def _rounded(cw, ch, r):
     return _RRM[key]
 
 _WIN = {}
-def shrink_at(g, t, mk=None):
+def shrink_at(g, t, mk=None, footage=None):
     """The speaker as a small element over full-screen graphics (graphics come from 'back' overlays and are drawn UNDER it).
     plan.shrink: [{t0, t1, scale: .62, x: .5, y: .40, radius: 36, bg: '#0b0b12', ease: .45,
                    shape: 'rect' | 'circle' | 'cutout', border: '#ffffff', border_w: 8, crop_y: .10}]
       rect   - rounded window (scale = fraction of the frame)
       circle - round portrait of the face area (scale = diameter as a fraction of the frame width)
-      cutout - just the person (background removed), scaled and placed at x, y (y = centre of the figure)."""
+      cutout - just the person (background removed), scaled and placed at x, y (y = centre of the figure).
+    over_footage: true -> the canvas is the b-roll playing at that moment instead of the flat colour (presenter
+      cut-out in a corner over the footage, Infotainment style)."""
     _WIN.clear()
     for f in plan.get("shrink", []):
         if not (f["t0"] <= t <= f["t1"]): continue
@@ -164,6 +166,7 @@ def shrink_at(g, t, mk=None):
         col = f.get("bg", "#0b0b12").lstrip("#"); rgb = np.array([int(col[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
         yy = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
         canvas = np.ones((h, w, 3), np.float32) * rgb * (1.12 - .2 * yy)
+        if f.get("over_footage") and footage is not None: canvas = footage      # presenter cut-out over the b-roll
         cx = w / 2 + (f.get("x", .5) * w - w / 2) * k
         cy = h / 2 + (f.get("y", .40) * h - h / 2) * k
         if shape == "circle":
@@ -538,7 +541,7 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         in_card = any(c["t0"] <= t <= c["t1"] for c in plan.get("cards", []))
         photo = (plan.get("layout") or {}).get("mode") == "photo_card" and not in_card
         bfr, bsp = broll_at(t)
-        shr = shrink_at(g, t, mk)
+        shr = shrink_at(g, t, mk, fx_footage(grade(bfr), t) if bfr is not None else None)
         spl = split_compose(g, fr, t, fi) if shr is None and bfr is None else None
         pan = panels_at(g, fr, t, fi) if spl is None and shr is None else None
         if pan is not None:

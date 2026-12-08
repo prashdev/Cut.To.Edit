@@ -131,7 +131,22 @@
   /* ---------- videos play only while on screen ---------- */
   const vio = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && !(reduce && v !== hv)) v.play().catch(() => {}); else v.pause(); }), { threshold: .2 });
   const hv = $('.hero-phone video');
-  $$('video').forEach(v => vio.observe(v));
+  $$('video:not(.hover-play)').forEach(v => vio.observe(v));
+
+  /* ---------- styles: hover (or tap) a style to watch it ---------- */
+  $$('.sty').forEach(card => {
+    const v = card.querySelector('video');
+    const play = () => { $$('.sty.playing').forEach(o => { if (o !== card) { o.classList.remove('playing'); o.querySelector('video').pause(); } });
+      card.classList.add('playing'); v.play().catch(() => {}); };
+    const stop = () => { card.classList.remove('playing'); v.pause(); };
+    card.addEventListener('mouseenter', e => { if (matchMedia('(hover:hover)').matches) play(); });
+    card.addEventListener('mouseleave', e => { if (matchMedia('(hover:hover)').matches) stop(); });
+    card.addEventListener('focus', play); card.addEventListener('blur', stop);
+    card.addEventListener('click', () => { if (!matchMedia('(hover:hover)').matches) card.classList.contains('playing') ? stop() : play(); });
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.classList.contains('playing') ? stop() : play(); } });
+  });
+  const sio = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) { e.target.classList.remove('playing'); e.target.querySelector('video').pause(); } }), { threshold: 0 });
+  $$('.sty').forEach(c => sio.observe(c));
 
   /* ---------- hero sound toggle ---------- */
   const sb = $('.sound');

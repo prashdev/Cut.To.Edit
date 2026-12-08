@@ -11,7 +11,7 @@ Most users are creators, not editors. Lead them step by step in plain friendly w
 you what's still left, and `render` refuses until every step is done (and the storyboard is re-shown if anything
 changed after it). If the user asks how to install, connect or use it, call `how_to_use`.
 Even when the user's FIRST message already has clips + "edit this", do not start planning: run Step 1 while the clips
-transcribe. If they already answered something (e.g. "use Gen Z Chaos, my font is X"), save it and don't ask again.
+transcribe. If they already answered something (e.g. "use Infotainment, my font is X"), save it and don't ask again.
 If they say "just do it / you decide", choose for every remaining step, tell them what you chose in one line each,
 and still SHOW the storyboard (Step 3) - it is never skipped.
 
@@ -106,7 +106,7 @@ good for → `share_style` → give them the file name and link and the 4 steps 
 Read the whole transcript and find the hook (first 2 s), the 3–5 "reveal" beats (numbers, comparisons, surprising claims),
 the punchline or turn, and the ending. Every graphic must show the idea being SAID at that moment. Rough budget for a
 30–40 s clip: 3–5 full-screen cards, a graphic on most lines, one caption group every 1–2.5 s, punch-ins on emphasis,
-SFX on every visual event. Follow the chosen template's pace (Gen Z Chaos: something new every ~1 s, no pauses mid-video).
+SFX on every visual event. Follow the chosen template's pace.
 Use `preview(project_id, times)` (up to 8 chosen seconds) for detailed checks of single moments; use `storyboard` to show the user the flow.
 Write the plan ONCE, carefully, before the first storyboard: every later change should be a small edit.
 `holds` (pauses) go INSIDE cards, never on the speaker, except one short end beat.
@@ -126,28 +126,20 @@ fonts, caption style, big-word style, grade, lens, layout, transitions and music
 How to choose (say why in one line, offer one alternative):
 | Script feels like… | Template |
 | --- | --- |
-| personal story, life lesson, emotional reflection | midnight-confessional |
-| opinion / hot take on a trend, fandom, culture | pop-culture-hot-take |
-| podcast or interview clip, calm educational insight | notebook-explainer |
-| coach, course, personal brand, premium offer | velvet-masterclass |
-| fast podcast highlight, tech/AI, hype | neon-podcast |
-| history, facts, numbers, "how it was built", faceless | paper-collage-doc |
-| science / space / mind-blowing facts | stellar-science |
-| viral 'what if' facts, funny explainers, young TikTok/Reels audience, a punchline at the end | gen-z-chaos |
+| explainer WITH a presenter and real footage: places, local stories, science, civic / social topics, facts and figures | infotainment |
 | product / app / AI tool launch, SaaS, agency or service promo, founder announcement | premium-launch |
-| ONE person talking to camera (advice, coaching, personal brand), no b-roll needed | talking-head-motion |
 | tech / AI news, explainers with screen recordings, screenshots or proof to show | split-screen |
-| podcast or interview clip with energy, footage or b-roll to cut to, quotable lines | creative-podcast |
-| faceless voiceover story: history, science, psychology, case study | vox-explainer |
+| calm teaching, podcast or interview clip, business / tech insight | notebook-explainer |
+| none of these fit | clone a reel they like (`clone_reel`), or `community_styles` |
 
 Learning a NEW template from a reference (`clone_reel` for a link, `analyze_reference` for a file) → look at the sheets
 (contact sheet, transitions before|cut|after, caption close-ups, key frames) and the numbers. How to map them:
 - transitions: mostly whip_* → `transition_style: "whip"`; flash → "flash"; dip_to_black → "fade_black"; zoom_in/out →
   `transitions` whip/zoom entries on those beats; punch_in → `punch` on emphasis words (scale ≈ the measured one).
-- camera: "never still" / push_in / handheld → `camera` framings + drift + sway (see Talking Head + Motion); still → none.
+- camera: "never still" / push_in / handheld → `camera` framings + drift + sway; still → none.
 - text: y and line height (in 1920 px) → caption y and size; text_tones/highlight_colour → theme accent; words per
   caption → caption block size; one word at a time → slam/word-pop styles.
-- people: face share low / broll share high → b-roll heavy (Creative Podcast) or faceless (Vox); split_screen bottom →
+- people: face share low / broll share high → b-roll heavy (broll + `panels`) or faceless (vox cards); split_screen bottom →
   Split Screen template.
 - sound: cuts_on_beat_share ≥ .5 → `snap_to_beat: true`; music_bpm → `music_bpm`; many sfx hits → whoosh/pop on every cut.
 - colour: `nearest_look`.
@@ -193,7 +185,7 @@ Building blocks (all can be set in a plan or a template's `defaults`):
   window; cards `week_fail` (kicker, headline, x_from, x_to, posted, stamp, stamp_at), `logo_reveal` (name,
   tagline_words, chip, chip_at), `logo_end` (name, sub). Captions: `caption_variant: "clean"`, `caption_accent`.
   Brand mark is drawn (play button + cut line) - never draw other companies' logos.
-- Talking Head + Motion (motion.js): `caption_style: "th"` - word fields `k` ("s" small white | "b" huge accent keyword |
+- Text-behind captions + UI pop-ups (motion.js, any style): `caption_style: "th"` - word fields `k` ("s" small white | "b" huge accent keyword |
   "i" italic serif), `br` (new line), `strike` (red hand-drawn line through the word); caption `y`, `behind`
   ("auto" default | true | false), `max_hidden` (0.3). AUTO DEPTH: each caption is drawn behind the speaker only if the
   person hides <= 30% of it and < 28% of any keyword; otherwise it moves up/down (or shrinks) and sits in front - never on
@@ -209,19 +201,32 @@ Building blocks (all can be set in a plan or a template's `defaults`):
   (items [{t, title, sub, icon, hot, left, right}], gap), `counter` (from, to, prefix, suffix, label, count_at),
   `headline` (words [{w, t}], hot) - all with y/h as fractions of the TOP half; captions `caption_style: "seam"`
   (accent_words) sit on the seam. Keep the top half filled at every moment.
-- Creative Podcast (podcast.js + compositor): `caption_style: "pod"` (same word fields and auto depth as "th", thin type,
+- Beat-cut kit (podcast.js + compositor, any style): `caption_style: "pod"` (same word fields and auto depth as "th", thin type,
   one bold "b" word; `beside: "auto"` on wide shots puts the words in the empty space next to the speaker);
   `caption_accent: "wardrobe"` takes the colour from the speaker's clothes; overlays `name_tag` (name, role),
   `broll_title` (words [{w, t, color, br}] chunky headline over b-roll); card `type_slam` (bg black | paper | mat, words
   [{w, t, red, br}], one per beat); `panels` [{t0, t1, layout 2v|2h|3v|3h, cells [{src: "speaker"} | {src: "media:x.mp4",
   start}], stagger}]; `transitions` [{t, type: whip_left | whip_right | zoom_in | zoom_out | spin, dur}]; `freeze` [{t0, t1}];
   b-roll `ramp: true` (speed ramp); `snap_to_beat: true` moves cut points onto the music beat. Cut something every 1-3 s.
-- Vox Explainer (vox.js): the whole video is `vox` cards (one per sentence, back to back, speaker never shown) with
+- Paper-collage cards (vox.js, any style): a whole video can be `vox` cards (one per sentence, back to back, speaker never shown) with
   `items` [{kind: photo (src, text, id) | clip (torn halftone photo) | cutout (transparent PNG) | paper (torn backdrop,
   color) | plate (words [{w, t, yellow, br}], dotted, color) | circle_word (small, text) | magnifier (src) | tv (src) |
   string (from, to: photo ids), t, x, y, w, rot, depth, enter: pop | drop | slide_left | slide_right}], `circles`
   [{t, x, y, w, h}] (red hand-drawn ellipse), `ink_out` (ink-blot exit), `paper` colour; `caption_style: "vox"`
   (accent_words turn yellow) with `captions_over_cards: true`.
+- Infotainment (infotainment.js): real footage with the presenter as a cut-out bottom-left
+  (`shrink` [{t0, t1, shape: "cutout", over_footage: true, scale .8-.85, x .33, y .77, ease: 0}] - the face should be about
+  a quarter of the width, chest cropped by the bottom; over a teal board use `bg: "#1E484C"` instead of over_footage),
+  `caption_style: "info"` (sentence case, y 1640 on the speaker, y ~1060 above the head while the presenter is a cut-out;
+  `accent_words` turn yellow). Overlays: `info_title` {big, italic, italic_color yellow|coral, layout stack|inline, align
+  left|center, size 150-180, y .05-.08} - the signature heavy cream word + serif italic line ("THIS" / "well?");
+  `giant_word` {text, y} one huge word over footage; `big_number` {value, unit, indian, prefix, suffix, y} counts up;
+  `info_board` (layer "back") teal board {big, italic, images [up to 2 media], figure, note, content_y};
+  `compare_glasses` {left: {label, dots}, right: {label, dots}} on an info_board; `torn_header` (layer "back") {big,
+  italic, image, band_top, height} photo band with a torn edge over teal; `logo_badge` {image, x, y, size} on the spoken
+  name (only logos you may use); `comment_bubble` {text, y .76-.8}; `pointer` {from_x, from_y, x, y} hand-drawn coral arrow;
+  `qmarks` {spots [[x, y, rot, scale]]} on a question. Hard cuts (`transition_style: "cut"`), one crash `punch` (1.15-1.2)
+  on the question with `qmarks`, `music_drops` for that beat and a `riser` sfx leading in.
 - `fx`: [{t0, t1, type: flash | bw | rgb | invert}] – `bw` greys the footage only (stickers keep colour; `"layer": "all"` for everything).
 - `punch`: [{t0, t1, scale, ease (0 = hard zoom cut), drift (slow push per second)}].
 - `music_mood`: mysterious | tense | uplifting | melancholic | lofi | premium | electronic | documentary | hype (140 bpm trap);

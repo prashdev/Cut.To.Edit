@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (2026-12-08): four focused styles, plus Infotainment
+- **The style menu is now four styles:** Infotainment (new), Premium Launch, Split Screen and Notebook Explainer. The
+  other ten styles were removed. Their building blocks (text-behind captions, beat cuts, paper-collage cards and so on)
+  are still in the engine. Want another look? Clone a reel or use Community styles.
+- **Website:** a new styles section. Hover over a style (or tap it on a phone) to watch it, with a "which one should I
+  pick?" guide.
+- **New style: Infotainment.** Made from a Codex-built edit by the Cut To Edit team: explainer reels with real footage, the
+  presenter cut out bottom-left, heavy cream Inter Display headlines paired with a yellow or coral Instrument Serif italic
+  word, deep-teal fact boards, and clean sentence-case subtitles.
+- New components (`infotainment.js`): `info_title`, `giant_word`, `big_number` (counts up, Indian or Western commas),
+  `info_board`, `compare_glasses`, `torn_header`, `logo_badge`, `comment_bubble`, `pointer`, `qmarks`, and the `info`
+  caption style.
+- `shrink` with `shape: "cutout"` can now sit over the b-roll (`over_footage: true`).
+- Bundled font: Inter Display (SIL OFL 1.1).
+
 ## 1.5.1 (2026-12-08): Codex desktop fix
 - **Fixes "Cut To Edit couldn't connect" in the Codex desktop app.** New one-line Codex installer
   (`install/codex.ps1`, `install/codex.sh`) and `cuttoedit setup-codex`. They install or update Cut To Edit and
