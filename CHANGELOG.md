@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.0 (2026-12-08): fewer tokens, auto update check, quick mode
+- **Small edits instead of re-sending the plan:** the plan is saved on your computer with version history. Changes are
+  tiny operations (`edit_plan`), and you can say "#3" to mean whatever storyboard frame 3 shows. `get_plan` reads one
+  piece, and `quick_change(undo)` goes back a version.
+- **Ready-made changes:** `quick_change` handles bigger / smaller / higher / lower text, louder / quieter / no music,
+  louder / quieter / no sound effects, more / less zoom, no shake, colour look, accent colour, remove frame N and undo.
+  No plan writing needed. Text size and position work for every caption style (new `text_scale` / `text_shift_y`).
+- **Smaller, fewer pictures:** after a change only the affected storyboard frames are redrawn
+  (`storyboard(frames=[...])`), and the tool says which ones. Previews and storyboards use smaller tiles.
+- **Quick mode for returning users:** "same as last time" reuses their last style, font, colours, footage and extras.
+  New users still get the full step-by-step questions.
+- **The storyboard is compulsory:** render refuses unless every frame changed since the last storyboard has been
+  redrawn and shown.
+- **Fewer turns:** `render_status` waits for progress itself, and `render()` / `preview()` / `compare_with_reel()` use
+  the saved plan.
+- **Update check:** `begin_edit` (the first call of every edit) checks GitHub for a newer version and tells the user
+  what's new. "Update Cut To Edit" → `update_cut_to_edit` updates ChatGPT, Codex and Claude Code installs itself, and
+  gives Claude Desktop users the download link.
+
 ## 1.4.0 (2026-12-07): community styles
 - **Community styles:** say "community styles" to see styles shared by other editors (picture menu with names and
   credits); pick one and it's added to your styles (`community_styles`, `use_community_style`).

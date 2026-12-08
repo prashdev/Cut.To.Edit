@@ -52,6 +52,17 @@ questionnaire, one question at a time, each with a recommended default so you ca
 The order is built into the extension, not just suggested to the AI: the render tool refuses until every step is done
 and the storyboard has been approved.
 
+## Updating
+
+When a new version is out, Cut To Edit tells you at the start of your next edit, with a one-line summary of what's
+new. Say **"update Cut To Edit"**:
+
+- **ChatGPT, Codex, Claude Code:** it updates itself. Restart the app, or for ChatGPT, close the Cut To Edit window and
+  double-click *Cut To Edit for ChatGPT* again.
+- **Claude Desktop extension:** it gives you the download link. Double-click the new file to install over the old one.
+
+Your saved styles and projects are kept.
+
 ## Community styles
 
 Styles made and shared by other Cut To Edit editors, ideal if you're new and not sure what to ask for.

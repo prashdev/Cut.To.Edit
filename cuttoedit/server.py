@@ -13,8 +13,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from cuttoedit import env
 
 INSTRUCTIONS = (
-    "Cut To Edit edits short vertical videos (Reels/Shorts/TikTok) on the user's computer. Call get_playbook before the "
-    "first edit. The user's one-liner is 'Edit my video with Cut To Edit' (or anything like 'edit my video'): answer it by "
+    "Cut To Edit edits short vertical videos (Reels/Shorts/TikTok) on the user's computer. When the user wants an edit, "
+    "call begin_edit FIRST (update check, new vs returning user), then get_playbook. The user's one-liner is 'Edit my video with Cut To Edit' (or anything like 'edit my video'): answer it by "
     "starting the guided questionnaire, ALWAYS in this order, ONE question per message, plain friendly words, numbered "
     "options with a recommended default: (1) STYLE first - show_styles (picture menu + 'help me choose' + 'copy a reel I "
     "love: paste its Instagram link'), and ask them to share clips (Downloads + file names, in script order) and the script; (2) clips -> "
@@ -24,6 +24,8 @@ INSTRUCTIONS = (
     "people, news) ask for stock clips/photos (find_media/add_media), otherwise say you'll use illustrations; (7) EXTRAS - "
     "'anything else to add? your own music, a logo watermark, photos'; (8) final storyboard if anything changed, then "
     "render. Record every answer with save_choices - it says what is left; render refuses until every step is done. "
+    "Returning users may take QUICK MODE ('same as last time', see begin_edit) but the storyboard is always compulsory. "
+    "Save tokens: full plan only on the first storyboard; then quick_change / edit_plan + storyboard(frames=[...]). "
     "If the user asks how to install, connect or use it, call how_to_use. For 'edit it like this video': a reel LINK -> clone_reel, a video file -> analyze_reference.")
 mcp = MCPServer(name="cut-to-edit", instructions=INSTRUCTIONS)
 _register_tool = mcp.tool
@@ -188,6 +190,22 @@ def _prepare_plan(plan, words, project_dir=None):
     for c in p.get("captions", []):
         if c.get("accent") and len(c["accent"].get("w", "")) > 26: warn.append(f"accent '{c['accent']['w']}' is long; keep accents under ~22 chars")
     return p, warn
+
+
+def _plan_arg(d, plan, note="plan from the AI"):
+    """plan given -> store it as the new current version; no plan -> use the stored one. Returns (plan, version)."""
+    from cuttoedit import planstore as ps
+    if isinstance(plan, str) and plan.strip(): plan = json.loads(plan)
+    if plan:
+        cur = ps.load(d)
+        if cur is not None and json.dumps(cur, sort_keys=True) == json.dumps(plan, sort_keys=True): return cur, ps.version(d)
+        v = ps.save(d, plan, note); c = _choices(d); c["plan_at"] = time.time()
+        if note != "storyboard": c["pending_frames"] = "all"
+        (d / "choices.json").write_text(json.dumps(c, indent=1))
+        return plan, v
+    cur = ps.load(d)
+    if cur is None: raise ValueError("no plan yet for this project - pass the full plan once; after that use edit_plan / quick_change")
+    return cur, ps.version(d)
 
 
 SETUP = {"running": False, "log": [], "error": None}
@@ -591,14 +609,13 @@ def look_at(project_id: str, times: list[float]) -> Image:
     return _grid(paths)
 
 
-def _preview_impl(project_id: str, plan: dict, times: list[float]) -> list:
-    """Render fully composited stills of your plan at chosen seconds (transcript timeline, holds not applied).
-    ALWAYS preview each card and each big-word moment before rendering, and fix overlaps, clipping, unreadable text."""
+def _preview_impl(project_id: str, plan: dict | None, times: list[float]) -> list:
     d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    plan, _ = _plan_arg(d, plan, "preview")
     p, warn = _prepare_plan(plan, words, d); pp = d / "plan_preview.json"; pp.write_text(json.dumps(p))
     out = d / "stills"; shutil.rmtree(out, ignore_errors=True)
     _run("compose", d / "cut.mp4", pp, out, env_extra={"CUTTOEDIT_STILLS": ",".join(str(t) for t in times[:8])})
-    return [json.dumps({"warnings": warn}), _grid(sorted(out.glob("still_*.png")))]
+    return [json.dumps({"warnings": warn}), _grid(sorted(out.glob("still_*.png")), w=270)]
 
 
 @mcp.tool()
@@ -630,8 +647,8 @@ def _ref(ref_id):
     return d, json.loads((d / "meta.json").read_text())
 
 
-def _compare_impl(project_id: str, plan: dict, ref_id: str) -> list:
-    d, meta = _project(project_id); rd, rm = _ref(ref_id)
+def _compare_impl(project_id: str, plan: dict | None, ref_id: str) -> list:
+    d, meta = _project(project_id); rd, rm = _ref(ref_id); plan, _ = _plan_arg(d, plan, "compare with reel")
     stills = [s for s in rm.get("stills", []) if Path(s["path"]).exists()]
     if not stills: raise ValueError("no reference stills saved for that ref_id")
     pick = [stills[k] for k in sorted(set(int(round(x)) for x in np.linspace(0, len(stills) - 1, 4)))]
@@ -659,11 +676,11 @@ def _compare_impl(project_id: str, plan: dict, ref_id: str) -> list:
 
 
 @mcp.tool()
-def compare_with_reel(project_id: str, plan: dict, ref_id: str):
+def compare_with_reel(project_id: str, ref_id: str, plan: dict | None = None):
     """Side-by-side check after cloning a reel: 4 moments of the reel (top) next to the user's clip rendered with your
     plan at the same points (bottom). Show it and ask if it looks right before the storyboard/render.
     May return a pending task_id: then call check_task."""
-    return _bounded("rendering the side-by-side", _compare_impl, project_id, plan, ref_id)
+    return _bounded("rendering the side-by-side", _compare_impl, project_id, plan, ref_id)  # plan: omit to use the saved one
 
 
 @mcp.tool()
@@ -678,17 +695,16 @@ def start_project(video_path: str | list[str], remove_pauses: bool = True, pause
 
 
 @mcp.tool()
-def preview(project_id: str, plan: dict, times: list[float]):
-    """Render fully composited stills of your plan at chosen seconds (transcript timeline, holds not applied).
-    ALWAYS preview each card and each big-word moment before rendering, and fix overlaps, clipping, unreadable text.
-    May return a pending task_id: then call check_task."""
+def preview(project_id: str, times: list[float], plan: dict | None = None):
+    """Finished-looking stills of the plan at chosen seconds. Leave plan out to use the saved plan (after edit_plan /
+    quick_change); pass a full plan only to replace it. May return a pending task_id: then call check_task."""
     return _bounded("rendering preview stills", _preview_impl, project_id, plan, times)
 
 
 @mcp.prompt(name="edit_my_video", title="Edit my video with Cut To Edit",
             description="Start a guided edit: pick a style, share your clips and script, check a storyboard, render.")
 def edit_my_video() -> str:
-    return ("I want to edit a video with Cut To Edit. Start the guided flow: first call show_styles and show me the style "
+    return ("I want to edit a video with Cut To Edit. Call begin_edit first. Then start the guided flow: call show_styles and show me the style "
             "menu (with 'help me choose' and 'paste an Instagram reel link to copy its style' options), and tell me how to share my clips (put them in "
             "Downloads and tell you the names, in script order) and my script while I pick. Then go step by step: "
             "storyboard, fonts, brand colours, my own footage if needed, extras (music / logo / photos), final video. "
@@ -723,6 +739,11 @@ USE IT - just say: "Edit my video with Cut To Edit"
   1. Style - pick a number from the style menu, say "help me choose", or paste an Instagram reel link whose look
      you love ("Clone this reel: instagram.com/reel/...") - it studies the reel and copies the style
      ... or say "community styles" to use a style shared by other editors (and "share my style" to share yours)
+
+Updating: when a new version is out, Cut To Edit tells you at the start of an edit. Say "update Cut To Edit" -
+ChatGPT / Codex / Claude Code copies update themselves (then restart the app); the Claude Desktop extension gives you
+the download link (double-click it to install over the old one). Your styles and projects are kept.
+Coming back? Say "same as last time" to reuse your last style, font, colours and extras - you still get a storyboard.
   2. Your clips + script - put the clip(s) in Downloads and say the names (several takes? list them in order)
   3. Storyboard - a numbered preview of every key moment in about a minute; ask for changes here
   4. Fonts - keep the style's or drop your own .ttf/.otf in Downloads
@@ -733,6 +754,118 @@ USE IT - just say: "Edit my video with Cut To Edit"
 
 PRIVACY: your video never leaves your computer; Claude only sees the transcript and a few preview frames.
 FIRST RUN: a one-time ~700 MB download (speech model, cut-out model, renderer), 5-30 minutes."""
+
+
+def _profile():
+    f = env.HOME / "profile.json"
+    try: return json.loads(f.read_text())
+    except Exception: return {}
+
+
+def _install_kind():
+    """How this copy was installed: desktop_extension | uv_tool | uvx | source."""
+    here = Path(__file__).resolve()
+    where = " ".join(str(x).replace("\\", "/").lower() for x in (sys.prefix, sys.executable, here))
+    if (here.parent.parent / "manifest.json").exists() or (here.parent.parent.parent / "manifest.json").exists(): return "desktop_extension"
+    if "/uv/tools/" in where: return "uv_tool"
+    if "archive-v" in where or "/builds-v" in where or "/uv/cache/" in where or "/.cache/uv/" in where: return "uvx"
+    return "source"
+
+
+UPDATE_CACHE = {}
+RAW = "https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main"
+DOWNLOAD_MCPB = "https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb"
+
+
+def _vt(v): return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3])
+
+
+def _check_update(max_age=6 * 3600):
+    """-> dict(current, latest, newer, whats_new) - cached; never raises."""
+    from cuttoedit import __version__ as cur
+    cf = env.HOME / "update_check.json"
+    try:
+        c = json.loads(cf.read_text())
+        if time.time() - c.get("at", 0) < max_age and c.get("current") == cur: return c
+    except Exception:
+        pass
+    res = {"current": cur, "latest": cur, "newer": False, "whats_new": [], "at": time.time()}
+    try:
+        import urllib.request
+        def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "cut-to-edit"}), timeout=6).read().decode("utf-8", "replace")
+        m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', get(f"{RAW}/pyproject.toml"))
+        if m:
+            res["latest"] = m.group(1); res["newer"] = _vt(m.group(1)) > _vt(cur)
+            if res["newer"]:
+                log = get(f"{RAW}/CHANGELOG.md"); items = []
+                for sec in re.split(r"(?m)^## ", log)[1:]:
+                    head = sec.split("\n", 1)[0]; vm = re.match(r"([\d.]+)", head)
+                    if not vm or _vt(vm.group(1)) <= _vt(cur): continue
+                    title = head.split(":", 1)[1].strip() if ":" in head else head
+                    items.append(title)
+                res["whats_new"] = items[:5]
+        cf.write_text(json.dumps(res))
+    except Exception as e:
+        res["error"] = str(e)[:80]
+    return res
+
+
+@mcp.tool()
+def begin_edit() -> str:
+    """CALL FIRST when the user wants to edit a video ('Edit my video with Cut To Edit'). Checks for a newer Cut To Edit
+    version, whether this is a new or returning user (and their last choices), and that setup is done. Follow its NEXT."""
+    up = _check_update(); prof = _profile(); st = env.status(); out = []
+    if up.get("newer"):
+        what = "; ".join(up["whats_new"]) or "new features"
+        out.append(f"UPDATE: tell the user in one line: 'A new version of Cut To Edit is out ({up['latest']}: {what}). Say "
+                   "\"update Cut To Edit\" and I'll do it - or we can carry on now.' If they say update: update_cut_to_edit.")
+    if not (st.get("speech_model") and st.get("segmentation_model")):
+        out.append("SETUP: models aren't downloaded yet - call setup_cuttoedit now (one time, a few minutes) while you start the questions.")
+    last = prof.get("last_choices") or {}
+    if prof.get("renders", 0) >= 1 and last.get("style"):
+        out.append("RETURNING USER (" + str(prof["renders"]) + " videos made). Offer QUICK MODE in ONE message: 'Same as last time? "
+                   f"Style: {last.get('style')}, font: {'the style' if last.get('font', 'template') == 'template' else last.get('font')}'s, colours: {last.get('colors') or 'the style'}'s, "
+                   f"footage: {last.get('media', 'illustrations')}, extras: {last.get('extras', 'none')}. Reply \"same\" and send "
+                   "your clip names + script, or tell me what to change (or say \"show me the styles\").' If they say same: after "
+                   "start_project call save_choices(same_as_last=true). The STORYBOARD is still compulsory before rendering.")
+    else:
+        out.append("NEW USER: run the full guided questionnaire, one question per message: show_styles (style first, and ask for "
+                   "clips in Downloads + script) -> start_project -> STORYBOARD (compulsory) -> fonts -> brand colours -> footage "
+                   "-> extras -> final storyboard if anything changed -> render.")
+    out.append("TOKEN RULES: pass the full plan only on the FIRST storyboard; after that change it with quick_change / edit_plan and "
+               "redraw only the frames they name (storyboard(frames=[...])). Never re-send the whole plan. render() without a plan "
+               "renders the saved one.")
+    return "\n".join(out)
+
+
+@mcp.tool()
+def update_cut_to_edit() -> str:
+    """Update Cut To Edit to the newest version when the user says 'update Cut To Edit'. Updates itself for ChatGPT,
+    Codex and Claude Code installs; for the Claude Desktop extension it returns the download link and steps."""
+    up = _check_update(max_age=0); kind = _install_kind(); repo = "git+https://github.com/prashdev/Cut.To.Edit"
+    if not up.get("newer") and "error" not in up: return f"Already on the newest version ({up['current']})."
+    if kind == "desktop_extension":
+        return (f"Tell the user: 'To update the Claude Desktop extension: 1) download {DOWNLOAD_MCPB} 2) double-click it and "
+                "click Install (it replaces the old one) 3) start a new chat.' Their styles and projects are kept.")
+    uv = shutil.which("uv") or next((str(p) for p in [Path.home() / ".local/bin/uv", Path.home() / ".cargo/bin/uv",
+                                                         Path.home() / ".local/bin/uv.exe"] if p.exists()), None)
+    if not uv: return "Couldn't find 'uv' on this computer. Tell the user to run the installer line again (see how_to_use)."
+    if kind == "uvx":
+        cmd = [uv, "tool", "run", "--refresh", "--python", "3.12", "--from", repo, "cuttoedit", "--help"]
+        after = "Restart Claude Code / Codex (or the app you're using) to load it."
+    elif kind == "uv_tool":
+        cmd = [uv, "tool", "install", "--python", "3.12", "--force", "--refresh", repo]
+        after = ("If they use ChatGPT: close the Cut To Edit window and double-click 'Cut To Edit for ChatGPT' again (paste the "
+                 "new address into ChatGPT if it changed). Otherwise restart the AI app.")
+    else:
+        return "This is a developer copy - update it with 'git pull' in the Cut To Edit folder."
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if r.returncode != 0:
+        return ("Update failed: " + (r.stderr or r.stdout)[-400:] + "\nTell the user: close the Cut To Edit window / AI app, "
+                "then run the installer line again (how_to_use) - it installs the newest version.")
+    try: (env.HOME / "update_check.json").unlink()
+    except OSError: pass
+    return f"Updated to {up.get('latest')}. Tell the user: {after} Their styles and projects are kept."
 
 
 @mcp.tool()
@@ -771,61 +904,213 @@ def show_styles():
 
 
 def _beats(p, words, limit):
+    """-> [(t, what, said, [plan paths shown])]"""
     """Pick the storyboard moments: hook, every card, every sticker/overlay, big words, the ending."""
     def said(t):
         near = [w["w"] for w in words if t - 1.2 <= w["t0"] <= t + .4]
         return " ".join(near[-8:])
-    cand = [(min(1.2, words[-1]["t1"] * .1) if words else .5, "Hook: opening caption")]
-    for c in p.get("cards", []):
-        cand.append((c["t0"] + min(1.0, (c["t1"] - c["t0"]) * .65), f"Full-screen card '{c.get('type')}'" + (f": {c.get('headline')}" if c.get("headline") else "")))
-    for o in p.get("overlays", []):
+    cand = [(min(1.2, words[-1]["t1"] * .1) if words else .5, "Hook: opening caption", [])]
+    for i, c in enumerate(p.get("cards", [])):
+        cand.append((c["t0"] + min(1.0, (c["t1"] - c["t0"]) * .65), f"Full-screen card '{c.get('type')}'" + (f": {c.get('headline')}" if c.get("headline") else ""), [f"cards[{i}]"]))
+    for i, o in enumerate(p.get("overlays", [])):
         lab = o.get("label") or o.get("text") or o.get("title") or o.get("icon") or ""
-        cand.append((o["t0"] + min(.7, (o["t1"] - o["t0"]) * .6), f"Graphic '{o.get('type', 'html')}'" + (f": {lab}" if lab else "")))
-    for b in p.get("big", []): cand.append((b["t0"] + .6, f"Big word: {b.get('word') or b.get('words', [{}])[0].get('w', '')}"))
-    for c in p.get("captions", []):                      # the caption's key moment: its big / accent word landing
+        cand.append((o["t0"] + min(.7, (o["t1"] - o["t0"]) * .6), f"Graphic '{o.get('type', 'html')}'" + (f": {lab}" if lab else ""), [f"overlays[{i}]"]))
+    for i, b in enumerate(p.get("big", [])): cand.append((b["t0"] + .6, f"Big word: {b.get('word') or b.get('words', [{}])[0].get('w', '')}", [f"big[{i}]"]))
+    for i, c in enumerate(p.get("captions", [])):        # the caption's key moment: its big / accent word landing
         ws = c.get("words") or []
         key = [w for w in ws if w.get("k") in ("b", "i") or w.get("hl")] or ([{"t": c.get("accent", {}).get("t")}] if c.get("accent") else [])
         if key and key[-1].get("t") is not None:
             tk = min(float(key[-1]["t"]) + .7, float(c.get("t1", key[-1]["t"])) - .05)
-            cand.append((tk, "Caption: " + " ".join(str(w.get("w", "")) for w in ws)[:48]))
-    for b in p.get("broll", []): cand.append((b["t0"] + .5, f"Your footage/photo: {Path(str(b.get('src', ''))).name}"))
-    if words: cand.append((words[-1]["t1"] - .03, "Ending"))
-    cand.sort(); out = []
-    for t, what in cand:
-        if out and t - out[-1][0] < .6: out[-1] = (out[-1][0], out[-1][1] + " + " + what); continue
-        out.append((t, what))
+            cand.append((tk, "Caption: " + " ".join(str(w.get("w", "")) for w in ws)[:48], [f"captions[{i}]"]))
+    for i, b in enumerate(p.get("broll", [])): cand.append((b["t0"] + .5, f"Your footage/photo: {Path(str(b.get('src', ''))).name}", [f"broll[{i}]"]))
+    if words: cand.append((words[-1]["t1"] - .03, "Ending", []))
+    cand.sort(key=lambda x: x[0]); out = []
+    for t, what, paths in cand:
+        if out and t - out[-1][0] < .6: out[-1] = (out[-1][0], out[-1][1] + " + " + what, out[-1][2] + paths); continue
+        out.append((t, what, list(paths)))
     if len(out) > limit:
-        keep = [out[0]] + sorted(sorted(out[1:-1], key=lambda x: -len(x[1]))[:limit - 2]) + [out[-1]]; out = sorted(keep)
-    return [(round(t, 2), w, said(t)) for t, w in out]
+        keep = [out[0]] + sorted(sorted(out[1:-1], key=lambda x: -len(x[1]))[:limit - 2], key=lambda x: x[0]) + [out[-1]]; out = sorted(keep, key=lambda x: x[0])
+    return [(round(t, 2), w, said(t), paths) for t, w, paths in out]
 
 
-def _storyboard_impl(project_id: str, plan: dict, max_frames: int = 12) -> list:
+def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, frames: list[int] | None = None) -> list:
     d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    plan, ver = _plan_arg(d, plan, "storyboard")
     p, warn = _prepare_plan(plan, words, d); pp = d / "plan_storyboard.json"; pp.write_text(json.dumps(p))
     beats = _beats(p, words, max(4, min(16, max_frames)))
+    mapf = d / "storyboard_map.json"
+    if frames:                                    # redraw only some frames, at the times of the last full storyboard
+        old = json.loads(mapf.read_text()) if mapf.exists() else {}
+        times = old.get("times") or [b[0] for b in beats]
+        nums = [n for n in sorted(set(int(x) for x in frames)) if 1 <= n <= len(times)]
+        if not nums: raise ValueError(f"frames must be between 1 and {len(times)}")
+        sel = [(n, times[n - 1]) for n in nums]
+    else:
+        sel = [(i + 1, b[0]) for i, b in enumerate(beats)]
     out = d / "storyboard"; shutil.rmtree(out, ignore_errors=True)
-    _run("compose", d / "cut.mp4", pp, out, env_extra={"CUTTOEDIT_STILLS": ",".join(str(b[0]) for b in beats)})
+    _run("compose", d / "cut.mp4", pp, out, env_extra={"CUTTOEDIT_STILLS": ",".join(str(t) for _, t in sel)})
     stills = sorted(out.glob("still_*.png"))
-    for i, f in enumerate(stills):
+    for (n, t), f in zip(sel, stills):
         im = cv2.imread(str(f)); cv2.rectangle(im, (0, 0), (300, 120), (20, 20, 20), -1)
-        cv2.putText(im, f"#{i + 1}  {beats[i][0]:.1f}s", (18, 85), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (255, 255, 255), 4, cv2.LINE_AA)
+        cv2.putText(im, f"#{n}  {t:.1f}s", (18, 85), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (255, 255, 255), 4, cv2.LINE_AA)
         cv2.imwrite(str(f), im)
-    ch = _choices(d); ch["storyboard_at"] = time.time(); (d / "choices.json").write_text(json.dumps(ch, indent=1))
-    lines = [f"#{i + 1} at {t:.1f}s | says: \"{s_}\" | shows: {w}" for i, (t, w, s_) in enumerate(beats)]
-    dur = meta["duration"]
-    est = f"Full render will take roughly {int(dur * 20 / 60) + 1}-{int(dur * 60 / 60) + 1} minutes on a typical laptop."
-    return ["STORYBOARD (show the picture, then walk the user through each numbered frame in one short line, and ask: "
-            "'Anything to change before I render? You can say e.g. \"#3 bigger\", \"different graphic on #5\", \"faster\".')\n"
-            + "\n".join(lines) + "\n" + est + ("\nwarnings: " + "; ".join(warn) if warn else ""), _grid(stills, w=300, cols=4)]
+    ch = _choices(d); ch["storyboard_at"] = time.time(); ch["storyboard_version"] = ver
+    if not frames: ch["storyboard_full_at"] = ch["storyboard_at"]; ch["pending_frames"] = []
+    elif isinstance(ch.get("pending_frames"), list):
+        ch["pending_frames"] = [n for n in ch["pending_frames"] if n not in [x for x, _ in sel]]
+    (d / "choices.json").write_text(json.dumps(ch, indent=1))
+    if not frames:
+        mapf.write_text(json.dumps({"times": [b[0] for b in beats], "paths": {str(i + 1): b[3] for i, b in enumerate(beats)}}))
+        lines = [f"#{i + 1} {t:.1f}s | \"{s_}\" | {w}" for i, (t, w, s_, _) in enumerate(beats)]
+        dur = meta["duration"]
+        head = ("STORYBOARD v%d. Show the picture, walk through each frame in one short line, then ask: 'Anything to change "
+                "before I render? e.g. \"#3 bigger\", \"remove #5\", \"faster\".' For changes use quick_change / edit_plan "
+                "(never re-send the whole plan), then storyboard(frames=[...]) for just the frames they touched.\n" % ver)
+        tail = f"\nFull render: roughly {int(dur * 20 / 60) + 1}-{int(dur * 60 / 60) + 1} min on a typical laptop."
+        cols = 4
+    else:
+        lines = [f"#{n} {t:.1f}s redrawn" for n, t in sel]
+        head = f"UPDATED FRAMES (plan v{ver}) - show them and ask if it's right now.\n"; tail = ""; cols = min(4, len(sel))
+    return [head + "\n".join(lines) + tail + ("\nwarnings: " + "; ".join(warn) if warn else ""), _grid(stills, w=240, cols=cols)]
 
 
 @mcp.tool()
-def storyboard(project_id: str, plan: dict, max_frames: int = 12):
+def storyboard(project_id: str, plan: dict | None = None, max_frames: int = 12, frames: list[int] | None = None):
     """Storyboard BEFORE rendering: renders one finished-looking frame for every key moment of the plan (hook, each card,
     each graphic/sticker, b-roll, ending), numbered, with what is being said at that moment. Takes ~1 minute instead of the
     10+ minutes of a full render, so the user can give feedback cheaply. Show it, collect feedback, edit the plan, and
-    storyboard again if the changes were big. May return a pending task_id: then call check_task."""
-    return _bounded("drawing storyboard", _storyboard_impl, project_id, plan, max_frames)
+    storyboard again if the changes were big. Pass the full plan the FIRST time; afterwards leave plan out (the saved plan
+    is used) and pass frames=[3,5] to redraw only the frames a change touched (much cheaper). MANDATORY before every
+    render: render refuses if the plan changed after the last storyboard. May return a pending task_id: call check_task."""
+    return _bounded("drawing storyboard", _storyboard_impl, project_id, plan, max_frames, frames)
+
+
+def _affected_frames(d, words, old, new, paths):
+    """Storyboard frame numbers whose moment overlaps what a change touched (None = all)."""
+    from cuttoedit import planstore as ps
+    mapf = d / "storyboard_map.json"
+    if not mapf.exists(): return None
+    times = json.loads(mapf.read_text()).get("times") or []
+    spans = []
+    for pl in (old, new):
+        sp = ps.touched_times(_resolve(json.loads(json.dumps(pl)), words), paths)
+        if sp is None: return list(range(1, len(times) + 1))
+        spans += sp
+    hit = [i + 1 for i, t in enumerate(times) if any(a - .3 <= t <= b + .3 for a, b in spans)]
+    return hit or []
+
+
+def _edit(project_id, changes, note):
+    from cuttoedit import planstore as ps
+    d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    cur = ps.load(d)
+    if cur is None: raise ValueError("no saved plan yet - draw the storyboard with the full plan first")
+    mapf = d / "storyboard_map.json"
+    fmap = json.loads(mapf.read_text()).get("paths") if mapf.exists() else None
+    new, notes = ps.apply(cur, changes, fmap)
+    _prepare_plan(new, words, d)                       # validate before saving
+    v = ps.save(d, new, note)
+    c = _choices(d); c["plan_at"] = time.time(); (d / "choices.json").write_text(json.dumps(c, indent=1))
+    paths = []
+    for ch in (changes if isinstance(changes, list) else [changes]):
+        for k in ("set", "merge", "remove", "add", "scale", "shift"):
+            if k in ch:
+                p_ = str(ch[k])
+                paths += (fmap or {}).get(re.sub(r"\D", "", p_), []) if p_.startswith("#") else [p_]
+    fr = _affected_frames(d, words, cur, new, paths)
+    c = _choices(d); pend = c.get("pending_frames") or []
+    if pend != "all": pend = "all" if fr is None else sorted(set(pend) | set(fr))
+    c["pending_frames"] = pend; (d / "choices.json").write_text(json.dumps(c, indent=1))
+    nxt = ("storyboard(project_id) - full redraw" if fr is None else
+           f"storyboard(project_id, frames={fr})" if fr else "nothing visible changed on the storyboard frames; preview(times=[...]) to check")
+    return json.dumps({"plan_version": v, "done": notes, "next": "show the change: " + nxt}, ensure_ascii=False)
+
+
+@mcp.tool()
+def edit_plan(project_id: str, changes: list[dict]) -> str:
+    """Change the SAVED plan with small operations instead of re-sending the whole plan (saves a lot of tokens).
+    Paths: "theme.accent", "captions[3].words[1].w", "overlays[-1]", "sfx[*].vol", or "#5" = what storyboard frame 5
+    shows. Ops (one per change):
+      {"set": path, "value": v}  {"merge": path, "value": {...}}  {"remove": path}  {"add": "overlays", "value": {...}, "at": 2}
+      {"scale": "punch[*].scale", "by": 1.2}  {"shift": "cards[1].t0", "by": 0.3}
+    Returns the new plan version and which storyboard frames to redraw. Undo: quick_change(change="undo")."""
+    return _edit(project_id, changes, "edit_plan")
+
+
+@mcp.tool()
+def get_plan(project_id: str, part: str = "") -> str:
+    """Read the saved plan (or one part of it, e.g. "captions[2]", "theme", "overlays") instead of keeping it in the
+    conversation. Empty part = a short summary + version history."""
+    from cuttoedit import planstore as ps
+    d, _ = _project(project_id); cur = ps.load(d)
+    if cur is None: return "no saved plan yet"
+    if part:
+        tg = ps._targets(json.loads(json.dumps(cur)), ps.parse(part))
+        return json.dumps([c[k] if (isinstance(c, list) or k in c) else None for c, k in tg][0] if len(tg) == 1 else [c[k] for c, k in tg], ensure_ascii=False, separators=(",", ":"))
+    summ = {k: (f"{len(v)} items" if isinstance(v, list) else v) for k, v in cur.items() if k not in ("theme",)}
+    summ["theme"] = cur.get("theme"); summ["_versions"] = [f"v{h['v']}: {h['note']}" for h in ps.history(d)[-8:]]
+    return json.dumps(summ, ensure_ascii=False, separators=(",", ":"))
+
+
+QUICK = {
+    "bigger_text": "captions 15% bigger", "smaller_text": "captions 15% smaller", "text_higher": "captions 80px higher",
+    "text_lower": "captions 80px lower", "louder_music": "music louder", "quieter_music": "music quieter",
+    "no_music": "no music", "music_on": "music back on", "louder_sfx": "sound effects louder",
+    "quieter_sfx": "sound effects quieter", "no_sfx": "no sound effects", "more_zoom": "stronger punch-in zooms",
+    "less_zoom": "gentler punch-in zooms", "no_shake": "no camera shake", "look": "colour look (value: warm, clean, "
+    "teal_orange, film_warm, dark_contrast, lens_pop)", "accent": "accent colour (value: #hex)",
+    "remove": "remove what storyboard frame N shows (frame: N)", "undo": "go back one version (or value: version number)"}
+
+
+@mcp.tool()
+def quick_change(project_id: str, change: str, value: str = "", frame: int | None = None) -> str:
+    """One-word fixes for the most common feedback - no plan writing needed (cheapest way to edit). change =
+    bigger_text | smaller_text | text_higher | text_lower | louder_music | quieter_music | no_music | music_on |
+    louder_sfx | quieter_sfx | no_sfx | more_zoom | less_zoom | no_shake | look (value) | accent (value #hex) |
+    remove (frame N) | undo (value = version, optional). Several? Call once per change, then redraw the frames it
+    names. Anything else: edit_plan."""
+    from cuttoedit import planstore as ps
+    d, _ = _project(project_id); cur = ps.load(d)
+    if cur is None: raise ValueError("no saved plan yet - draw the storyboard with the full plan first")
+    ch = change.strip().lower().replace(" ", "_").replace("-", "_")
+    if ch == "undo":
+        hist = ps.history(d)
+        target = int(value) if str(value).strip().isdigit() else (hist[-2]["v"] if len(hist) > 1 else None)
+        if not target: return "nothing to undo"
+        _, v = ps.restore(d, target); c = _choices(d); c["plan_at"] = time.time(); c["pending_frames"] = "all"; (d / "choices.json").write_text(json.dumps(c, indent=1))
+        return json.dumps({"plan_version": v, "done": [f"back to version {target}"], "next": "show the change: storyboard(project_id) - full redraw"})
+    k = float(cur.get("text_scale", 1))
+    ops = {
+        "bigger_text": [{"set": "text_scale", "value": round(min(1.8, k * 1.15), 3)}],
+        "smaller_text": [{"set": "text_scale", "value": round(max(0.6, k / 1.15), 3)}],
+        "text_higher": [{"set": "text_shift_y", "value": float(cur.get("text_shift_y", 0)) - 80}],
+        "text_lower": [{"set": "text_shift_y", "value": float(cur.get("text_shift_y", 0)) + 80}],
+        "louder_music": [{"set": "music_vol", "value": round(min(0.8, float(cur.get("music_vol", 0.32)) * 1.35), 3)}],
+        "quieter_music": [{"set": "music_vol", "value": round(max(0.05, float(cur.get("music_vol", 0.32)) / 1.35), 3)}],
+        "no_music": [{"set": "music_choice", "value": "none"}],
+        "music_on": [{"set": "music_choice", "value": "auto"}],
+        "louder_sfx": [{"scale": "sfx[*].vol", "by": 1.35}] if cur.get("sfx") else [],
+        "quieter_sfx": [{"scale": "sfx[*].vol", "by": 1 / 1.35}] if cur.get("sfx") else [],
+        "no_sfx": [{"set": "sfx", "value": []}],
+        "no_shake": [{"set": "shake", "value": []}],
+        "look": [{"set": "look", "value": value}] if value else None,
+        "accent": ([{"set": "theme.accent", "value": value}] + ([{"set": "caption_accent", "value": value}]
+                   if str(cur.get("caption_accent", "")).startswith("#") or (cur.get("template") and str(_templates().get(cur["template"], {}).get("defaults", {}).get("caption_accent", "")).startswith("#")) else []))
+                  if re.fullmatch(r"#[0-9a-fA-F]{6}", value or "") else None,
+        "remove": [{"remove": f"#{frame}"}] if frame else None,
+    }
+    if ch in ("more_zoom", "less_zoom"):
+        f_ = 1.5 if ch == "more_zoom" else 0.6
+        pl = json.loads(json.dumps(cur)); n = 0
+        for p_ in pl.get("punch", []) or []:
+            if isinstance(p_.get("scale"), (int, float)): p_["scale"] = round(1 + (p_["scale"] - 1) * f_, 3); n += 1
+        if not n: return "This plan has no punch-in zooms to change. To add some: edit_plan add to 'punch' {t0,t1,scale:1.08} on key words."
+        ops[ch] = [{"set": "punch", "value": pl["punch"]}]
+    if ch not in ops and ch not in ("more_zoom", "less_zoom"):
+        return "unknown change. Options: " + "; ".join(f"{a} = {b}" for a, b in QUICK.items()) + ". For anything else use edit_plan."
+    if ops.get(ch) is None: return f"'{ch}' needs " + ("a value" if ch in ("look", "accent") else "frame=N")
+    if not ops[ch]: return "nothing to change for that (no sound effects in this plan)"
+    return _edit(project_id, ops[ch], f"quick: {ch} {value or frame or ''}".strip())
 
 
 @mcp.tool()
@@ -931,6 +1216,12 @@ def _render_job(jid, d, p, holds, music, output):
         subprocess.run([env.ffmpeg(), "-v", "error", "-y", "-i", str(d / "master.mp4"), "-c:v", "libx264", "-preset", "medium", "-crf", "21",
                         "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(output)], check=True)
         J.update(stage="done", output=str(output), duration=round(env.duration(output), 2), seconds=round(time.time() - J["started"]))
+        try:                                     # remember the user's choices for 'same as last time' next edit
+            prof = _profile(); prof["renders"] = prof.get("renders", 0) + 1
+            prof["last_choices"] = {k: v for k, v in _choices(d).items() if k in ("style", "font", "colors", "media", "extras", "notes")}
+            (env.HOME / "profile.json").write_text(json.dumps(prof, indent=1))
+        except Exception:
+            pass
     except Exception as e:
         J.update(stage="failed", error=str(e)[-3000:])
 
@@ -942,13 +1233,21 @@ def _choices(d):
 
 @mcp.tool()
 def save_choices(project_id: str, style: str = "", font: str = "", colors: list[str] | None = None, media: str = "",
-                 extras: str = "", notes: str = "") -> str:
+                 extras: str = "", notes: str = "", same_as_last: bool = False) -> str:
     """Record the user's answers from the guided questionnaire (call after each answer; empty fields stay as they were).
     style: template id they picked, or "auto:<id>" when they asked you to choose. font: "template" or the font name.
     colors: hex list, or [] to keep the style's. media: "illustrations", "none" or the media:<names> you added.
     extras: "none" or what they added (e.g. "music: media:song.mp3", "watermark: media:logo.png").
+    same_as_last=true (returning users who said 'same as last time') fills every answer from their last video.
     The storyboard is tracked automatically when you call storyboard. Returns what is still left to ask, in order."""
     d, meta = _project(project_id); c = _choices(d); changed = False
+    if same_as_last:                     # returning user said "same as last time": fill everything from their last video
+        last = _profile().get("last_choices") or {}
+        if not last: return "No previous edit saved for this user - run the full questionnaire."
+        for k in ("style", "font", "media", "extras"):
+            if last.get(k) and not c.get(k): c[k] = last[k]
+        if "colors" in last and "colors" not in c: c["colors"] = last["colors"]
+        c["quick_mode"] = True
     defaults = {"font": "template", "media": "illustrations", "extras": "none"}
     for k, v in (("style", style), ("font", font), ("media", media), ("extras", extras), ("notes", notes)):
         if not v: continue
@@ -973,20 +1272,27 @@ def _todo(c):
     if not c.get("media"): todo.append("FOOTAGE: if the script shows real things ask for stock clips/photos (find_media/add_media); otherwise tell them you'll use illustrations and save media='illustrations'")
     if not c.get("extras"): todo.append("EXTRAS: 'Anything else to add? Your own music, a logo watermark, photos - put them in Downloads and tell me the names, or say no.'")
     if c.get("storyboard_at") and c.get("changed_at", 0) > c["storyboard_at"]: todo.append("FINAL STORYBOARD: fonts/colours/footage/extras changed after the last storyboard - show it again and get their OK")
+    elif c.get("storyboard_at") and c.get("pending_frames"):
+        pf = c["pending_frames"]
+        todo.append("STORYBOARD: the plan changed after the last storyboard - " + ("draw the whole storyboard again" if pf == "all" else
+                    f"redraw frames {pf} with storyboard(project_id, frames={pf})") + " and get their OK")
     return todo
 
 
 @mcp.tool()
-def render(project_id: str, plan: dict, holds: list[dict] | None = None, music: str = "auto", output_path: str | None = None) -> str:
+def render(project_id: str, plan: dict | None = None, holds: list[dict] | None = None, music: str = "auto", output_path: str | None = None) -> str:
     """Render the final 1080x1920 MP4 in the background. holds = breathing pauses [{"at": "@w17.end", "dur": 1.2}]
     placed INSIDE cards so reveals land (freeze + silence; music swells). music = "auto" (original score, see
-    music_mood in the playbook), "none", or a path to a licensed track. Returns a job_id; poll render_status."""
+    music_mood in the playbook), "none", or a path to a licensed track. Leave plan out to render the saved plan (the one
+    on the last storyboard). Returns a job_id; then call render_status (it waits for progress itself)."""
     d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    plan, _ = _plan_arg(d, plan, "render")
     missing = _todo(_choices(d))
     if missing:
         return ("NOT RENDERED - the guided questionnaire isn't finished. Do these first, one question per message, and "
                 "record each answer with save_choices:\n- " + "\n- ".join(missing))
     p, warn = _prepare_plan(plan, words, d); hl = _resolve(holds or [], words)
+    if music == "auto" and p.get("music_choice") == "none": music = "none"
     for h in hl:
         h["at"] = float(h["at"]); h["exact"] = True
         if not any(c["t0"] < h["at"] < c["t1"] for c in p.get("cards", [])) and h["at"] < meta["duration"] - 0.1:
@@ -995,14 +1301,16 @@ def render(project_id: str, plan: dict, holds: list[dict] | None = None, music: 
     if music not in ("auto", "none", "", None): _guard(Path(music).expanduser())
     jid = uuid.uuid4().hex[:6]; JOBS[jid] = {"stage": "queued", "started": time.time(), "warnings": warn}
     threading.Thread(target=_render_job, args=(jid, d, p, hl, music, output), daemon=True).start()
-    return json.dumps({"job_id": jid, "warnings": warn, "note": "rendering takes roughly 20-60 s per second of video depending on the computer; poll render_status every minute or so"})
+    return json.dumps({"job_id": jid, "warnings": warn, "note": "rendering takes roughly 20-60 s per second of video; call render_status(job_id) - it waits up to ~40 s for progress, so call it again only when it says so"})
 
 
 @mcp.tool()
 def render_status(job_id: str) -> str:
-    """Progress of a render job; when done, gives the output file path."""
+    """Progress of a render job; waits up to ~40 s for it to finish before answering. When done, gives the file path."""
     J = JOBS.get(job_id)
     if not J: return "unknown job_id (jobs are lost if the server restarted)"
+    t0 = time.time()
+    while J.get("stage") not in ("done", "failed") and time.time() - t0 < WAIT: time.sleep(1)
     return json.dumps({k: v for k, v in J.items() if k != "started"} | {"elapsed_s": round(time.time() - J["started"])})
 
 

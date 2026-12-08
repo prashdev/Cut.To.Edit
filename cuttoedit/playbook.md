@@ -15,6 +15,14 @@ transcribe. If they already answered something (e.g. "use Gen Z Chaos, my font i
 If they say "just do it / you decide", choose for every remaining step, tell them what you chose in one line each,
 and still SHOW the storyboard (Step 3) - it is never skipped.
 
+**Start every edit with `begin_edit`.** It says if a newer version is out (pass its one-line message on; if they say
+"update Cut To Edit" → `update_cut_to_edit`), whether setup is needed, and whether this is a NEW or RETURNING user.
+- NEW user → the full questionnaire below, every step, one question per message.
+- RETURNING user → offer QUICK MODE in one message (their last style, font, colours, footage, extras - begin_edit
+  writes it). "same" → after `start_project`, `save_choices(same_as_last=true)`, then go straight to the storyboard.
+  Anything they want different → save just that. They can always say "show me the styles" for the full menu.
+- Either way the STORYBOARD (Step 3) is compulsory every time clips come in, and render refuses without it.
+
 **Step 0 - setup (first time only).** `setup_cuttoedit`; poll ~30 s. "One-time setup, about 5–30 minutes."
 
 **Step 1 - style menu FIRST (before or while they share clips).** `show_styles` → show the picture, then:
@@ -35,7 +43,7 @@ editors - next to the built-in menu. Their pick → `use_community_style(id)` �
   NEEDED, ask the user its exact question; only after a clear yes call `clone_reel(link, use_browser_login=true)`.
   Video FILE → `analyze_reference`. Then follow the steps it returns: describe the style in ≤5 plain lines →
   `save_template(..., ref_id=...)` (id `cloned-…`) → `save_choices(style=…)` → after `start_project` and a first plan,
-  `compare_with_reel(project_id, plan, ref_id)` and ask "Does this look like the reel?" → normal steps.
+  `compare_with_reel(project_id, ref_id)` (uses the saved plan) and ask "Does this look like the reel?" → normal steps.
 
 **Step 2 - clips and script.** `start_project` (takes in SCRIPT order - check each take's first words; `find_videos`
 if unsure). Tell them in one line: length, pauses cut, anything missing / misheard vs their script ("I heard
@@ -46,7 +54,15 @@ if unsure). Tell them in one line: length, pauses cut, anything missing / mishea
 yellow screen counts up to 42"). Ask:
 > "Here's your storyboard - it takes a minute to make, the full video takes 10–25. Anything to change? e.g. '#3 bigger',
 > 'different graphic on #5', 'faster' - or say 'looks good'."
-Apply feedback and storyboard again if you changed more than small details. (Tracked automatically.)
+**Changing things (save tokens - this matters):** pass the full plan ONLY on the first storyboard. After that never
+re-send it. Use:
+- `quick_change` for common feedback: bigger_text / smaller_text / text_higher / text_lower / louder_music /
+  quieter_music / no_music / louder_sfx / quieter_sfx / no_sfx / more_zoom / less_zoom / no_shake / look / accent /
+  remove (frame N) / undo.
+- `edit_plan` for anything else, with small operations on paths ("#3" = what storyboard frame 3 shows,
+  "captions[4].words[0].w", "theme.accent", "overlays[-1]"). `get_plan(part)` to read a piece you need.
+- Both reply with the frames to redraw → `storyboard(project_id, frames=[...])` (just those frames - cheap). Redraw
+  the whole storyboard only after big changes. render refuses if the plan changed after the last storyboard.
 
 **Step 4 - fonts.** Ask:
 > "Fonts: 1. Keep the style's font (**{name}**) (recommended)  2. Use my own - put the .ttf/.otf file in Downloads and
@@ -78,9 +94,10 @@ Music → `render(music="<path>")` (only tracks they own or licensed). Logo → 
 stickers / `broll`. `save_choices(extras="none" | "music: …, watermark: …")`.
 
 **Step 8 - final check and render.** If fonts/colours/media changed after the storyboard, `storyboard` once more ("Quick
-final look - all good?"). Then `render`, say how long, poll `render_status` every ~60 s. When done: file location +
+final look - all good?"). Then `render(project_id)` (no plan = the saved one), say how long, and call `render_status`
+(it waits ~40 s itself - don't add extra checks). When done: file location +
 2 lines on what you did + 2–3 specific tweak offers ("music louder?", "different ending?").
-Small tweaks after the render: fix the plan, `preview` that moment, re-render.
+Small tweaks after the render: `quick_change` / `edit_plan`, redraw those frames, re-render.
 If they used a style of their OWN (saved / cloned), ask once with a simple yes/no (one question, nothing else in it): "Want to share this style with other
 Cut To Edit editors? It shares only the style, never your video." Yes → ask the name to credit + one line on what it's
 good for → `share_style` → give them the file name and link and the 4 steps it returns.
@@ -90,7 +107,8 @@ Read the whole transcript and find the hook (first 2 s), the 3–5 "reveal" beat
 the punchline or turn, and the ending. Every graphic must show the idea being SAID at that moment. Rough budget for a
 30–40 s clip: 3–5 full-screen cards, a graphic on most lines, one caption group every 1–2.5 s, punch-ins on emphasis,
 SFX on every visual event. Follow the chosen template's pace (Gen Z Chaos: something new every ~1 s, no pauses mid-video).
-Use `preview` (up to 8 chosen seconds) for detailed checks of single moments; use `storyboard` to show the user the flow.
+Use `preview(project_id, times)` (up to 8 chosen seconds) for detailed checks of single moments; use `storyboard` to show the user the flow.
+Write the plan ONCE, carefully, before the first storyboard: every later change should be a small edit.
 `holds` (pauses) go INSIDE cards, never on the speaker, except one short end beat.
 Stray words after the last line ("yes", "cheers", "cut")? Set `"end_at": "@w78.end+0.25"` to end the video there.
 Takes recorded out of order? Pass them to start_project in SCRIPT order, not file order: check each take's first words.
