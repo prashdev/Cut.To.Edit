@@ -1,0 +1,153 @@
+{
+ "id": "aalekh",
+ "label": "Aalekh",
+ "tagline": "Architect's-sketchbook explainer: cream graph paper, ink line drawings that draw themselves, terracotta + water-blue accents, and the speaker moving between full frame, a corner circle, a side window and a cut-out beside the diagrams.",
+ "best_for": [
+  "civic and social-impact explainers",
+  "how-it-works stories about places, infrastructure and the environment",
+  "talking-head creators without b-roll",
+  "numbers that need a moment to land"
+ ],
+ "avoid_for": [
+  "fast meme edits",
+  "two-person podcasts",
+  "pure screen-recording tutorials"
+ ],
+ "tags": [
+  "explainer",
+  "sketchbook",
+  "line art",
+  "premium",
+  "picture-in-picture",
+  "diagrams",
+  "serif"
+ ],
+ "energy": 3,
+ "pace": {
+  "cuts_per_min": 8,
+  "avg_shot_s": 7,
+  "words_per_sec": 1.6,
+  "caption_words": "one sentence per block, 1-2 lines; ONE key phrase on a terracotta highlighter; white with shadow on footage, ink on paper",
+  "cards_per_30s": "most of the video lives on paper diagrams with the speaker small; full talking head for the hook, the reveal, credits and the call to action",
+  "holds_s": [
+   0,
+   0.3
+  ]
+ },
+ "look": {
+  "grade": "warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.2
+  },
+  "bg_dim": 0,
+  "grain": 0.008,
+  "transition": "speaker glides into a window; whip only between diagram scenes"
+ },
+ "palette": {
+  "paper": "#f3ede2",
+  "ink": "#1f2a30",
+  "accent": "#c8553d",
+  "water": "#2e86c1",
+  "water_light": "#8fc9f0",
+  "sage": "#6f9a6a",
+  "muted": "#8a8278"
+ },
+ "fonts": {
+  "titles": "DM Serif",
+  "labels": "Space Grotesk (caps, wide tracking)",
+  "captions": "Inter Tight 700"
+ },
+ "captions": {
+  "style": "overlay",
+  "layout": "centred; one highlighted phrase per block",
+  "y": "1250 on full talking head; beside or below the speaker window on paper scenes"
+ },
+ "big": "serif titles: 'One well.', the name reveal with a terracotta underline, big counters",
+ "cards": [
+  "back-layer paper diagrams drawn with stroke animation (cross-sections, plan-view maps, step lists, benefit cards, equation chips)"
+ ],
+ "stickers": [
+  "numbered step list",
+  "stamp (e.g. NOT ABSORBED)",
+  "location pin",
+  "rolling counter in a water tank",
+  "glass list card for credits",
+  "city carousel CTA"
+ ],
+ "sound": {
+  "music_mood": "documentary",
+  "music_bpm": 96,
+  "sfx": "soft whoosh when the speaker changes layout, pop on each list item, ticks on counters, shimmer on the payoff"
+ },
+ "signature_moves": [
+  {
+   "name": "Speaker layouts",
+   "when": "every scene change",
+   "how": "shrink entries: shape circle (corner PiP, border in accent), rect (side window), cutout (person on paper beside text). ease_in/ease_out 0 between neighbouring layouts + a whip."
+  },
+  {
+   "name": "Self-drawing diagram",
+   "when": "explaining a mechanism",
+   "how": "back overlay on paper; paths with pathLength=1 and stroke-dashoffset driven by var(--t); build one layer per sentence."
+  },
+  {
+   "name": "Highlighter phrase",
+   "when": "every caption",
+   "how": "one phrase gets a terracotta bar that wipes in behind it."
+  },
+  {
+   "name": "Numbered steps",
+   "when": "a process",
+   "how": "01-04 terracotta discs that tick in as each step is said."
+  },
+  {
+   "name": "Counter in a tank",
+   "when": "a big number",
+   "how": "stepped values easing to the final figure while the tank fills."
+  },
+  {
+   "name": "Where-next CTA",
+   "when": "the closing question",
+   "how": "a card cycling city names, then a 'Comment your city' pill."
+  }
+ ],
+ "never": [
+  "copying another creator's graphics or footage",
+  "clipping a speaker's last word at a cut",
+  "more than one highlighted phrase per caption",
+  "text over the face"
+ ],
+ "defaults": {
+  "caption_style": "pod",
+  "caption_accent": "#c8553d",
+  "caption_behind": "auto",
+  "captions_over_cards": true,
+  "look": "warm",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.2
+  },
+  "bg_dim": 0,
+  "bg_blur": 0,
+  "transition_style": "cut",
+  "grain": 0.008,
+  "music_mood": "documentary",
+  "music_bpm": 96,
+  "music_vol": 0.16,
+  "theme": {
+   "podFont": "Inter Tight",
+   "podAccent": "#c8553d",
+   "accent": "#c8553d",
+   "bad": "#c8553d",
+   "headFont": "DM Serif",
+   "bigFont": "DM Serif",
+   "uiFont": "Space Grotesk",
+   "capsFont": "Inter Tight",
+   "ink": "#ffffff",
+   "paper": "#f3ede2"
+  }
+ },
+ "author": "Prashax",
+ "description": "Premium explainer for civic and how-it-works stories: cream graph paper, self-drawing line diagrams, terracotta + water-blue accents, and the speaker moving between full frame, a corner circle, a side window and a cut-out."
+}
