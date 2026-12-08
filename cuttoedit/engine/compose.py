@@ -147,37 +147,55 @@ def _rounded(cw, ch, r):
         _RRM[key] = m[..., None]
     return _RRM[key]
 
-def shrink_at(g, t):
-    """'Zoom out to reveal': the footage glides into a rounded window on a dark canvas (e.g. inside an editor UI drawn
-    by a back-layer overlay). plan.shrink: [{t0, t1, scale: .62, y: .40, radius: 36, bg: '#0b0b12', ease: .45}]"""
+_WIN = {}
+def shrink_at(g, t, mk=None):
+    """The speaker as a small element over full-screen graphics (graphics come from 'back' overlays and are drawn UNDER it).
+    plan.shrink: [{t0, t1, scale: .62, x: .5, y: .40, radius: 36, bg: '#0b0b12', ease: .45,
+                   shape: 'rect' | 'circle' | 'cutout', border: '#ffffff', border_w: 8, crop_y: .10}]
+      rect   - rounded window (scale = fraction of the frame)
+      circle - round portrait of the face area (scale = diameter as a fraction of the frame width)
+      cutout - just the person (background removed), scaled and placed at x, y (y = centre of the figure)."""
+    _WIN.clear()
     for f in plan.get("shrink", []):
         if not (f["t0"] <= t <= f["t1"]): continue
-        e = f.get("ease", .45); k = min(1, (t - f["t0"]) / e, (f["t1"] - t) / e); k = max(0, k); k = 1 - (1 - k) ** 3
-        sc = 1 - (1 - f.get("scale", .62)) * k; h, w = g.shape[:2]
-        cw, ch = int(w * sc) // 2 * 2, int(h * sc) // 2 * 2
-        cy = h / 2 + (f.get("y", .40) * h - h / 2) * k
+        e = f.get("ease", .45); ei, eo_ = f.get("ease_in", e), f.get("ease_out", e)
+        k = min(1, (t - f["t0"]) / ei if ei > 0 else 1, (f["t1"] - t) / eo_ if eo_ > 0 else 1); k = max(0, k); k = 1 - (1 - k) ** 3
+        h, w = g.shape[:2]; shape = f.get("shape", "rect")
         col = f.get("bg", "#0b0b12").lstrip("#"); rgb = np.array([int(col[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
         yy = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
-        canvas = np.ones((h, w, 3), np.float32) * rgb * (1.25 - .45 * yy)
-        card = cv2.resize(g, (cw, ch), interpolation=cv2.INTER_AREA)
-        m = _rounded(cw, ch, max(1, int(f.get("radius", 36) * k)))
-        x0, y0 = int(w / 2 - cw / 2), int(cy - ch / 2)
-        sh = np.zeros((h, w), np.float32); sh[max(0, y0 + 24):y0 + ch + 24, max(0, x0):x0 + cw] = .55 * k
-        sh = cv2.GaussianBlur(sh, (0, 0), 30)[..., None]; canvas = canvas * (1 - sh)
+        canvas = np.ones((h, w, 3), np.float32) * rgb * (1.12 - .2 * yy)
+        cx = w / 2 + (f.get("x", .5) * w - w / 2) * k
+        cy = h / 2 + (f.get("y", .40) * h - h / 2) * k
+        if shape == "circle":
+            d_full = w; d = int(w * (1 - (1 - f.get("scale", .42)) * k)) // 2 * 2
+            y0c = int(h * f.get("crop_y", .12)); sq = g[y0c:y0c + w] if y0c + w <= h else g[-w:]
+            card = cv2.resize(sq, (d, d), interpolation=cv2.INTER_AREA); cw = ch = d
+            m = np.zeros((d, d), np.float32); cv2.circle(m, (d // 2, d // 2), d // 2 - 1, 1, -1, cv2.LINE_AA); m = m[..., None]
+        elif shape == "cutout" and mk is not None:
+            sc = 1 - (1 - f.get("scale", .55)) * k; cw, ch = int(w * sc) // 2 * 2, int(h * sc) // 2 * 2
+            card = cv2.resize(subject_grade(g), (cw, ch), interpolation=cv2.INTER_AREA)
+            m = cv2.resize(mk[..., 0] if mk.ndim == 3 else mk, (cw, ch), interpolation=cv2.INTER_AREA)[..., None]
+        else:
+            sc = 1 - (1 - f.get("scale", .62)) * k; cw, ch = int(w * sc) // 2 * 2, int(h * sc) // 2 * 2
+            card = cv2.resize(g, (cw, ch), interpolation=cv2.INTER_AREA)
+            m = _rounded(cw, ch, max(1, int(f.get("radius", 36) * k)))
+        x0, y0 = int(cx - cw / 2), int(cy - ch / 2)
+        if shape == "cutout": y0 = int(cy - ch / 2)
+        full_c = np.zeros((h, w, 3), np.float32); full_m = np.zeros((h, w, 1), np.float32)
         ys, ye = max(0, y0), min(h, y0 + ch); xs, xe = max(0, x0), min(w, x0 + cw)
-        mm = m[ys - y0:ye - y0, xs - x0:xe - x0]
-        canvas[ys:ye, xs:xe] = canvas[ys:ye, xs:xe] * (1 - mm) + card[ys - y0:ye - y0, xs - x0:xe - x0] * mm
+        if ye > ys and xe > xs:
+            full_c[ys:ye, xs:xe] = card[ys - y0:ye - y0, xs - x0:xe - x0]; full_m[ys:ye, xs:xe] = m[ys - y0:ye - y0, xs - x0:xe - x0]
+        if f.get("border") and shape != "cutout":
+            bc_ = f["border"].lstrip("#"); brgb = np.array([int(bc_[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
+            bw = int(f.get("border_w", 8) * k)
+            if bw > 0:
+                dil = cv2.dilate(full_m[..., 0], cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * bw + 1, 2 * bw + 1)))[..., None]
+                ring = np.clip(dil - full_m, 0, 1)
+                full_c = full_c * (1 - ring) + brgb * ring; full_m = np.maximum(full_m, dil)
+        sh = cv2.GaussianBlur(np.roll(full_m[..., 0], 22, 0), (0, 0), 26)[..., None] * (.45 if shape != "cutout" else .3)
+        _WIN.update(c=full_c, m=full_m, sh=sh)
         return canvas
     return None
-
-def glitch(img, s, seed):
-    if s < .05: return img
-    rng = np.random.default_rng(seed); out = img.copy(); sh = int(6 + 34 * s)
-    out[..., 2] = np.roll(img[..., 2], -sh, 1); out[..., 0] = np.roll(img[..., 0], sh, 1)
-    for _ in range(int(3 + 8 * s)):
-        y = rng.integers(0, img.shape[0] - 40); hh = rng.integers(8, 60); dx = int(rng.integers(-80, 80) * s)
-        out[y:y + hh] = np.roll(out[y:y + hh], dx, 1)
-    return out
 
 def background(g, mk):
     d = plan.get("bg_dim", 0)
@@ -520,7 +538,7 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         in_card = any(c["t0"] <= t <= c["t1"] for c in plan.get("cards", []))
         photo = (plan.get("layout") or {}).get("mode") == "photo_card" and not in_card
         bfr, bsp = broll_at(t)
-        shr = shrink_at(g, t)
+        shr = shrink_at(g, t, mk)
         spl = split_compose(g, fr, t, fi) if shr is None and bfr is None else None
         pan = panels_at(g, fr, t, fi) if spl is None and shr is None else None
         if pan is not None:
@@ -539,6 +557,8 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         else:
             bgd = background(g, mk); subj = subject_grade(g)
         comp = bgd * (1 - ba) + bc * ba
+        if shr is not None and _WIN:                          # speaker window sits ON the graphics
+            comp = comp * (1 - _WIN['sh']) ; comp = comp * (1 - _WIN['m']) + _WIN['c'] * _WIN['m']
         comp = comp * (1 - mk) + subj * mk                    # person stays in front of 'back' graphics
         comp = np.clip(comp + dot[..., None] * (1 - mk) * (0.5 if plan.get("bg_dim") else 1), 0, 1)
         fc, fa = layer(t, "front")
