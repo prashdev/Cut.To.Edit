@@ -40,7 +40,7 @@ questionnaire, one question at a time, each with a recommended default so you ca
 
 | # | Step | What you do |
 |---|------|-------------|
-| 1 | **Style** | Pick one of 4 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or paste an Instagram reel link you love and it copies the look ([how](#clone-a-reel)). |
+| 1 | **Style** | Pick one of 6 styles from a picture menu. You can also say *"help me choose"* and it recommends one from your script and clips, or paste an Instagram reel link you love and it copies the look ([how](#clone-a-reel)). |
 | 2 | **Clips and script** | Put your clip(s) in Downloads and say the names. Several takes are joined in order. It checks every line against your script. |
 | 3 | **Storyboard** | Before anything renders, you see a numbered frame for every key moment (about 1 minute). Ask for changes: *"#3 bigger"*, *"faster"*. |
 | 4 | **Fonts** | Keep the style's font or drop your own `.ttf` / `.otf` in Downloads. |
@@ -199,6 +199,8 @@ don't need to attach the clip to the chat.
 | Premium Launch | App windows, checklists, logo reveal, chat-app walkthrough, comment call to action | Product launches, founders, AI tools |
 | Split Screen | You on the bottom half; b-roll, app windows, terminals and big text on the top half | Tech news, screen recordings, walkthroughs |
 | Notebook Explainer | You in a photo card on paper, highlighter, hand-drawn circles and arrows | Calm teaching, podcast clips |
+| Lime Spotlight | Huge lime keyword between small white words, red warning pop-ups, a glowing ring, a red strike-through, an amber spotlight | Opinions, myth-busting, creator tips |
+| Paper & Gold | Airy natural light, one gold italic word per line, printed paper cards, a sticker of you on green felt, film-wrap sweeps | Lifestyle, study, calm storytelling |
 
 Want a different look? Paste an Instagram reel link and Cut To Edit clones its style, or pick one from
 [Community styles](#community-styles).
@@ -225,7 +227,7 @@ cuttoedit/            the MCP server and editing engine (Python)
   server.py           tools: questionnaire, storyboard, render, styles, media, fonts
   playbook.md         the guided questionnaire and plan format the AI follows
   engine/             cut, transcribe, compose, music, sfx + HTML/JS graphics (templates/*.js)
-  templates/          the 4 styles (template.json, example plan, preview)
+  templates/          the 6 styles (template.json, example plan, preview)
 bundle/               Claude Desktop extension manifest + build script (→ CutToEdit.mcpb)
 docs/                 the website (GitHub Pages)
 install/              one-line installers for Claude Code / Codex, and the ChatGPT starter

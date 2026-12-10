@@ -892,7 +892,7 @@ def show_styles():
         cv2.putText(bar, f"{i}. {t['label']}", (12, 48), cv2.FONT_HERSHEY_SIMPLEX, 1.05, (255, 255, 255), 2, cv2.LINE_AA)
         tiles.append(np.vstack([bar, im]))
         rows.append(f"{i}. {t['label']} - {t['tagline']} Best for: {', '.join(t['best_for'][:3])}. (id: {t['id']})")
-    cols = 4
+    cols = 3 if len(tiles) in (5, 6, 9) else 4                 # 6 styles = 2 tidy rows of 3
     while len(tiles) % cols: tiles.append(np.zeros_like(tiles[0]))
     grid = np.vstack([np.hstack(tiles[r:r + cols]) for r in range(0, len(tiles), cols)])
     grid = cv2.resize(grid, (grid.shape[1] // 2 * 2 * 3 // 4 // 2 * 2, grid.shape[0] * 3 // 4 // 2 * 2))

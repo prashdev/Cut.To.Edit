@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.7.0 (2026-12-10): two new styles from the editor playbook
+- **Six styles now:** Lime Spotlight and Paper & Gold join Infotainment, Premium Launch, Split Screen and Notebook
+  Explainer. Both come from the Cut To Edit editor playbook (a 7+ year video editor's Style board).
+- **Lime Spotlight:** dark, warm talking-head reels. One huge lime keyword between small white words, red glass warning
+  pop-ups, a glowing ring with a name pill, a red hand-drawn strike-through on the wrong word, a sliding step timeline,
+  neon tick/cross verdict cards and an amber spotlight on black for the big moment. New: `lime` captions, `strike`,
+  `timeline`, `verdict` (`spotlight.js`).
+- **Paper & Gold:** airy, natural-light reels with a hand-made editorial feel. Rounded white words with one gold italic
+  serif word, a huge soft-grey word behind the head, printed paper cards held up to camera, a die-cut sticker of you on
+  green felt with hand-drawn stars, and a crinkled film-wrap sweep between scenes. New: `gold` captions, `ghost_word`,
+  `serif_number`, `paper_card`, `doodle_stars` (`papergold.js`).
+- Engine: `shrink` cut-outs can have a sticker border, a felt or paper texture and a soft spotlight glow; new
+  `film_wrap` transition.
+- Website: the styles section shows all six, hover (or tap) to watch.
+
 ## 1.6.0 (2026-12-08): four focused styles, plus Infotainment
 - **The style menu is now four styles:** Infotainment (new), Premium Launch, Split Screen and Notebook Explainer. The
   other ten styles were removed. Their building blocks (text-behind captions, beat cuts, paper-collage cards and so on)

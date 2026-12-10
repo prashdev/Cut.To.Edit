@@ -1,0 +1,135 @@
+{
+ "id": "paper-gold",
+ "label": "Paper & Gold",
+ "tagline": "Airy, natural-light reels with a hand-made editorial touch: rounded white words with one elegant gold italic word, a huge soft-grey word behind the head, printed paper cards that rise into frame, a die-cut sticker of you on green felt with hand-drawn stars, and a crinkled film-wrap sweep between scenes.",
+ "best_for": [
+  "lifestyle, study and self-improvement creators",
+  "calm advice and storytelling",
+  "personal brands that want a premium, human feel",
+  "slow, thoughtful talking heads"
+ ],
+ "avoid_for": [
+  "fast hype or meme edits",
+  "heavy data or tech explainers",
+  "dark, moody footage"
+ ],
+ "tags": [
+  "paper and gold",
+  "editorial",
+  "airy",
+  "premium",
+  "serif",
+  "handmade",
+  "sticker",
+  "natural light"
+ ],
+ "energy": 2,
+ "pace": {
+  "cuts_per_min": 8,
+  "avg_shot_s": 7,
+  "words_per_sec": 2.4,
+  "caption_words": "a short phrase at a time; ONE gold italic word on its own line",
+  "cards_per_30s": "one paper card set or a big ghost word every 8-10 s; lots of breathing room",
+  "holds_s": [
+   0.2,
+   0.6
+  ]
+ },
+ "look": {
+  "grade": "clean",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.15
+  },
+  "transition": "plain cuts; a crinkled film-wrap sweep at scene changes"
+ },
+ "palette": {
+  "white": "#FFFFFF",
+  "soft_grey": "#8C8784",
+  "sand": "#C9B29A",
+  "gold": "#E9B25A",
+  "deep_gold": "#B9843C",
+  "felt": "#2F6B4F",
+  "orange": "#F39A1E",
+  "paper": "#F6F1E7"
+ },
+ "fonts": {
+  "captions": "Poppins 600 (rounded)",
+  "hero word": "Playfair italic 500 with a gold gradient",
+  "figures": "Instrument Serif italic",
+  "notes": "Inter Tight 500"
+ },
+ "captions": {
+  "style": "gold",
+  "y": "1400 (chest); 150 (top) while paper cards are up, 1690 on the sticker; set hero (or accent_words) to the one meaningful word"
+ },
+ "cards": [
+  "sticker hook: shrink shape:'cutout', scale .74, y .6, border '#FFFFFF', border_w 16, bg '#2F6B4F', texture:'felt' + doodle_stars"
+ ],
+ "stickers": [
+  "ghost_word (layer back)",
+  "serif_number",
+  "paper_card",
+  "doodle_stars"
+ ],
+ "sound": {
+  "music_mood": "lofi",
+  "music_bpm": 84,
+  "sfx": "light bed; a paper rustle on every card, a soft swish on each film-wrap, a small pop when the sticker lands"
+ },
+ "signature_moves": [
+  {
+   "name": "Sticker hook",
+   "when": "first 2-4 s, and once more for the twist",
+   "how": "you as a die-cut sticker (white border) on textured green felt, with 3-4 hand-drawn stars wobbling around; film_wrap out of it."
+  },
+  {
+   "name": "Gold word",
+   "when": "every caption",
+   "how": "CAP.gold: rounded white words; the one word that matters in a big gold italic serif on its own line. Never two gold words in one block."
+  },
+  {
+   "name": "Held-up cards",
+   "when": "listing things",
+   "how": "paper_card one after another (0.8-1.5 s each, slight different tilt), cards at y .8, captions moved to the top (y 150); a paper sfx on each swap."
+  },
+  {
+   "name": "Ghost word",
+   "when": "one theme word per scene",
+   "how": "ghost_word on layer back, huge, soft grey gradient, behind the head (y .1)."
+  },
+  {
+   "name": "Serif figure",
+   "when": "a number or count",
+   "how": "serif_number top-left with 2-3 tiny notes beside it."
+  }
+ ],
+ "never": [
+  "pure black on pure white",
+  "AI-looking graphics or clip-art avatars",
+  "more than one gold word per caption",
+  "busy, saturated grades",
+  "fast flashy transitions"
+ ],
+ "defaults": {
+  "caption_style": "gold",
+  "captions_over_cards": true,
+  "look": "clean",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.15
+  },
+  "transition_style": "cut",
+  "grain": 0.006,
+  "music_mood": "lofi",
+  "music_bpm": 84,
+  "music_vol": 0.13,
+  "theme": {
+   "accent": "#E9B25A",
+   "goldSans": "Poppins",
+   "goldSerif": "Playfair",
+   "goldLight": "Serif",
+   "goldNote": "Inter Tight"
+  }
+ }
+}

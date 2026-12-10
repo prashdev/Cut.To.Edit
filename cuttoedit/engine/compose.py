@@ -148,6 +148,31 @@ def _rounded(cw, ch, r):
     return _RRM[key]
 
 _WIN = {}
+_TEX = {}
+def _texture(kind, h, w):
+    """Multiplicative grain for flat backdrops: 'felt' (soft fibres) or 'paper' (fine tooth). Cached per size."""
+    key = (kind, h, w)
+    if key not in _TEX:
+        rng = np.random.default_rng(7)
+        lo = cv2.resize(cv2.GaussianBlur(rng.normal(0, 1, (h // 16, w // 16)).astype(np.float32), (0, 0), 1.2), (w, h))
+        hi = rng.normal(0, 1, (h // 2, w // 2)).astype(np.float32)
+        if kind == "felt": hi = cv2.resize(cv2.GaussianBlur(hi, (0, 0), .8), (w, h)); m = 1 + .05 * lo + .09 * hi
+        else: hi = cv2.resize(hi, (w, h)); m = 1 + .025 * lo + .035 * hi
+        _TEX[key] = np.clip(m, .75, 1.25)[..., None].astype(np.float32)
+    return _TEX[key]
+
+_WRAP = {}
+def _wrap_sheet(h, w):
+    """Crinkled clear-film sheet (highlight map) used by the 'film_wrap' transition."""
+    if (h, w) not in _WRAP:
+        rng = np.random.default_rng(11); sh, sw = h // 4, w // 4
+        n = cv2.GaussianBlur(rng.normal(0, 1, (sh, sw)).astype(np.float32), (0, 0), 6)
+        n2 = cv2.GaussianBlur(rng.normal(0, 1, (sh, sw)).astype(np.float32), (0, 0), 2.2)
+        ridge = np.abs(np.sin(n * 9 + n2 * 3)); ridge = np.clip((ridge - .82) / .18, 0, 1) ** 2
+        sheen = np.clip(n * .5 + .5, 0, 1) * .35
+        _WRAP[(h, w)] = cv2.resize(ridge * .9 + sheen, (w, h))[..., None].astype(np.float32)
+    return _WRAP[(h, w)]
+
 def shrink_at(g, t, mk=None, footage=None):
     """The speaker as a small element over full-screen graphics (graphics come from 'back' overlays and are drawn UNDER it).
     plan.shrink: [{t0, t1, scale: .62, x: .5, y: .40, radius: 36, bg: '#0b0b12', ease: .45,
@@ -166,6 +191,13 @@ def shrink_at(g, t, mk=None, footage=None):
         col = f.get("bg", "#0b0b12").lstrip("#"); rgb = np.array([int(col[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
         yy = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
         canvas = np.ones((h, w, 3), np.float32) * rgb * (1.12 - .2 * yy)
+        if f.get("texture"): canvas = canvas * _texture(f["texture"], h, w)      # felt / paper grain on the flat colour
+        if f.get("glow"):                                                      # spotlight: a warm glow behind the head
+            gc = f["glow"].lstrip("#"); grgb = np.array([int(gc[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
+            xx = np.linspace(0, 1, w, dtype=np.float32)[None, :, None]
+            gx, gy, gr = f.get("glow_x", f.get("x", .5)), f.get("glow_y", .3), f.get("glow_size", .42)
+            d2 = ((xx - gx) / gr) ** 2 + ((yy - gy) * h / w / gr) ** 2
+            canvas = canvas + grgb * (f.get("glow_strength", .85) * np.exp(-d2 * 1.6))
         if f.get("over_footage") and footage is not None: canvas = footage      # presenter cut-out over the b-roll
         cx = w / 2 + (f.get("x", .5) * w - w / 2) * k
         cy = h / 2 + (f.get("y", .40) * h - h / 2) * k
@@ -188,7 +220,7 @@ def shrink_at(g, t, mk=None, footage=None):
         ys, ye = max(0, y0), min(h, y0 + ch); xs, xe = max(0, x0), min(w, x0 + cw)
         if ye > ys and xe > xs:
             full_c[ys:ye, xs:xe] = card[ys - y0:ye - y0, xs - x0:xe - x0]; full_m[ys:ye, xs:xe] = m[ys - y0:ye - y0, xs - x0:xe - x0]
-        if f.get("border") and shape != "cutout":
+        if f.get("border"):                                    # a cut-out with a border = die-cut sticker
             bc_ = f["border"].lstrip("#"); brgb = np.array([int(bc_[i:i + 2], 16) for i in (4, 2, 0)], np.float32) / 255.
             bw = int(f.get("border_w", 8) * k)
             if bw > 0:
@@ -442,6 +474,12 @@ def transitions_post(comp, t):
         elif ty == "zoom_out":
             z = 1 - .22 * (1 + q) ** 2 if q < 0 else 1 + .4 * (1 - q) ** 2
             comp = _radial(comp, z, s)
+        elif ty == "film_wrap":                                              # crinkled clear film sweeping across
+            sheet = _wrap_sheet(h, w); p = (q + 1) / 2                         # 0..1 over the whole transition
+            xx = np.linspace(0, 1, w, dtype=np.float32)[None, :, None]
+            band = np.clip(1 - np.abs((xx - (p * 1.6 - .3)) / .38), 0, 1) ** 1.5
+            sh_ = np.roll(sheet, int(p * w * .25), 1)
+            comp = comp * (1 - .12 * band) + (1 - comp) * np.clip(sh_ * band * 1.1, 0, .85) + band * .05
         elif ty == "spin":
             a = 14 * (1 + q) ** 2 if q < 0 else -14 * (1 - q) ** 2
             M = cv2.getRotationMatrix2D((w / 2, h / 2), a, 1 + .25 * s); comp = cv2.warpAffine(comp, M, (w, h), borderMode=cv2.BORDER_REFLECT)

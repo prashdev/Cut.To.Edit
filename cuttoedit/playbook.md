@@ -130,6 +130,8 @@ How to choose (say why in one line, offer one alternative):
 | product / app / AI tool launch, SaaS, agency or service promo, founder announcement | premium-launch |
 | tech / AI news, explainers with screen recordings, screenshots or proof to show | split-screen |
 | calm teaching, podcast or interview clip, business / tech insight | notebook-explainer |
+| bold talking head: opinions, myth-busting, creator tips, 'stop doing this', personal brand with a strong hook | lime-spotlight |
+| calm, airy, premium talking head: lifestyle, study, self-improvement, storytelling, a human hand-made feel | paper-gold |
 | none of these fit | clone a reel they like (`clone_reel`), or `community_styles` |
 
 Learning a NEW template from a reference (`clone_reel` for a link, `analyze_reference` for a file) → look at the sheets
@@ -206,7 +208,7 @@ Building blocks (all can be set in a plan or a template's `defaults`):
   `caption_accent: "wardrobe"` takes the colour from the speaker's clothes; overlays `name_tag` (name, role),
   `broll_title` (words [{w, t, color, br}] chunky headline over b-roll); card `type_slam` (bg black | paper | mat, words
   [{w, t, red, br}], one per beat); `panels` [{t0, t1, layout 2v|2h|3v|3h, cells [{src: "speaker"} | {src: "media:x.mp4",
-  start}], stagger}]; `transitions` [{t, type: whip_left | whip_right | zoom_in | zoom_out | spin, dur}]; `freeze` [{t0, t1}];
+  start}], stagger}]; `transitions` [{t, type: whip_left | whip_right | zoom_in | zoom_out | spin | film_wrap, dur}]; `freeze` [{t0, t1}];
   b-roll `ramp: true` (speed ramp); `snap_to_beat: true` moves cut points onto the music beat. Cut something every 1-3 s.
 - Paper-collage cards (vox.js, any style): a whole video can be `vox` cards (one per sentence, back to back, speaker never shown) with
   `items` [{kind: photo (src, text, id) | clip (torn halftone photo) | cutout (transparent PNG) | paper (torn backdrop,
@@ -227,6 +229,22 @@ Building blocks (all can be set in a plan or a template's `defaults`):
   name (only logos you may use); `comment_bubble` {text, y .76-.8}; `pointer` {from_x, from_y, x, y} hand-drawn coral arrow;
   `qmarks` {spots [[x, y, rot, scale]]} on a question. Hard cuts (`transition_style: "cut"`), one crash `punch` (1.15-1.2)
   on the question with `qmarks`, `music_drops` for that beat and a `riser` sfx leading in.
+- Lime Spotlight (spotlight.js): dark warm talking head, `caption_style: "lime"` - small white words + ONE huge lime keyword
+  per caption (`hero`: the word, or a list for two words like ["two","days"]; y ~1340 on the chest). Overlays: `strike`
+  {text, y, strike_at, replace} the wrong word struck through with a red hand-drawn line (optional lime replacement);
+  `timeline` {items [{label, sub}], at [word refs], y} a sliding steps/years track; `verdict` {kind yes|no, text, y} neon
+  tick/cross card; plus `warn` pop-ups stacked above the head (y .08/.145/.21/.275, max 4), `ring` (layer back, lime) +
+  `glass_pill` label, `viewfinder`. Spotlight moment: `shrink` [{shape: "cutout", scale: 1, bg: "#0B0806", glow: "#F7AE1D",
+  glow_y .3, glow_size .45, ease: 0}] after a `fx` flash + `transitions` zoom_out. White `fx` flashes at section changes.
+- Paper & Gold (papergold.js): airy natural light, `caption_style: "gold"` - rounded white words + ONE gold italic serif word
+  on its own line (`hero` or `accent_words`; y ~1400, 150 while cards are up, 1690 on the sticker). Overlays: `ghost_word`
+  (layer back) {text, y} huge soft-grey word behind the head; `serif_number` {value, notes [..], x, y, size}; `paper_card`
+  {text, italic, kicker, y .8, tilt} printed cards held up one after another (paper sfx each); `doodle_stars` {spots
+  [[x, y, r]]}. Sticker hook: `shrink` [{shape: "cutout", scale .74, y .6, border: "#FFFFFF", border_w: 16, bg: "#2F6B4F",
+  texture: "felt", ease: 0}] + doodle_stars. Scene changes: `transitions` [{t, type: "film_wrap", dur: .42}] + a soft swish.
+  Never pure black on pure white; no AI-looking graphics.
+- `shrink` extras (any style): `texture: felt | paper` grain on the flat bg; `glow` (+ glow_x, glow_y, glow_size,
+  glow_strength) a soft light behind the head; `border` on a cutout = a die-cut sticker edge.
 - `fx`: [{t0, t1, type: flash | bw | rgb | invert}] – `bw` greys the footage only (stickers keep colour; `"layer": "all"` for everything).
 - `punch`: [{t0, t1, scale, ease (0 = hard zoom cut), drift (slow push per second)}].
 - `music_mood`: mysterious | tense | uplifting | melancholic | lofi | premium | electronic | documentary | hype (140 bpm trap);

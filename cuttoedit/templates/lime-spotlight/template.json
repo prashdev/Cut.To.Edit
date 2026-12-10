@@ -1,0 +1,145 @@
+{
+ "id": "lime-spotlight",
+ "label": "Lime Spotlight",
+ "tagline": "Dark, warm talking-head reels with one huge lime keyword sandwiched between small white words, red glass warning pop-ups, a glowing ring and pill label, a red strike-through on the wrong word, verdict cards and an amber spotlight for the big moment.",
+ "best_for": [
+  "opinion and myth-busting reels",
+  "creator tips and 'stop doing this' videos",
+  "talking heads with a strong hook",
+  "personal brand and coaching content"
+ ],
+ "avoid_for": [
+  "calm, soft or luxury brands",
+  "videos that are mostly b-roll",
+  "long tutorials"
+ ],
+ "tags": [
+  "lime spotlight",
+  "keyword captions",
+  "dark",
+  "bold",
+  "talking head",
+  "warnings",
+  "glass ui",
+  "myth busting"
+ ],
+ "energy": 4,
+ "pace": {
+  "cuts_per_min": 10,
+  "avg_shot_s": 5.5,
+  "words_per_sec": 3.0,
+  "caption_words": "about 3 words a block: small white words + ONE huge lime keyword",
+  "cards_per_30s": "a new graphic about every 3 s (warning pop-ups, ring, timeline, verdict)",
+  "holds_s": [
+   0,
+   0.3
+  ]
+ },
+ "look": {
+  "grade": "dark_contrast",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.35
+  },
+  "transition": "hard cuts with white flashes; a whip into lists; one hard zoom-out into the spotlight"
+ },
+ "palette": {
+  "lime": "#DCF953",
+  "white": "#FFFFFF",
+  "red": "#FF3B30",
+  "deep_red": "#9E1328",
+  "amber": "#F7AE1D",
+  "green": "#2BFF6A",
+  "room": "#48392B"
+ },
+ "fonts": {
+  "keyword": "Inter Display 900 (tight)",
+  "captions": "Inter Tight 700"
+ },
+ "captions": {
+  "style": "lime",
+  "y": "1340 (chest); set hero to the word that matters, or a two-word hero like ['two','days']"
+ },
+ "cards": [
+  "spotlight: shrink shape:'cutout', scale 1, bg '#0B0806', glow '#F7AE1D' (speaker on black with an amber glow)"
+ ],
+ "stickers": [
+  "strike",
+  "timeline",
+  "verdict",
+  "warn",
+  "ring (layer back)",
+  "glass_pill",
+  "viewfinder",
+  "giant_word (layer back)"
+ ],
+ "sound": {
+  "music_mood": "electronic",
+  "music_bpm": 100,
+  "sfx": "soft bed under the voice; a pop on every pop-up and card, a scratch on the strike-through, a swish on the zoom cut, ticks on timeline steps"
+ },
+ "signature_moves": [
+  {
+   "name": "Keyword sandwich",
+   "when": "every caption",
+   "how": "CAP.lime: 1-2 small white words, ONE huge lime keyword, 1-2 small words. Pick the word that carries the meaning; never two heroes in a row that mean the same."
+  },
+  {
+   "name": "Warning stack",
+   "when": "a list of pains or mistakes",
+   "how": "warn pop-ups stacked above the head (y .08, .145, .21, .275), each popping on its spoken word, all leaving together; a pop sfx on each."
+  },
+  {
+   "name": "Strike the wrong word",
+   "when": "'impossible', 'expensive', a myth",
+   "how": "strike above the head: the word lands white, a red hand-drawn line scribbles through it (strike_at .45); optional replace = the truth in lime."
+  },
+  {
+   "name": "Ring + label",
+   "when": "introducing yourself, your product or the hero idea",
+   "how": "ring (layer back, lime) around the head + glass_pill with the name above it."
+  },
+  {
+   "name": "Step timeline",
+   "when": "a process or a history",
+   "how": "timeline with 3-5 items; set 'at' to the spoken word of each step so it slides as you say it."
+  },
+  {
+   "name": "Spotlight moment",
+   "when": "the twist or the emotional line",
+   "how": "white flash + zoom_out transition, then shrink cutout scale 1 on near-black with the amber glow + viewfinder; a verdict card for the payoff."
+  }
+ ],
+ "never": [
+  "text over the face",
+  "more than one keyword per line",
+  "pure white backgrounds",
+  "a sound effect on every single word",
+  "more than 4 pop-ups at once"
+ ],
+ "defaults": {
+  "caption_style": "lime",
+  "captions_over_cards": true,
+  "look": "dark_contrast",
+  "vignette": {
+   "shape": "soft",
+   "strength": 0.35
+  },
+  "transition_style": "cut",
+  "grain": 0.01,
+  "music_mood": "electronic",
+  "music_bpm": 100,
+  "music_vol": 0.14,
+  "theme": {
+   "accent": "#DCF953",
+   "lime": "#DCF953",
+   "limeRed": "#FF3B30",
+   "limeGreen": "#2BFF6A",
+   "limeHeavy": "Inter Display",
+   "limeSans": "Inter Tight",
+   "uiFont": "Inter Tight",
+   "thSerif": "DM Serif",
+   "ink": "#FFFFFF"
+  }
+ }
+}
