@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.2 (2026-12-11): one-step updates in Claude Desktop
+- **Claude Desktop updates itself now.** Say "update Cut To Edit" and it downloads the new version from GitHub, checks
+  it and installs it; just quit and reopen Claude Desktop. No more downloading the file again. (Coming from 1.7.1 or
+  older: install this version from the website once; every update after that is automatic.)
+- **You're told about updates in the chat** the first time Cut To Edit is used in a session, not only when an edit
+  starts, with a one-line summary of what's new and an offer to install it.
+- Safe by design: updates come only from the official GitHub repo over HTTPS, are size-checked, unpacked only into
+  ~/.cuttoedit/app, must start cleanly before they're used, and the built-in version is the automatic fallback if an
+  update ever fails to load. If an update needs brand-new packages, you're asked to reinstall the file instead.
+- The website now lives at cuttoedit.netlify.app (the old address still works).
+
 ## 1.7.1 (2026-12-11): Claude Desktop fix and privacy hardening
 - **Fixed for Claude Desktop:** the "Edit my video with Cut To Edit" starter was blocked with "prompt
   "edit_my_video" content validation failed ... prompt injection". Newer Claude Desktop versions check that the

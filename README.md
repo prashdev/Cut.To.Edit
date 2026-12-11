@@ -6,8 +6,8 @@
 Turn a raw talking-to-camera clip into a finished short, inside the Claude or ChatGPT you already use.</p>
 
 <p align="center">
-  <a href="https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
-  <a href="https://prashdev.github.io/Cut.To.Edit/">Website</a> ·
+  <a href="https://cuttoedit.netlify.app/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
+  <a href="https://cuttoedit.netlify.app/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="CHATGPT.md">ChatGPT setup</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -54,12 +54,13 @@ and the storyboard has been approved.
 
 ## Updating
 
-When a new version is out, Cut To Edit tells you at the start of your next edit, with a one-line summary of what's
-new. Say **"update Cut To Edit"**:
+When a new version is out, Cut To Edit tells you in the chat, with a one-line summary of what's new. Say **"update Cut To Edit"**:
 
+- **Claude Desktop (from 1.7.2):** it downloads the new version itself. Quit Claude Desktop completely and open it
+  again. If a rare update needs brand-new parts, it tells you to download the file once instead. (Still on 1.7.1 or
+  older? Install the newest file from the website one last time; after that updates are automatic.)
 - **ChatGPT, Codex, Claude Code:** it updates itself. Restart the app, or for ChatGPT, close the Cut To Edit window and
   double-click *Cut To Edit for ChatGPT* again.
-- **Claude Desktop extension:** it gives you the download link. Double-click the new file to install over the old one.
 
 Your saved styles and projects are kept.
 
@@ -107,8 +108,8 @@ occasional reference reel, not in bulk.
 
 ### Claude Desktop (Windows / macOS)
 
-1. Download **[CutToEdit.mcpb](https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb)**.
-   On a Mac, use **[CutToEdit-Installer.zip](https://prashdev.github.io/Cut.To.Edit/download/CutToEdit-Installer.zip)**
+1. Download **[CutToEdit.mcpb](https://cuttoedit.netlify.app/download/CutToEdit.mcpb)**.
+   On a Mac, use **[CutToEdit-Installer.zip](https://cuttoedit.netlify.app/download/CutToEdit-Installer.zip)**
    (macOS unzips `.mcpb` files when double-clicked).
 2. **Windows:** double-click the file. **Mac:** unzip, then right-click `CutToEdit.mcpb` and choose
    **Open With › Claude**. If nothing opens, use Claude Desktop's menu instead: **Settings › Desktop app ›

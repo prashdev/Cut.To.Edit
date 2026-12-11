@@ -54,6 +54,37 @@ def _mask(v):
     return v                                                  # pictures and other objects pass through untouched
 
 
+_NOTICE = {"shown": False}
+_NO_NOTICE = {"update_cut_to_edit", "begin_edit", "render_status", "check_task", "setup_cuttoedit"}
+
+
+def _update_notice(name):
+    """One line added to the first tool result of a session when a newer version is out (begin_edit has its own)."""
+    if _NOTICE["shown"] or name in _NO_NOTICE: return ""
+    try:
+        c = json.loads((env.HOME / "update_check.json").read_text())
+        from cuttoedit import __version__ as cur
+        if c.get("current") != cur or not c.get("newer"): return ""
+    except Exception:
+        return ""
+    _NOTICE["shown"] = True
+    what = "; ".join(c.get("whats_new") or []) or "improvements"
+    return (f"\n\nUPDATE AVAILABLE: Cut To Edit {c.get('latest')} is out ({what}). Mention this to the user in one line and "
+            "offer to install it now - if they agree, call update_cut_to_edit (it installs itself; they just restart the app).")
+
+
+def _with_notice(res, name):
+    note = _update_notice(name)
+    if not note: return res
+    if isinstance(res, str): return res + note
+    if isinstance(res, list):
+        for i, x in enumerate(res):
+            if isinstance(x, str): res = list(res); res[i] = x + note; return res
+        return list(res) + [note.strip()]
+    _NOTICE["shown"] = False                               # couldn't attach it here - try on the next tool
+    return res
+
+
 def _tool(*a, **k):
     """Like mcp.tool, but our error messages ("couldn't find 'clip.mp4'...") reach the AI instead of a bare
     "Error executing tool" - they tell it what to ask the user. Results and errors go through _mask (no home paths)."""
@@ -63,7 +94,7 @@ def _tool(*a, **k):
         @functools.wraps(fn)
         def wrapped(*x, **y):
             try:
-                return _mask(fn(*x, **y))
+                return _mask(_with_notice(fn(*x, **y), fn.__name__))
             except ToolError as e:
                 raise ToolError(_mask(str(e))) from e
             except Exception as e:
@@ -781,9 +812,9 @@ USE IT - just say: "Edit my video with Cut To Edit"
      you love ("Clone this reel: instagram.com/reel/...") - it studies the reel and copies the style
      ... or say "community styles" to use a style shared by other editors (and "share my style" to share yours)
 
-Updating: when a new version is out, Cut To Edit tells you at the start of an edit. Say "update Cut To Edit" -
-ChatGPT / Codex / Claude Code copies update themselves (then restart the app); the Claude Desktop extension gives you
-the download link (double-click it to install over the old one). Your styles and projects are kept.
+Updating: when a new version is out, Cut To Edit tells you in the chat. Say "update Cut To Edit" and it installs
+itself - in Claude Desktop, ChatGPT, Codex and Claude Code - then restart the app (Claude Desktop: quit it fully and
+reopen). Only a rare update that needs brand-new parts asks you to download the file again. Styles and projects are kept.
 Coming back? Say "same as last time" to reuse your last style, font, colours and extras - you still get a storyboard.
   2. Your clips + script - put the clip(s) in Downloads and say the names (several takes? list them in order)
   3. Storyboard - a numbered preview of every key moment in about a minute; ask for changes here
@@ -805,6 +836,7 @@ def _profile():
 
 def _install_kind():
     """How this copy was installed: desktop_extension | uv_tool | uvx | source."""
+    if os.environ.get("CUTTOEDIT_EXTENSION_DIR"): return "desktop_extension"      # set by the extension launcher
     here = Path(__file__).resolve()
     where = " ".join(str(x).replace("\\", "/").lower() for x in (sys.prefix, sys.executable, here))
     if (here.parent.parent / "manifest.json").exists() or (here.parent.parent.parent / "manifest.json").exists(): return "desktop_extension"
@@ -815,7 +847,7 @@ def _install_kind():
 
 UPDATE_CACHE = {}
 RAW = "https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main"
-DOWNLOAD_MCPB = "https://prashdev.github.io/Cut.To.Edit/download/CutToEdit.mcpb"
+DOWNLOAD_MCPB = "https://cuttoedit.netlify.app/download/CutToEdit.mcpb"
 
 
 def _vt(v): return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3])
@@ -856,10 +888,12 @@ def begin_edit() -> str:
     """CALL FIRST when the user wants to edit a video ('Edit my video with Cut To Edit'). Checks for a newer Cut To Edit
     version, whether this is a new or returning user (and their last choices), and that setup is done. Follow its NEXT."""
     up = _check_update(); prof = _profile(); st = env.status(); out = []
+    if up.get("newer"): _NOTICE["shown"] = True
     if up.get("newer"):
         what = "; ".join(up["whats_new"]) or "new features"
         out.append(f"UPDATE: tell the user in one line: 'A new version of Cut To Edit is out ({up['latest']}: {what}). Say "
-                   "\"update Cut To Edit\" and I'll do it - or we can carry on now.' If they say update: update_cut_to_edit.")
+                   "\"update Cut To Edit\" and I'll install it for you - you just restart the app afterwards - or we can carry on now.' "
+                   "If they say update: update_cut_to_edit.")
     if not (st.get("speech_model") and st.get("segmentation_model")):
         out.append("SETUP: models aren't downloaded yet - call setup_cuttoedit now (one time, a few minutes) while you start the questions.")
     last = prof.get("last_choices") or {}
@@ -881,13 +915,25 @@ def begin_edit() -> str:
 
 @mcp.tool()
 def update_cut_to_edit() -> str:
-    """Update Cut To Edit to the newest version when the user says 'update Cut To Edit'. Updates itself for ChatGPT,
-    Codex and Claude Code installs; for the Claude Desktop extension it returns the download link and steps."""
+    """Update Cut To Edit to the newest version when the user says 'update Cut To Edit' (or agrees to an update notice).
+    Updates itself everywhere: ChatGPT, Codex, Claude Code and the Claude Desktop extension (downloads the new version;
+    the user then restarts Claude Desktop). Only if an update needs brand-new packages does it return manual steps."""
     up = _check_update(max_age=0); kind = _install_kind(); repo = "git+https://github.com/prashdev/Cut.To.Edit"
     if not up.get("newer") and "error" not in up: return f"Already on the newest version ({up['current']})."
     if kind == "desktop_extension":
-        return (f"Tell the user: 'To update the Claude Desktop extension: 1) download {DOWNLOAD_MCPB} 2) double-click it and "
-                "click Install (it replaces the old one) 3) start a new chat.' Their styles and projects are kept.")
+        from cuttoedit import selfupdate
+        ok, msg = selfupdate.update(up.get("latest"), up.get("current"))
+        if ok:
+            try: (env.HOME / "update_check.json").unlink()
+            except OSError: pass
+            return (f"Updated to {msg}. Tell the user: 'Cut To Edit {msg} is downloaded. Quit Claude Desktop completely (right-click "
+                    "the Claude icon in the taskbar / menu bar > Quit) and open it again to finish - your styles and projects are kept.'")
+        manual = (f"1) download {DOWNLOAD_MCPB} 2) in Claude Desktop open Settings > Desktop app > Manage (next to Extensions), "
+                  "remove Cut To Edit, then Advanced settings > Install Extension... and pick the file 3) start a new chat")
+        if msg == "NEEDS_REINSTALL":
+            return ("This update needs new parts that only a fresh install can add. Tell the user, in plain steps: " + manual +
+                    ". Their styles and projects are kept.")
+        return f"Couldn't update automatically ({msg}). Tell the user they can try again later, or update by hand: {manual}."
     uv = shutil.which("uv") or next((str(p) for p in [Path.home() / ".local/bin/uv", Path.home() / ".cargo/bin/uv",
                                                          Path.home() / ".local/bin/uv.exe"] if p.exists()), None)
     if not uv: return "Couldn't find 'uv' on this computer. Tell the user to run the installer line again (see how_to_use)."
@@ -1361,6 +1407,8 @@ def main():
     cuttoedit setup-codex -> register with Codex (desktop app / CLI / IDE) to run from this computer
     cuttoedit setup      -> download the models (one time)"""
     args = sys.argv[1:]
+    if not args or args[0] in ("chatgpt", "http", "--http"):        # quietly look for a newer version in the background
+        threading.Thread(target=_check_update, daemon=True).start()
     if args and args[0] in ("chatgpt", "http", "--http"):
         from cuttoedit import chatgpt
         rest = args[1:] + (["--no-tunnel"] if args[0] != "chatgpt" else [])
