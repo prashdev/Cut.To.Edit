@@ -6,7 +6,6 @@
 Turn a raw talking-to-camera clip into a finished short, inside the Claude or ChatGPT you already use.</p>
 
 <p align="center">
-  <a href="https://cuttoedit.netlify.app/download/CutToEdit.mcpb"><b>Download for Claude</b></a> ·
   <a href="https://cuttoedit.netlify.app/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="CHATGPT.md">ChatGPT setup</a> ·
@@ -108,10 +107,7 @@ occasional reference reel, not in bulk.
 
 ### Claude Desktop (Windows / macOS)
 
-1. Download **[CutToEdit.mcpb](https://cuttoedit.netlify.app/download/CutToEdit.mcpb)**.
-   On a Mac, use **[CutToEdit-Installer.zip](https://cuttoedit.netlify.app/download/CutToEdit-Installer.zip)**
-   (macOS unzips `.mcpb` files when double-clicked).
-2. **Windows:** double-click the file. **Mac:** unzip, then right-click `CutToEdit.mcpb` and choose
+2. **Windows:** double-click the file. **Mac:** unzip, then right-click  and choose
    **Open With › Claude**. If nothing opens, use Claude Desktop's menu instead: **Settings › Desktop app ›
    Manage** (next to Extensions) **› Advanced settings › Install Extension…** and pick the file. (Older Claude
    Desktop versions: **Settings › Extensions**.)
@@ -122,14 +118,9 @@ occasional reference reel, not in bulk.
 
 ### Claude Code
 
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh          # Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
-claude mcp add cut-to-edit -s user -- uvx --python 3.12 --from git+https://github.com/prashdev/Cut.To.Edit cuttoedit
-```
-
 ### ChatGPT
 
-> **Full step-by-step guide with safety tips and troubleshooting: [CHATGPT.md](CHATGPT.md)**
+
 
 Works in the ChatGPT app on the web with a Plus, Pro, Business, Enterprise or Edu plan, through developer mode.
 ChatGPT can only reach tools on a public https address, so Cut To Edit starts on your computer and opens a private,
@@ -137,15 +128,7 @@ temporary tunnel to it. Your video still never leaves your computer.
 
 1. Start it (the first run installs everything and downloads about 700 MB of models):
 
-   ```bash
-   # Mac / Linux
-   curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.sh | bash
-   ```
 
-   ```powershell
-   # Windows (PowerShell)
-   irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/chatgpt.ps1 | iex
-   ```
 
    It prints an address like `https://some-words.trycloudflare.com/<secret>/mcp`. Keep the window open.
 2. In ChatGPT: **Settings › Security and login › Developer mode** (on some accounts **Settings › Apps › Advanced
@@ -167,27 +150,11 @@ you close the window. `cuttoedit chatgpt --new-secret` makes a new address if yo
 Works in the Codex desktop app, the Codex CLI and the IDE extension (they share one settings file). Run this once, then
 quit Codex completely and open it again:
 
-```powershell
-# Windows (PowerShell)
-irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.ps1 | iex
-```
-
-```bash
-# Mac / Linux
-curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.sh | bash
-```
 
 It installs (or updates) Cut To Edit and adds it to `~/.codex/config.toml` using the program's full path, so Codex
 starts it straight from your computer with no tunnel or web address. It keeps the rest of your settings and saves a
 backup first. To do it by hand, add this (use your own path) and restart Codex:
 
-```toml
-[mcp_servers.cut-to-edit]
-command = 'C:\Users\you\.local\bin\cuttoedit.exe'   # Mac: '/Users/you/.local/bin/cuttoedit'
-args = []
-startup_timeout_sec = 180
-tool_timeout_sec = 600
-```
 
 **"Cut To Edit couldn't connect" in the Codex desktop app?** Run the line above for your computer, then quit and reopen
 Codex. If Codex also lists a *Cut To Edit* app marked **created by me**, that's the ChatGPT tunnel version synced from
@@ -237,7 +204,6 @@ docs/                 the website (GitHub Pages)
 install/              one-line installers for Claude Code / Codex, and the ChatGPT starter
 ```
 
-Build the extension yourself: `cd bundle && ./build.sh` (needs `uv` and `npm i -g @anthropic-ai/mcpb`).
 
 ## Licence
 
