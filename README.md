@@ -111,8 +111,11 @@ occasional reference reel, not in bulk.
    On a Mac, use **[CutToEdit-Installer.zip](https://prashdev.github.io/Cut.To.Edit/download/CutToEdit-Installer.zip)**
    (macOS unzips `.mcpb` files when double-clicked).
 2. **Windows:** double-click the file. **Mac:** unzip, then right-click `CutToEdit.mcpb` and choose
-   **Open With › Claude**, or drag it onto **Settings › Extensions**.
-3. Click **Install** and make sure the switch is on.
+   **Open With › Claude**. If nothing opens, use Claude Desktop's menu instead: **Settings › Desktop app ›
+   Manage** (next to Extensions) **› Advanced settings › Install Extension…** and pick the file. (Older Claude
+   Desktop versions: **Settings › Extensions**.)
+3. Click **Install** and make sure the switch is on. **Updating?** Remove the old Cut To Edit on that same
+   Extensions page first, then install the new file.
 4. Start a new chat and say *"Edit my video with Cut To Edit"*. Choose **Allow always** when asked. The first run
    downloads about 700 MB of models, once.
 

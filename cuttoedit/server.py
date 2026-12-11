@@ -31,20 +31,43 @@ mcp = MCPServer(name="cut-to-edit", instructions=INSTRUCTIONS)
 _register_tool = mcp.tool
 
 
+def _home_forms():
+    """Every way the user's home folder can be spelled in our output (C:\\Users\\name, C:/Users/name, JSON-escaped,
+    file:///C:/Users/name). Longest first so the most specific form is replaced."""
+    h = str(Path.home()); forms = {h, h.replace("\\", "/"), json.dumps(h)[1:-1], Path.home().as_uri()}
+    return sorted((f for f in forms if len(f) > 3), key=len, reverse=True)
+
+
+_HOMES = _home_forms()
+
+
+def _mask(v):
+    """Replace the home folder with '~' so tool results and errors never reveal the user's account name or folder
+    layout to the AI app. Paths still work: every place that takes a path expands '~' again."""
+    if isinstance(v, str):
+        for f in _HOMES:                                      # only whole folder names: C:\\Users\\al never eats C:\\Users\\alex
+            if f in v: v = re.sub(re.escape(f) + r"(?=[\\/\"'\s,)\]}]|$)", "file://~" if f.startswith("file:") else "~", v)
+        return v
+    if isinstance(v, list): return [_mask(x) for x in v]
+    if isinstance(v, tuple): return tuple(_mask(x) for x in v)
+    if isinstance(v, dict): return {k: _mask(x) for k, x in v.items()}
+    return v                                                  # pictures and other objects pass through untouched
+
+
 def _tool(*a, **k):
     """Like mcp.tool, but our error messages ("couldn't find 'clip.mp4'...") reach the AI instead of a bare
-    "Error executing tool" - they tell it what to ask the user."""
+    "Error executing tool" - they tell it what to ask the user. Results and errors go through _mask (no home paths)."""
     deco = _register_tool(*a, **k)
 
     def reg(fn):
         @functools.wraps(fn)
         def wrapped(*x, **y):
             try:
-                return fn(*x, **y)
-            except ToolError:
-                raise
+                return _mask(fn(*x, **y))
+            except ToolError as e:
+                raise ToolError(_mask(str(e))) from e
             except Exception as e:
-                raise ToolError(str(e) or e.__class__.__name__) from e
+                raise ToolError(_mask(str(e) or e.__class__.__name__)) from e
         return deco(wrapped)
     return reg
 
@@ -164,9 +187,19 @@ def _guard_plan(obj, key=None):
         for u in _FILEURI.findall(obj): _guard(url2pathname(unquote(urlsplit(u).path)))
 
 
+def _expand_home(obj, key=None):
+    """Turn '~/...' (or 'file://~/...') back into real paths in a plan - the AI only ever sees masked paths."""
+    if isinstance(obj, dict): return {k: _expand_home(v, k) for k, v in obj.items()}
+    if isinstance(obj, list): return [_expand_home(v, key) for v in obj]
+    if isinstance(obj, str):
+        if obj.startswith("file://~"): return Path(obj[7:]).expanduser().as_uri()
+        if key in _PATHKEYS and obj[:2] in ("~/", "~\\"): return str(Path(obj).expanduser())
+    return obj
+
+
 def _prepare_plan(plan, words, project_dir=None):
     if isinstance(plan, str): plan = json.loads(plan)
-    plan = _resolve(plan, words)
+    plan = _expand_home(_resolve(plan, words))
     if project_dir is not None: plan = _media_refs(plan, Path(project_dir) / "media")
     if SANDBOX is not None: _guard_plan(plan)
     base = dict(DEFAULTS)
@@ -701,14 +734,18 @@ def preview(project_id: str, times: list[float], plan: dict | None = None):
     return _bounded("rendering preview stills", _preview_impl, project_id, plan, times)
 
 
-@mcp.prompt(name="edit_my_video", title="Edit my video with Cut To Edit",
-            description="Start a guided edit: pick a style, share your clips and script, check a storyboard, render.")
+# The starter prompt. Claude Desktop checks that what the server sends is EXACTLY what the extension declared in
+# bundle/manifest.json ("prompts") and blocks it as a possible prompt injection otherwise - so keep these two strings
+# identical to the manifest (bundle/build.sh refuses to build if they differ). Plain words from the user only:
+# no tool names or instructions to the AI here - the server INSTRUCTIONS already say to start with begin_edit.
+PROMPT_NAME = "edit_my_video"
+PROMPT_DESCRIPTION = "Edit my video with Cut To Edit \u2013 start the guided questionnaire (style, clips, storyboard, fonts, colours, footage, extras)."
+PROMPT_TEXT = "Edit my video with Cut To Edit. Start the guided questionnaire: show me the style menu first, then guide me one question at a time."
+
+
+@mcp.prompt(name=PROMPT_NAME, title="Edit my video with Cut To Edit", description=PROMPT_DESCRIPTION)
 def edit_my_video() -> str:
-    return ("I want to edit a video with Cut To Edit. Call begin_edit first. Then start the guided flow: call show_styles and show me the style "
-            "menu (with 'help me choose' and 'paste an Instagram reel link to copy its style' options), and tell me how to share my clips (put them in "
-            "Downloads and tell you the names, in script order) and my script while I pick. Then go step by step: "
-            "storyboard, fonts, brand colours, my own footage if needed, extras (music / logo / photos), final video. "
-            "One question at a time.")
+    return PROMPT_TEXT
 
 
 HOW_TO_USE = """CUT TO EDIT - HOW TO USE (show this to the user in plain words)
@@ -719,6 +756,7 @@ that match what you say, music, sound effects and colour grade. Everything rende
 
 CONNECT IT
 - Claude Desktop (Windows / Mac): double-click CutToEdit.mcpb (Mac: right-click > Open With > Claude, or drag it onto
+  Settings > Desktop app > Manage next to Extensions > Advanced settings > Install Extension...; older versions:
   Settings > Extensions) > Install > switch it on > start a new chat. First use asks permission: choose "Allow always".
 - Claude Code: install uv, unzip CutToEdit.mcpb to a folder, then
   claude mcp add cut-to-edit -s user -- uv run --directory "<folder>" src/server.py

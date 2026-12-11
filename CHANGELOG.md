@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.1 (2026-12-11): Claude Desktop fix and privacy hardening
+- **Fixed for Claude Desktop:** the "Edit my video with Cut To Edit" starter was blocked with "prompt
+  "edit_my_video" content validation failed ... prompt injection". Newer Claude Desktop versions check that the
+  starter text a tool sends is exactly what its extension declared; ours differed. The two are now identical, the
+  starter is plain words from you (no hidden instructions to the AI), and the build now refuses to package if the
+  prompt or tool list ever drift apart again.
+- **Privacy:** tool results and error messages no longer show your full folder paths (which include your computer
+  account name) - your home folder appears as `~`. Paths still work everywhere.
+- **Install help:** Claude Desktop moved Extensions to Settings > Desktop app > Manage. The website, README and
+  in-app help now show the new path.
+- Security review: no API keys, tokens or personal paths in the code, the extension file or the GitHub history.
+
 ## 1.7.0 (2026-12-10): two new styles from the editor playbook
 - **Six styles now:** Lime Spotlight and Paper & Gold join Infotainment, Premium Launch, Split Screen and Notebook
   Explainer. Both come from the Cut To Edit editor playbook (a 7+ year video editor's Style board).
