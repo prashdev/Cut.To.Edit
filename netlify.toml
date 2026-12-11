@@ -1,0 +1,33 @@
+# Netlify settings for the Cut To Edit website.
+# The site is plain HTML in the docs/ folder, so there is nothing to build.
+
+[build]
+  publish = "docs"
+  command = ""
+
+# Basic security headers for every page
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Style videos, pictures and fonts rarely change: let browsers keep them for a week
+[[headers]]
+  for = "/media/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
+
+# The download files change with every release: always check for the newest one
+[[headers]]
+  for = "/download/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    Content-Disposition = "attachment"
