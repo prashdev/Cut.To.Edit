@@ -15,8 +15,9 @@ async def run(home):
     ref = home/"refs"/rid
     ref.mkdir(parents=True)
     (ref/"meta.json").write_text('{"stills":[]}')
-    (ref/"analysis.json").write_text(json.dumps({"text": {
-        "line_samples": [[t, .65, .04, .3] for t in range(4)]}}))
+    (ref/"analysis.json").write_text(json.dumps({"duration_s":4,"text": {
+        "line_samples": [[t, y, .04, .3] for t in range(4) for y in (.65,.73)]},
+        "camera":{"travel_samples":[[(i+.5)/12,.02,0,0] for i in range(12)]}}))
     invocation = sys.argv[1:] or [sys.executable, "-m", "cuttoedit.server"]
     params = StdioServerParameters(command=invocation[0], args=invocation[1:],
                                    env={**os.environ, "CUTTOEDIT_HOME": str(home)})
@@ -33,10 +34,18 @@ async def run(home):
                 return json.JSONDecoder().raw_decode(result.content[0].text)[0]
 
             assert (await call("extract_text_styles", ref_id=rid))["bands"][0]["samples"] == 4
-            learned = await call("learn_style", name="roundtrip", ref_ids=[rid])
+            learned = await call("learn_style", name="roundtrip", ref_ids=[rid],lane_y=.65)
             pid = learned["profile_id"]
             assert (await call("get_learned_style", profile_id=pid))["target"]["y"] == .65
             assert (await call("list_learned_styles"))[0]["profile_id"] == pid
+            two = await call("learn_style", name="stack", ref_ids=[rid],line_count=2)
+            assert len(two["target"]["lines"]) == 2
+            camera = await call("extract_motion_style",ref_id=rid)
+            assert len(camera["steps"])==4
+            motion = await call("learn_motion_style",name="push",ref_ids=[rid])
+            assert motion["target"]["steps"]==camera["steps"]
+            assert (await call("get_learned_style",profile_id=motion["profile_id"]))["kind"]=="motion"
+            assert len(await call("list_learned_styles"))==3
             print(f"{len(found)} tools, stdio learning and retrieval passed")
 
 

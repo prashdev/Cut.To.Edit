@@ -30,6 +30,9 @@ INSTRUCTIONS = (
     "Returning users may take QUICK MODE ('same as last time', see begin_edit) but the storyboard is always compulsory. "
     "Save tokens: full plan only on the first storyboard; then quick_change / edit_plan + storyboard(frames=[...]). "
     "For reusable measured styles use extract_text_styles, optionally match_font, then learn_style on analyzed references. "
+    "For simultaneous caption rows use line_count=2 or 3 with lit captions. "
+    "For camera motion use extract_motion_style and learn_motion_style, then apply_motion_style and check_motion_style. "
+    "Use correct_motion_style after footage changes. Camera verification covers base footage only. "
     "After storyboard use apply_style or correct_style in dry-run mode, then commit with expected_version only for a passing trial. "
     "Run check_style and redraw the storyboard after changes. A caption check does not approve the whole video. "
     "If the user asks how to install, connect or use it, call how_to_use. For 'edit it like this video': a reel LINK -> clone_reel, a video file -> analyze_reference.")
@@ -2297,8 +2300,9 @@ def render_status(job_id: str) -> str:
     return json.dumps({k: v for k, v in J.items() if k != "started"} | {"elapsed_s": round(time.time() - J["started"])})
 
 
-from cuttoedit import learned_style
+from cuttoedit import learned_style, motion_match
 learned_style.register(sys.modules[__name__])
+motion_match.register(sys.modules[__name__])
 
 
 def main():

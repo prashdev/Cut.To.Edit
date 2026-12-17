@@ -739,6 +739,15 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         z = zoom_at(t) * cz
         if cdx or cdy: z = max(z, 1 + 2.2 * (abs(cdx) + abs(cdy)) / W)          # never show the frame edge
         fr = transform(fr, z, 0.38, cdx, cdy)
+        if plan.get("motion_path"):
+            from cuttoedit.engine.motion_style import at
+            pose = at(plan["motion_path"],t)
+            fr = transform(fr,pose["z"],.5,pose["x"]*W,pose["y"]*H)
+        if STILLS and os.environ.get("CUTTOEDIT_MEASURE_CAMERA") == "1":
+            cv2.imwrite(os.path.join(out,f"camera_{si:02d}.png"),
+                        cv2.resize(fr,(360,640),interpolation=cv2.INTER_AREA))
+            si += 1
+            continue
         g = fx_footage(grade(fr), t)
         m = person_mask(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))
         m = m if prev_m is None else 0.6 * m + 0.4 * prev_m; prev_m = m   # temporal smoothing
@@ -788,6 +797,8 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         if BAND: comp = band_frame(transitions_post(fx_post(comp, t, fi), t, mk, fi))      # flashes/negatives stay inside the band
         fc, fa = layer(t, "front")
         if STILLS and os.environ.get("CUTTOEDIT_MEASURE_CAPTIONS") == "1":
+            if pg.evaluate("() => [...document.querySelectorAll('[data-cte-caption] [data-fit]')].some(e=>+e.dataset.fit < .75)"):
+                raise ValueError("Caption too wide. Split the cue into fewer words before matching.")
             isolate = pg.add_style_tag(content="""
                 #stage * {visibility:hidden!important}
                 #stage [data-cte-caption], #stage [data-cte-caption] * {

@@ -12,7 +12,7 @@ from statistics import median
 import cv2
 import numpy as np
 
-from cuttoedit import env, planstore
+from cuttoedit import caption_layout, env, planstore
 
 FONTS = ("Inter", "Anton", "Bebas", "Marker", "Caslon Cond")
 _LOCK = threading.Lock()
@@ -60,7 +60,9 @@ def bands(result):
     return sorted(out, key=lambda b: -b["samples"])
 
 
-def learn(server, name, ref_ids, lane_y, font):
+def learn(server, name, ref_ids, lane_y, font, line_count=1):
+    if line_count not in (1,2,3):
+        raise ValueError("Choose 1, 2 or 3 caption lines")
     ids = list(dict.fromkeys(ref_ids))
     if not name.strip() or not ids:
         raise ValueError("Provide a name and at least one analyzed reference")
@@ -77,6 +79,14 @@ def learn(server, name, ref_ids, lane_y, font):
                      speech={k:v for k,v in result.get("speech", {}).items() if k != "topic_hint"},
                      highlight=result.get("text", {}).get("highlight_colour"))
         sources.append(entry)
+        if line_count > 1:
+            pick = caption_layout.select(caption_layout.layouts(result),line_count,lane_y)
+            if pick is None:
+                issues.append(f"{rid}: inspect simultaneous lines with extract_text_styles and select a stable layout")
+            else:
+                selected.append(pick)
+                entry["selected"] = pick
+            continue
         choices = [b for b in lanes if b["samples"] and
                    (lane_y is None or abs(lane_y-b["y"]) < .07)]
         if not choices:
@@ -88,7 +98,11 @@ def learn(server, name, ref_ids, lane_y, font):
         pick = choices[0] if lane_y is None else min(choices, key=lambda b: abs(b["y"]-lane_y))
         selected.append(pick)
         entry["selected"] = pick
-    if selected:
+    if selected and line_count > 1:
+        lines = caption_layout.aggregate(selected)
+        if not lines:
+            issues.append("Line heights or spacing disagree across references.")
+    elif selected:
         h = [b["height"] for b in selected]
         y = [b["y"] for b in selected]
         if max(y)-min(y) > .075 or max(h)/min(h) > 1.35:
@@ -104,17 +118,23 @@ def learn(server, name, ref_ids, lane_y, font):
     if font:
         defaults["learned_font"] = font
     pace = [s["pace"]["cuts_per_min"] for s in sources if "cuts_per_min" in s["pace"]]
-    pid = uuid.uuid4().hex[:16]
-    record = dict(schema=1, profile_id=pid, name=name.strip(), sources=sources,
-                  target=dict(y=median(y), height=median(h)), defaults=defaults,
+    target = dict(lines=lines) if line_count>1 else dict(y=median(y),height=median(h))
+    record = dict(schema=2 if line_count>1 else 1, name=name.strip(), sources=sources,
+                  target=target, defaults=defaults,
                   cuts_per_min=median(pace) if pace else None)
+    return save_profile(record)
+
+
+def save_profile(record):
+    pid = uuid.uuid4().hex[:16]
+    record["profile_id"] = pid
     directory().mkdir(parents=True, exist_ok=True)
     with (directory() / f"{pid}.json").open("x", encoding="utf-8") as f:
         json.dump(record, f, allow_nan=False)
     return dict(status="learned", **record)
 
 
-def measure(ink, frame):
+def measure(ink, frame, count=1):
     if ink is None or frame is None or ink.ndim != 3 or ink.shape[2] != 4:
         return {"issue": "missing caption layer"}
     h, w = frame.shape[:2]
@@ -126,14 +146,25 @@ def measure(ink, frame):
         return {"issue": "caption near edge"}
     rows = np.flatnonzero(mask.sum(axis=1) >= 3)
     lines = [r for r in np.split(rows, np.where(np.diff(rows) > 5)[0]+1) if len(r) >= 6]
-    if len(lines) != 1:
-        return {"issue": "requires one visible caption line", "lines": len(lines)}
-    line = lines[0]
+    if len(lines) != count:
+        return {"issue":"Unexpected visible line count", "found":len(lines), "expected":count}
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    ring = cv2.dilate(mask.astype("uint8"), np.ones((11,11), np.uint8)).astype(bool) & ~mask
+    measured = []
+    for line in lines:
+        region = np.zeros_like(mask)
+        region[line] = mask[line]
+        value = measure_line(gray,mask,region,line,h)
+        if "issue" in value:
+            return value
+        measured.append(value)
+    return measured[0] if count == 1 else dict(lines=measured)
+
+
+def measure_line(gray,mask,region,line,h):
+    ring = cv2.dilate(region.astype("uint8"), np.ones((11,11), np.uint8)).astype(bool) & ~mask
     if not ring.any():
         return {"issue": "no surrounding pixels"}
-    contrast = abs(float(np.median(gray[mask]))-float(np.median(gray[ring])))
+    contrast = abs(float(np.median(gray[region]))-float(np.median(gray[ring])))
     return dict(y=round(float(line[0]+line[-1]+1)/(2*h), 5),
                 height=round(float(line[-1]-line[0]+1)/h, 5),
                 contrast=round(contrast, 1), low_contrast=contrast < 25)
@@ -162,7 +193,7 @@ def sample_times(plan, duration):
         a, b = c["t0"], min(duration, c["t1"])
         if b-a < .42:
             continue
-        t = round(a+(b-a)*.57, 3)
+        t = round(a+(b-a)*(.73 if plan.get("caption_rows") else .57), 3)
         if any(card["t0"] <= t <= card["t1"] for card in plan.get("cards", [])):
             continue
         if not times or t > times[-1]+.1:
@@ -181,25 +212,53 @@ def render_check(server, d, plan, times, target):
         for index, t in enumerate(times):
             ink = cv2.imread(str(out/f"ink_{index:02d}.png"), cv2.IMREAD_UNCHANGED)
             frame = cv2.imread(str(out/f"still_{index:02d}.png"))
-            rows.append(dict(time=t, **measure(ink, frame)))
+            rows.append(dict(time=t, **measure(ink, frame,len(target.get("lines",[])) or 1)))
+        if "lines" in target:
+            return caption_layout.evaluate(rows,target["lines"])
         return evaluate(rows, target)
+
+def snapshot(server,project_id,expected_version,commit):
+    d, meta = server._project(project_id)
+    original = planstore.load(d)
+    version = planstore.version(d)
+    if not original:
+        raise ValueError("Create a storyboard plan first")
+    if expected_version is not None and version != expected_version:
+        raise ValueError("Plan changed. Check the new version first.")
+    if commit and expected_version is None:
+        raise ValueError("Use the plan_version returned by a dry run")
+    return d,meta,original,version
+
+
+def finish(server,d,original,trial,version,action,commit,report,kind):
+    if version != planstore.version(d) or original != planstore.load(d):
+        raise ValueError("Project changed during verification. Run again.")
+    if action != "check":
+        report["proposed"] = {k:v for k,v in trial.items() if original.get(k) != v}
+        if commit and report["status"] == "pass" and report["proposed"]:
+            _, saved = server._plan_arg(d, trial, f"verified {kind} {action}")
+            report.update(committed=True, previous_version=version, plan_version=saved,
+                          next="Review storyboard before export. quick_change undo restores the previous version.")
+    return json.dumps(report,allow_nan=False)
+
 
 def workflow(server, project_id, profile_id, times, action, expected_version, commit):
     with _LOCK:
-        d, meta = server._project(project_id)
-        original = planstore.load(d)
-        version = planstore.version(d)
-        if not original:
-            raise ValueError("Create a storyboard plan first")
-        if expected_version is not None and version != expected_version:
-            raise ValueError("Plan changed. Check the new version first.")
-        if commit and expected_version is None:
-            raise ValueError("Use the plan_version returned by a dry run")
+        d,meta,original,version = snapshot(server,project_id,expected_version,commit)
         profile = load(profile_id)
+        if profile.get("kind") == "motion":
+            raise ValueError("Use check_motion_style or apply_motion_style for a motion profile")
+        target = profile["target"]
+        lines = target.get("lines")
         trial = dict(original)
         if action == "apply":
             trial.update(profile["defaults"])
             trial["learned_profile"] = profile_id
+        if action != "check" and lines:
+            if action == "apply" or len(trial.get("caption_rows",[])) != len(lines):
+                trial.update(caption_rows=caption_layout.initial(lines),text_scale=1,text_shift_y=0)
+        if action == "apply" and not lines and trial.get("caption_rows"):
+            trial.update(caption_rows=[],text_scale=1,text_shift_y=0)
         if action == "correct" and original.get("learned_profile") not in (None, profile_id):
             raise ValueError("Apply the newly selected profile first")
         words = read(d/"words.json")
@@ -210,7 +269,12 @@ def workflow(server, project_id, profile_id, times, action, expected_version, co
             raise ValueError("Supply 3 to 10 different times within the transcript timeline")
         if len({round(t*30) for t in at}) != len(at):
             raise ValueError("Select distinct frames")
-        target = profile["target"]
+        if lines and action != "check":
+            for c in plan.get("captions",[]):
+                if (c.get("style") or plan.get("caption_style") or "lit") != "lit" or c.get("accent"):
+                    raise ValueError("Automatic row layout requires lit captions without a separate accent layer")
+                if len(c.get("words",[])) < len(lines):
+                    raise ValueError("Each cue needs at least one word per row. Regroup short cues first.")
         check = render_check(server, d, plan, at, target)
         report = dict(profile_id=profile_id, plan_version=version, committed=False,
                       target=target, warnings=warnings, checks=[check])
@@ -218,12 +282,19 @@ def workflow(server, project_id, profile_id, times, action, expected_version, co
             for _ in range(2):
                 if check["status"] != "adjust":
                     break
-                k = float(plan.get("text_scale", 1))*check["scale_ratio"]
-                shift = float(plan.get("text_shift_y", 0))+check["shift_px"]
-                if not .6 <= k <= 1.8 or abs(shift)>350:
-                    report["blocked"] = "Outside safe caption adjustment range"
-                    break
-                candidate = dict(trial, text_scale=round(k,4), text_shift_y=round(shift))
+                if lines:
+                    revised = caption_layout.refine(trial["caption_rows"],check)
+                    if not revised:
+                        report["blocked"] = "Unsafe row geometry"
+                        break
+                    candidate = dict(trial,caption_rows=revised)
+                else:
+                    k = float(plan.get("text_scale", 1))*check["scale_ratio"]
+                    shift = float(plan.get("text_shift_y", 0))+check["shift_px"]
+                    if not .6 <= k <= 1.8 or abs(shift)>350:
+                        report["blocked"] = "Outside safe caption adjustment range"
+                        break
+                    candidate = dict(trial, text_scale=round(k,4), text_shift_y=round(shift))
                 prepared, _ = server._prepare_plan(candidate, words, d)
                 result = render_check(server, d, prepared, at, target)
                 report["checks"].append(result)
@@ -232,15 +303,7 @@ def workflow(server, project_id, profile_id, times, action, expected_version, co
                     break
                 trial, plan, check = candidate, prepared, result
         report["status"] = check["status"]
-        if version != planstore.version(d) or original != planstore.load(d):
-            raise ValueError("Project changed during verification. Run again.")
-        if action != "check":
-            report["proposed"] = {k:v for k,v in trial.items() if original.get(k) != v}
-            if commit and check["status"] == "pass" and report["proposed"]:
-                _, saved = server._plan_arg(d, trial, "verified caption " + action)
-                report.update(committed=True, previous_version=version, plan_version=saved,
-                              next="Review storyboard before export. quick_change undo restores the previous version.")
-        return json.dumps(report, allow_nan=False)
+        return finish(server,d,original,trial,version,action,commit,report,"caption")
 
 
 def match(server, ref_id, index, box, text):
@@ -303,7 +366,7 @@ def register(server):
         """Find recurring text bands and saved still indices after analyze_reference. Coordinates are fractions."""
         rd, meta = server._ref(ref_id)
         result = read(rd / "analysis.json")
-        summary = json.dumps(dict(bands=bands(result), still_times=[s["t"] for s in meta["stills"]],
+        summary = json.dumps(dict(bands=bands(result), layouts=caption_layout.layouts(result), still_times=[s["t"] for s in meta["stills"]],
                                   colours=result["text"].get("text_tones"), highlight=result["text"].get("highlight_colour")))
         if still_index is None:
             return summary
@@ -320,14 +383,14 @@ def register(server):
         return server._bounded("comparing fonts", match, server, ref_id, still_index, box, text)
 
     @tool()
-    def learn_style(name: str, ref_ids: list[str], lane_y: float | None = None, font: str = ""):
-        """Learn and save an immutable profile from analyzed references. Resolve ambiguous caption lanes with lane_y 0-1."""
-        return json.dumps(learn(server,name,ref_ids,lane_y,font))
+    def learn_style(name: str, ref_ids: list[str], lane_y: float | None = None, font: str = "", line_count: int = 1):
+        """Learn 1, 2 or 3 simultaneous caption rows. Optional lane_y is the vertical center fraction of the block."""
+        return json.dumps(learn(server,name,ref_ids,lane_y,font,line_count))
 
     @tool()
     def list_learned_styles():
         """List measured reference styles and their IDs."""
-        return json.dumps([{k:p[k] for k in ("name","profile_id","target")} for p in
+        return json.dumps([dict(kind=p.get("kind","caption"),name=p["name"],profile_id=p["profile_id"],target=p["target"]) for p in
                            (read(f) for f in sorted(directory().glob("*.json")))])
 
     @tool()
@@ -337,7 +400,7 @@ def register(server):
 
     @tool()
     def check_style(project_id: str, profile_id: str, times: list[float] | None = None):
-        """Measure rendered single-line captions and contrast against the profile. Uses transcript seconds."""
+        """Measure each rendered line, gap and contrast against the profile. Uses transcript seconds."""
         return server._bounded("checking rendered captions",workflow,server,project_id,profile_id,times,"check",None,False)
 
     @tool()
@@ -349,5 +412,5 @@ def register(server):
     @tool()
     def correct_style(project_id: str, profile_id: str, times: list[float] | None = None,
                       commit: bool = False, expected_version: int | None = None):
-        """Correct only caption scale and vertical shift. Dry run first. Commit requires the matching plan version and passing render."""
+        """Correct caption size, wrapping and row centers. Multi-line requires lit captions. Dry run before versioned commit."""
         return server._bounded("correcting captions",workflow,server,project_id,profile_id,times,"correct",expected_version,commit)

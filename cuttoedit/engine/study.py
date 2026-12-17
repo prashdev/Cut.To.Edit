@@ -125,6 +125,8 @@ tcount = {}
 for tr in transitions: tcount[tr["type"]] = tcount.get(tr["type"], 0) + 1
 
 # ---------------------------------------------------------------- 3. camera movement inside each shot
+from cuttoedit.engine.motion_style import study as study_travel
+travel_samples = study_travel(de,de_t,cuts,dur)
 cam_shots = []
 for s0, s1 in zip(bounds[:-1], bounds[1:]):
     i0, i1 = li(s0) + 1, li(s1) - 1
@@ -562,7 +564,7 @@ res = {
     "pace": {"cuts": len(cuts), "cuts_per_min": cpm, "avg_shot_s": round(float(shots.mean()), 2),
              "shortest_shot_s": round(float(shots.min()), 2), "longest_shot_s": round(float(shots.max()), 2)},
     "transitions": {"counts": tcount, "list": transitions[:40]},
-    "camera": {"seconds_by_move": cam_summary, "shots": cam_shots[:30]},
+    "camera": {"seconds_by_move": cam_summary, "shots": cam_shots[:30], "travel_samples": travel_samples},
     "people": {"face_on_screen_share": face_share, "framing": framing, "face_centre_y": face_y,
                "broll_share_est": None if face_share is None else round(1 - face_share, 2)},
     "layout": {"split_screen": split},
