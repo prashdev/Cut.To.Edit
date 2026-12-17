@@ -596,6 +596,14 @@ def mixer_transition(comp, t, tr, q, mk, fi):
     return comp
 
 def transitions_post(comp, t, mk=None, fi=0):
+    out = transition_effects(comp,t,mk,fi)
+    if STILLS and os.environ.get("CUTTOEDIT_MEASURE_TRANSITIONS") == "1":
+        delta = np.abs(out-comp).max(axis=2)
+        transition_checks.append([t,float(delta.mean()),float((delta>.03).mean())])
+    return out
+
+
+def transition_effects(comp, t, mk=None, fi=0):
     """plan.transitions = [{t, type: 'whip_left'|'whip_right'|'zoom_in'|'zoom_out'|'spin'|'film_wrap'|Style Mixer types, dur}]."""
     for tr in plan.get("transitions", []):
         if tr.get("type") in MIX_DUR:
@@ -605,7 +613,9 @@ def transitions_post(comp, t, mk=None, fi=0):
         d = tr.get("dur", .14); q = (t - tr["t"]) / d
         if not (-1 <= q <= 1): continue
         ty = tr.get("type", "whip_left"); s = 1 - abs(q); h, w = comp.shape[:2]
-        if ty.startswith("whip"):
+        if ty == "flash":
+            comp = comp+(1-comp)*s*min(1.,tr.get("strength",.8))
+        elif ty.startswith("whip"):
             st = float(tr.get("strength", 1.0)); vert = ty in ("whip_up", "whip_down")
             sign = -1 if ty in ("whip_left", "whip_up") else 1; size = h if vert else w
             off = sign * st * (size * .5 * (1 + q) ** 2 if q < 0 else -size * .5 * (1 - q) ** 2)
@@ -719,6 +729,7 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         if a.ndim == 2: a = cv2.cvtColor(a, cv2.COLOR_GRAY2BGR)
         if a.shape[2] == 3: return a, np.ones(a.shape[:2] + (1,), np.float32)
         return a[..., :3], a[..., 3:4]
+    transition_checks = []
     frame_ids = [int(round(x * FPS)) for x in STILLS] if STILLS else range(start_f, end_f); si = 0
     CAD = float(plan.get("cadence_fps") or 0); last_key = None; last_bytes = None   # 18 fps "digicam" feel
     for fi in frame_ids:
@@ -765,6 +776,20 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         if MASK_JS:
             gm = cv2.resize(mk[..., 0], (54, 96), interpolation=cv2.INTER_AREA)
             pg.evaluate("([m,f])=>{window.MASK=m;window.FACE=f}", [np.round(gm, 2).tolist(), face_box(fr, fi)])
+        if STILLS and os.environ.get("CUTTOEDIT_MEASURE_LAYER") == "1":
+            for name in ("back","front"):
+                found = pg.evaluate("""([t,l])=>{
+                    window.render(window.PLAN,t,l);
+                    const node=document.querySelector('#stage > [data-measure-motion]');
+                    if(!node) return false;
+                    document.getElementById('stage').replaceChildren(node);
+                    return true
+                }""",[t,name])
+                if found:
+                    pg.screenshot(path=os.path.join(out,f"layer_{si:02d}.png"),omit_background=True)
+                    break
+            si += 1
+            continue
         bc, ba = layer(t, "back")
         in_card = any(c["t0"] <= t <= c["t1"] for c in plan.get("cards", []))
         photo = (plan.get("layout") or {}).get("mode") == "photo_card" and not in_card
@@ -802,7 +827,8 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
             isolate = pg.add_style_tag(content="""
                 #stage * {visibility:hidden!important}
                 #stage [data-cte-caption], #stage [data-cte-caption] * {
-                  visibility:visible!important; text-shadow:none!important; box-shadow:none!important
+                  visibility:visible!important; text-shadow:none!important; box-shadow:none!important;
+                  background-color:transparent!important
                 }""")
             try:
                 pg.screenshot(path=os.path.join(out, f"ink_{si:02d}.png"), omit_background=True)
@@ -831,6 +857,9 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
             cv2.imwrite(os.path.join(out, f"still_{si:02d}.png"), (comp * 255).astype(np.uint8)); si += 1; continue
         last_bytes = (comp * 255).astype(np.uint8).tobytes(); enc.stdin.write(last_bytes)
         if fi % 60 == 0: print(f"frame {fi}/{end_f}", flush=True)
+    if transition_checks:
+        with open(os.path.join(out,"motion_checks.json"),"w") as report:
+            json.dump(transition_checks,report)
     br.close()
 if enc: enc.stdin.close(); enc.wait()
 if STILLS: print("stills done"); sys.exit(0)

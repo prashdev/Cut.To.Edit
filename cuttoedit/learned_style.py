@@ -15,6 +15,8 @@ import numpy as np
 from cuttoedit import caption_layout, env, planstore
 
 FONTS = ("Inter", "Anton", "Bebas", "Marker", "Caslon Cond")
+ROW_STYLES = ("lit marker scatter editorial script boxed paper_tag pop stack th pod seam vox "
+              "info lime gold digicam thin_caps serif_header oneday clock matched").split()
 _LOCK = threading.Lock()
 
 
@@ -246,8 +248,8 @@ def workflow(server, project_id, profile_id, times, action, expected_version, co
     with _LOCK:
         d,meta,original,version = snapshot(server,project_id,expected_version,commit)
         profile = load(profile_id)
-        if profile.get("kind") == "motion":
-            raise ValueError("Use check_motion_style or apply_motion_style for a motion profile")
+        if profile.get("kind","caption") != "caption":
+            raise ValueError("Use apply_motion_style for camera motion or apply_animation_style for layers and transitions")
         target = profile["target"]
         lines = target.get("lines")
         trial = dict(original)
@@ -271,9 +273,15 @@ def workflow(server, project_id, profile_id, times, action, expected_version, co
             raise ValueError("Select distinct frames")
         if lines and action != "check":
             for c in plan.get("captions",[]):
-                if (c.get("style") or plan.get("caption_style") or "lit") != "lit" or c.get("accent"):
-                    raise ValueError("Automatic row layout requires lit captions without a separate accent layer")
-                if len(c.get("words",[])) < len(lines):
+                style=c.get("style") or plan.get("caption_style") or "lit"
+                count=len(c.get("words",[]))
+                if style=="serif_header" and isinstance(c.get("lines"),list):
+                    count=sum(len(s.split()) for s in c["lines"])
+                if style=="clock" and (c.get("time") or c.get("note")):
+                    count=int(bool(c.get("time")))+len(c["note"].split()) if "note" in c else count
+                if isinstance(c.get("accent"),dict) and c["accent"].get("w"):
+                    count+=1
+                if count < len(lines):
                     raise ValueError("Each cue needs at least one word per row. Regroup short cues first.")
         check = render_check(server, d, plan, at, target)
         report = dict(profile_id=profile_id, plan_version=version, committed=False,
@@ -362,6 +370,12 @@ def register(server):
     tool = server.mcp.tool
 
     @tool()
+    def list_caption_styles():
+        """List caption_style values supporting learn_style, apply_style, check_style and correct_style."""
+        return json.dumps(dict(styles=ROW_STYLES,line_counts=[1,2,3],
+                               layout="Corrected rows share timed positioning and retain sampled typography. Review free-positioned effects."))
+
+    @tool()
     def extract_text_styles(ref_id: str, still_index: int | None = None):
         """Find recurring text bands and saved still indices after analyze_reference. Coordinates are fractions."""
         rd, meta = server._ref(ref_id)
@@ -412,5 +426,5 @@ def register(server):
     @tool()
     def correct_style(project_id: str, profile_id: str, times: list[float] | None = None,
                       commit: bool = False, expected_version: int | None = None):
-        """Correct caption size, wrapping and row centers. Multi-line requires lit captions. Dry run before versioned commit."""
+        """Correct caption size, wrapping and row centers across all styles. Dry run before versioned commit."""
         return server._bounded("correcting captions",workflow,server,project_id,profile_id,times,"correct",expected_version,commit)

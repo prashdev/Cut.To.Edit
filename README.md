@@ -30,7 +30,19 @@ It's free, needs no API keys and no new subscription, and **your footage never l
 
 ## How it works
 
-Say one line:
+### Automatic edit from a reference
+
+Put a raw talking clip and a reference video in Downloads. Use your own file names in this request.
+
+> Automatically edit Raw.mp4 using Reference.mp4 and show me the final storyboard.
+
+Cut To Edit trims pauses, transcribes speech, creates timed captions and keyword graphics, and tries to match the reference's camera moves, title animation and transitions. It checks selected frames and flags uncertain matches. You can ask it to keep pauses or leave out music.
+
+Review the numbered storyboard. Ask for changes by frame number, then review the revised storyboard. Say **Approve and export** to save the MP4 beside your original. Each revision needs fresh approval.
+
+### Guided edit
+
+Start with this request.
 
 > **Edit my video with Cut To Edit**
 

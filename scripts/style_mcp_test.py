@@ -17,6 +17,7 @@ async def run(home):
     (ref/"meta.json").write_text('{"stills":[]}')
     (ref/"analysis.json").write_text(json.dumps({"duration_s":4,"text": {
         "line_samples": [[t, y, .04, .3] for t in range(4) for y in (.65,.73)]},
+        "transitions":{"list":[dict(t=1.8,type="whip_left",motion=dict(length=.28,speed=.15))]},
         "camera":{"travel_samples":[[(i+.5)/12,.02,0,0] for i in range(12)]}}))
     invocation = sys.argv[1:] or [sys.executable, "-m", "cuttoedit.server"]
     params = StdioServerParameters(command=invocation[0], args=invocation[1:],
@@ -27,6 +28,9 @@ async def run(home):
             found = {t.name for t in (await client.list_tools()).tools}
             manifest = Path(__file__).resolve().parents[1]/"bundle"/"manifest.json"
             assert found == {t["name"] for t in json.loads(manifest.read_text(encoding="utf8"))["tools"]}
+            assert {"auto_edit","review_auto_edit","approve_and_export"} <= found
+            refused=await client.call_tool("approve_and_export",dict(project_id="example",storyboard_id="test",approved=False))
+            assert refused.is_error and "approval" in refused.content[0].text
 
             async def call(tool, **args):
                 result = await client.call_tool(tool, args)
@@ -46,6 +50,11 @@ async def run(home):
             assert motion["target"]["steps"]==camera["steps"]
             assert (await call("get_learned_style",profile_id=motion["profile_id"]))["kind"]=="motion"
             assert len(await call("list_learned_styles"))==3
+            assert len((await call("list_caption_styles"))["styles"])>=22
+            settings=(await call("extract_transition_styles",ref_id=rid))[0]["settings"]
+            assert settings==dict(type="whip_left",dur=.14,strength=.5)
+            saved=await call("learn_transition_style",name="left",ref_id=rid,index=0)
+            assert saved["target"]["transition"]==settings
             print(f"{len(found)} tools, stdio learning and retrieval passed")
 
 

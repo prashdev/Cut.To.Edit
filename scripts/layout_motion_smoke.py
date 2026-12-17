@@ -20,7 +20,7 @@ def write_video(path, frames):
     writer.release()
 
 
-def captions(d, count):
+def captions(d, count, style="lit"):
     image = np.full((960,540,3),32,np.uint8)
     for i, word in enumerate(["GOOD WORK","MORE TIME","NEXT STEP"][:count]):
         cv2.putText(image,word,(140,540+i*80),cv2.FONT_HERSHEY_SIMPLEX,
@@ -31,7 +31,7 @@ def captions(d, count):
     assert learned["status"]=="learned", learned
     pid=learned["profile_id"]
     print("learned", learned["target"],flush=True)
-    plan={"captions":[dict(t0=i,t1=i+1,text="GOOD WORK MORE TIME NEXT STEP") for i in range(4)],
+    plan={"caption_style":style,"captions":[dict(t0=i,t1=i+1,text="GOOD WORK MORE TIME NEXT STEP") for i in range(4)],
           "caption_rows":[dict(center=1100+i*160,size=52) for i in range(count)]}
     v=planstore.save(d,plan,"initial")
     result=json.loads(ls.workflow(server,"test",pid,[.75,1.75,2.75],"correct",v,True))
@@ -90,6 +90,9 @@ def main():
         (d/"words.json").write_text("[]")
         (d/"meta.json").write_text('{"duration":4}')
         write_video(d/"cut.mp4",[np.full((960,540,3),35,np.uint8)]*120)
+        if "styled" in sys.argv:
+            captions(d,2,"pop")
+            return
         if "motion" not in sys.argv:
             captions(d,2)
             captions(d,3)

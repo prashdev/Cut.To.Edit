@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import numpy as np
-from cuttoedit import caption_layout as layout, motion_match
+from cuttoedit import animation_match as am, auto_edit as ae, caption_layout as layout, motion_match
 from cuttoedit.engine import motion_style as motion
 
 from cuttoedit import env, server, learned_style as ls, planstore
@@ -115,6 +115,70 @@ class Learning(unittest.TestCase):
         self.assertIn("issue",ls.measure(ink,frame,1))
         ink[250:273,:10]=255
         self.assertIn("issue",ls.measure(ink,frame,2))
+
+    def test_auto_caption_groups(self):
+        for rows in (1,2,3):
+            for length in range(rows,21):
+                words=[dict(w=f"word{i}.",t0=i*.35,t1=i*.35+.15) for i in range(length)]
+                groups=ae.cues(words,10,rows,{})
+                self.assertTrue(all(len(c["words"])>=rows for c in groups))
+                self.assertEqual([w["w"] for c in groups for w in c["words"]],[w["w"] for w in words])
+                self.assertTrue(all(a["t1"]<=b["t0"] for a,b in zip(groups,groups[1:])))
+
+    def test_auto_approval(self):
+        d=env.PROJECTS/"test"
+        d.mkdir(parents=True)
+        (d/"meta.json").write_text('{"source":"raw.mp4","duration":5}')
+        (d/"words.json").write_text("[]")
+        v=planstore.save(d,dict(captions=[]),"draft")
+        def board(*args):
+            (d/"choices.json").write_text(json.dumps(dict(storyboard_version=v,storyboard_at=1,style="auto",
+                font="template",colors=[],music="none",extras="none",media="none")))
+            return ["board","picture"]
+        state=dict(project_id="test",checks=[],music="none")
+        with patch.object(server,"_storyboard_impl",side_effect=board),patch.object(server,"_queue_render",return_value='{"job_id":"abc"}') as queue:
+            token=json.loads(ae.review(server,"test",state)[0])["storyboard_id"]
+            with self.assertRaises(ValueError):
+                ae.export(server,"test",token,False)
+            with self.assertRaises(ValueError):
+                ae.export(server,"test","stale",True)
+            server.save_choices("test",font="custom")
+            with self.assertRaises(ValueError):
+                ae.export(server,"test",token,True)
+            fresh=json.loads(ae.review(server,"test")[0])["storyboard_id"]
+            with self.assertRaises(ValueError):
+                ae.export(server,"test",token,True)
+            queue.assert_not_called()
+            ae.export(server,"test",fresh,True)
+            with self.assertRaises(ValueError):
+                ae.export(server,"test",fresh,True)
+            queue.assert_called_once()
+
+    def test_auto_cut_alignment(self):
+        d=self.home/"refs"/self.ids[0]
+        (d/"meta.json").write_text('{"duration":8}')
+        (d/"cutmap.json").write_text('{"keep":[[0,2],[3,5],[6,8],[9,11]]}')
+        (d/"analysis.json").write_text(json.dumps(dict(transitions=dict(list=[
+            dict(type="flash",t=2.1),dict(type="dip_to_black",t=2.4),dict(type="cut",t=4),
+            dict(type="whip_right",t=5.9)]))))
+        state=dict(checks=[],ref_id=self.ids[0])
+        with patch.object(am,"workflow",return_value='{"status":"pass"}') as match:
+            ae.match_cuts(server,"demo",d,state,8)
+        self.assertEqual([c.args[5] for c in match.call_args_list],[2,6])
+        self.assertEqual([ls.load(c.args[2])["target"]["transition"]["type"]
+                          for c in match.call_args_list],["flash","whip_right"])
+
+    def test_ambiguous_layer(self):
+        key=dict(x=0,y=0,angle=.3,scale=1,u=1)
+        frame=dict(center=[540,960],radius=50,angle=0,anisotropy=0)
+        for sample in (None,frame):
+            self.assertEqual(am.score_graphic([sample],[key],1)["status"],"review")
+        self.assertIsNone(am.silhouette(np.full((1920,1080,4),255,np.uint8)))
+
+    def test_transition_mapping(self):
+        self.assertIsNone(am.transition_spec(server,dict(type="cut")))
+        self.assertEqual(am.transition_spec(server,dict(type="mask",dir="from_right",dur=.6)),
+                         dict(type="mask",dir="from_right",dur=.3))
 
     def test_motion_crop_and_interpolation(self):
         self.assertIsNone(motion.make_path([[.6,0,0]],4))
