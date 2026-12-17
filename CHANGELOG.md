@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0 (2026-12-18): Multi-line caption correction and camera motion matching
+
+- **Match two or three caption rows.** Learn recurring lines from reference clips, balance timed words across rows and adjust each row's size and vertical position. Preview checks measure spacing, clipping and local contrast. Automatic layout uses the `lit` caption style without a separate accent layer.
+- **Learn camera movement.** Save a reusable pattern of pans, pushes and pullbacks from one or more clips. Reanalyze older references to capture the new motion measurements.
+- **Match the footage you have.** Cut To Edit measures existing movement before proposing a camera path. Adjust the strength, check the result and refine it after footage changes. Unreliable tracking and excessive crops stop automatic changes.
+- **Review before saving.** Try changes on a preview, save a passing result against the same plan version and undo it if needed. Camera checks cover the base footage. Review overlays, transitions and final framing separately.
+- **Five new MCP tools** bring the total to 54. Use `extract_motion_style`, `learn_motion_style`, `apply_motion_style`, `check_motion_style` and `correct_motion_style`. The existing caption tools now support multiple lines.
+
+To try it, ask Cut To Edit to learn the two-line captions and camera movement from a reference clip and show you a preview.
+
 ## 2.5.0 (2026-12-18): Learn a reference style and check captions before export
 
 - **Learn a reusable style.** Analyze one or more videos, inspect recurring caption positions and save a profile with caption measurements, pacing and visual preferences. Cut To Edit flags conflicting examples for review. Older references may need to be analyzed again.

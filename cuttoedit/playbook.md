@@ -411,4 +411,18 @@ Common fields: `type, t0, t1, bg ("space" | "space_gold" | "charcoal" | "paper" 
 
 Run analyze_reference for each clip. Inspect extract_text_styles with still_index to confirm that a repeated text band is a caption. Optionally use match_font with a tight normalized crop and the exact visible letters. Pass the reference IDs, selected font and optional vertical fraction to learn_style. Use list_learned_styles and get_learned_style to retrieve the profile.
 
-Use its pace, camera and sound evidence to draft the plan. Keep the existing project, choices and storyboard steps. After the first storyboard, try apply_style for the learned defaults or correct_style for caption geometry alone. Poll check_task if pending. Check the proposed change and frame results. On pass, repeat with commit=true and expected_version equal to the measured plan_version. If the plan changes, check again. Use check_style at other stable single-line caption times, then review the updated storyboard. Use quick_change with undo to revert. Never treat a geometry check as approval to export.
+Use its pace, camera and sound evidence to draft the plan. Keep the existing project, choices and storyboard steps. After the first storyboard, try apply_style for the learned defaults or correct_style for caption geometry alone. Poll check_task if pending. Check the proposed change and frame results. On pass, repeat with commit=true and expected_version equal to the measured plan_version. If the plan changes, check again. Use check_style at other stable caption times, then review the updated storyboard. Use quick_change with undo to revert. Never treat a geometry check as approval to export.
+
+### Two or three caption rows
+
+Look for simultaneous rows in extract_text_styles.layouts. Confirm the example stills show a single block of subtitles. A watermark and a title can also recur. Choose line_count=2 or 3 in learn_style and, if needed, set lane_y to the center of the block as a fraction of frame height. For a single line the default is unchanged.
+
+Use the lit caption renderer with timed words and no separate accent layer. Group enough words for every row. Preview at 3–10 times after all rows have appeared, outside cards and fades. Corrections balance timed words across rows and adjust each font size and center. Review weak contrast, missing lines, clipping or tight spacing manually. The check measures rendered geometry and local contrast, not linguistic quality.
+
+### Matching camera movement
+
+Study the source again if it predates motion measurements. Use extract_motion_style on each ref_id and learn_motion_style with a name and ref_ids. Start with four equal sections. Reduce to one or two for short clips. Each step measures log zoom and signed horizontal and vertical travel in frame fractions. Positive travel goes right or down. A negative zoom means a pullback. References must agree. Retrieve profiles by kind with list_learned_styles and get_learned_style.
+
+Use apply_motion_style with a project, motion profile and strength from 0 to 1. It measures existing base motion before proposing a path and replaces only a prior learned path. A passing dry run returns plan_version. Repeat with expected_version and commit=true to save. Use check_motion_style after the change and correct_motion_style to refine the applied path if the footage changes. Work on one saved plan revision at a time. Always poll check_task for pending results.
+
+This matches the camera on base footage. Subject motion can affect optical flow. Tracking may fail on blank textures, rapid cuts or large moving subjects. Check composition, crops, cutaways, effects and motion in the actual output. Do not assume overlay animation, cut timing or final transitions have been matched.
