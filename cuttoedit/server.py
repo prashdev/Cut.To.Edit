@@ -29,6 +29,9 @@ INSTRUCTIONS = (
     "render. Record every answer with save_choices - it says what is left; render refuses until every step is done. "
     "Returning users may take QUICK MODE ('same as last time', see begin_edit) but the storyboard is always compulsory. "
     "Save tokens: full plan only on the first storyboard; then quick_change / edit_plan + storyboard(frames=[...]). "
+    "For reusable measured styles use extract_text_styles, optionally match_font, then learn_style on analyzed references. "
+    "After storyboard use apply_style or correct_style in dry-run mode, then commit with expected_version only for a passing trial. "
+    "Run check_style and redraw the storyboard after changes. A caption check does not approve the whole video. "
     "If the user asks how to install, connect or use it, call how_to_use. For 'edit it like this video': a reel LINK -> clone_reel, a video file -> analyze_reference.")
 mcp = MCPServer(name="cut-to-edit", instructions=INSTRUCTIONS)
 _register_tool = mcp.tool
@@ -341,6 +344,7 @@ def _study(video_path, ref_meta=None):
     meta = {"ref_id": rid, "duration": res["duration_s"], "stills": res.get("stills", []), **(ref_meta or {})}
     (out / "meta.json").write_text(json.dumps(meta))
     short = {k: v for k, v in res.items() if k not in ("images", "stills")}
+    short["text"] = {k:v for k,v in res["text"].items() if k != "line_samples"}
     short["transitions"] = {"counts": res["transitions"]["counts"], "list": res["transitions"]["list"][:20]}
     short["camera"] = {"seconds_by_move": res["camera"]["seconds_by_move"]}
     return rid, res, short
@@ -2291,6 +2295,10 @@ def render_status(job_id: str) -> str:
     t0 = time.time()
     while J.get("stage") not in ("done", "failed") and time.time() - t0 < WAIT: time.sleep(1)
     return json.dumps({k: v for k, v in J.items() if k != "started"} | {"elapsed_s": round(time.time() - J["started"])})
+
+
+from cuttoedit import learned_style
+learned_style.register(sys.modules[__name__])
 
 
 def main():

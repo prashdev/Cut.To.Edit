@@ -407,3 +407,8 @@ Common fields: `type, t0, t1, bg ("space" | "space_gold" | "charcoal" | "paper" 
 - Colour logic: one theme per idea, consistent through the video (e.g. sun = gold, science = cyan, struggle = red, relief = mint).
 - Music: `auto` writes an original score (no copyright issues). Only pass a file path if the user owns or licensed it.
 - Facts on cards must match the speaker or be widely known; if you add a number the speaker didn't say, keep it accurate.
+## Learn and verify a creator style
+
+Run analyze_reference for each clip. Inspect extract_text_styles with still_index to confirm that a repeated text band is a caption. Optionally use match_font with a tight normalized crop and the exact visible letters. Pass the reference IDs, selected font and optional vertical fraction to learn_style. Use list_learned_styles and get_learned_style to retrieve the profile.
+
+Use its pace, camera and sound evidence to draft the plan. Keep the existing project, choices and storyboard steps. After the first storyboard, try apply_style for the learned defaults or correct_style for caption geometry alone. Poll check_task if pending. Check the proposed change and frame results. On pass, repeat with commit=true and expected_version equal to the measured plan_version. If the plan changes, check again. Use check_style at other stable single-line caption times, then review the updated storyboard. Use quick_change with undo to revert. Never treat a geometry check as approval to export.

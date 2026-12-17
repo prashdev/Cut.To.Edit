@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.0 (2026-12-18): Learn a reference style and check captions before export
+
+- **Learn a reusable style.** Analyze one or more videos, inspect recurring caption positions and save a profile with caption measurements, pacing and visual preferences. Cut To Edit flags conflicting examples for review. Older references may need to be analyzed again.
+- **Compare fonts.** Select a tight crop and supply the visible letters to rank five bundled fonts by appearance. The closest match is an estimate.
+- **Check actual previews.** Measure single-line caption size, vertical placement and local contrast on three to ten frames. Missing, clipped, multi-line or low-contrast text needs review.
+- **Try corrections before saving.** Preview changes to caption scale and position. Save only a passing result against the same plan version, then review the updated storyboard. Undo restores the previous plan.
+- **Eight new MCP tools** bring the total to 49. Use `extract_text_styles`, `match_font`, `learn_style`, `list_learned_styles`, `get_learned_style`, `apply_style`, `check_style` and `correct_style`.
+
+To get started, ask Cut To Edit to learn a style from a reference video and check the captions on your next edit. The checks cover sampled frames. Review the full storyboard before exporting.
+
 ## 2.4.0 (2026-12-17): Edit Critic + Fixer - closer clones, honest scores, all on your computer
 - **One honest score (the Judge):** the same scorer runs while building and after render. It scores separately
   whether cuts are in the right place, whether each cut shows on screen (two look-alike moments hide a cut; that's

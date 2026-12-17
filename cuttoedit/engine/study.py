@@ -202,6 +202,10 @@ for t, f in zip(de_t, de):
     tframes.append((t, f, b))
 with_text = [x for x in tframes if x[2]]
 text_info = {"frames_with_text": round(len(with_text) / max(1, len(tframes)), 2)}
+text_info["line_samples"] = [
+    [round(float(t), 3), round((y+h/2)/DH, 5), round(h/DH, 5), round(w/DW, 5)]
+    for t, _, boxes in with_text for x, y, w, h in sorted(boxes, key=lambda b: -b[2])[:6]
+]
 crops = []
 if with_text:
     ys = [(q[1] + q[3] / 2) / DH for _, _, b in with_text for q in b]

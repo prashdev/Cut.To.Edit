@@ -7,6 +7,10 @@
   const base = window.caption;
   window.caption = function (t, c) {
     const e = base(t, c), P = window.PLAN || {};
+    if (e) e.dataset.cteCaption = '1';
+    if (e && P.learned_font && ['Inter','Bebas','Anton','Marker','Caslon Cond'].includes(P.learned_font)) {
+      for (const n of [e, ...e.querySelectorAll('*')]) n.style.fontFamily = P.learned_font;
+    }
     const k = +(P.text_scale || 1), dy = +(P.text_shift_y || 0);
     if (!e || (Math.abs(k - 1) < 1e-3 && !dy)) return e;
     const st = document.getElementById('stage');

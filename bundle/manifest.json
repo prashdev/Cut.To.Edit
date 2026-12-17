@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "cut-to-edit",
   "display_name": "Cut To Edit",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "AI video editor inside Claude: say 'Edit my video with Cut To Edit', pick a style, approve a storyboard, get a finished short with captions, motion graphics, music and sound.",
   "long_description": "Cut To Edit turns raw talking-to-camera clips into finished vertical shorts (Reels, Shorts, TikTok), right inside the Claude plan you already pay for. Say 'Edit my video with Cut To Edit' and it guides you one question at a time: pick one of 6 styles (or let it choose, or paste an Instagram reel link to clone its style), share your clips and script, check a numbered storyboard before anything renders, then choose fonts, brand colours, your own footage and extras. It cuts dead air, joins takes, writes word-timed captions, designs motion graphics that match each line, adds music, sound effects and a colour grade, and renders a 1080x1920 MP4 on your own computer. Your video never leaves your machine. No API keys. First use downloads about 700 MB of models.",
   "author": {
@@ -36,6 +36,16 @@
       "name": "get_playbook",
       "description": "Editing workflow, plan format and quality rules"
     },
+    {
+      "name": "extract_text_styles", "description": "Inspect measured text lanes and sample times"
+    },
+    {"name": "match_font", "description": "Rank local fonts for a reference crop"},
+    {"name": "learn_style", "description": "Create a reusable measured style profile"},
+    {"name": "get_learned_style", "description": "Read a measured style profile"},
+    {"name": "list_learned_styles", "description": "List measured style profiles"},
+    {"name": "apply_style", "description": "Try profile settings and calibrate captions"},
+    {"name": "check_style", "description": "Check caption geometry and contrast in preview frames"},
+    {"name": "correct_style", "description": "Test reversible caption corrections against a profile"},
     {
       "name": "analyze_reference",
       "description": "Study a reference video file in depth: cuts, transitions, captions, camera, music and colour"
