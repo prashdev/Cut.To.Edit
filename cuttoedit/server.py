@@ -14,7 +14,11 @@ from cuttoedit import env
 
 INSTRUCTIONS = (
     "Cut To Edit edits short vertical videos (Reels/Shorts/TikTok) on the user's computer. When the user wants an edit, "
-    "call begin_edit FIRST (update check, new vs returning user), then get_playbook. The user's one-liner is 'Edit my video with Cut To Edit' (or anything like 'edit my video'): answer it by "
+    "call begin_edit FIRST (update check, new vs returning user), then get_playbook. "
+    "For automatic edits with raw footage and a local reference, skip the questionnaire and call auto_edit. "
+    "Poll check_task. Show the final storyboard and findings. Wait for explicit user approval of that storyboard. "
+    "After changes use review_auto_edit. Only after approval call approve_and_export and poll render_status. "
+    "For other edits, answer 'Edit my video with Cut To Edit' by "
     "starting the guided questionnaire, ALWAYS in this order, ONE question per message, plain friendly words, numbered "
     "options with a recommended default: (1) STYLE first - show_styles (picture menu + 'help me choose' + 'copy a reel I "
     "love: paste its Instagram link' + 'describe your own style'), and ask them to share clips (Downloads + file names, in script order) and the script; (2) clips -> "
@@ -30,12 +34,15 @@ INSTRUCTIONS = (
     "Returning users may take QUICK MODE ('same as last time', see begin_edit) but the storyboard is always compulsory. "
     "Save tokens: full plan only on the first storyboard; then quick_change / edit_plan + storyboard(frames=[...]). "
     "For reusable measured styles use extract_text_styles, optionally match_font, then learn_style on analyzed references. "
-    "For simultaneous caption rows use line_count=2 or 3 with lit captions. "
+    "For simultaneous caption rows use line_count=2 or 3 with any style from list_caption_styles. "
+    "For animated layers use learn_graphic_motion. For transitions use extract_transition_styles and learn_transition_style. "
+    "Use inspect_motion_targets, apply_animation_style, check_animation_style and correct_animation_style. "
     "For camera motion use extract_motion_style and learn_motion_style, then apply_motion_style and check_motion_style. "
     "Use correct_motion_style after footage changes. Camera verification covers base footage only. "
     "After storyboard use apply_style or correct_style in dry-run mode, then commit with expected_version only for a passing trial. "
     "Run check_style and redraw the storyboard after changes. A caption check does not approve the whole video. "
-    "If the user asks how to install, connect or use it, call how_to_use. For 'edit it like this video': a reel LINK -> clone_reel, a video file -> analyze_reference.")
+    "If the user asks how to install, connect or use it, call how_to_use. For a link use clone_reel. "
+    "For two local files use auto_edit unless the user wants the guided workflow or analysis only.")
 mcp = MCPServer(name="cut-to-edit", instructions=INSTRUCTIONS)
 _register_tool = mcp.tool
 
@@ -1330,7 +1337,7 @@ def list_styles() -> str:
     return json.dumps({"builtin": builtin, "saved": saved}, indent=1)
 
 
-def _start_project_impl(video_path, remove_pauses: bool = True, pause_threshold_db: int | None = None) -> str:
+def _prepare_footage(video_path, remove_pauses=True, pause_threshold_db=None):
     """Start editing a raw clip: removes dead-air pauses, transcribes with word-level timings, and finds where the
     speaker's head sits. Returns project_id and the numbered transcript. In plans, refer to words as "@w<index>"
     (start), "@w<index>.end", or "@w<index>+0.2"."""
@@ -1360,6 +1367,11 @@ def _start_project_impl(video_path, remove_pauses: bool = True, pause_threshold_
     removed = json.loads((d / "cutmap.json").read_text())["removed_s"] if (d / "cutmap.json").exists() else 0
     meta = {"source": str(src), "clips": [str(x) for x in srcs], "duration": round(dur, 2), "width": W, "height": H, "removed_pause_s": removed, "words": len(words)}
     (d / "meta.json").write_text(json.dumps(meta))
+    return pid,meta,words
+
+
+def _start_project_impl(video_path, remove_pauses: bool = True, pause_threshold_db: int | None = None) -> str:
+    pid,meta,words = _prepare_footage(video_path,remove_pauses,pause_threshold_db)
     lines = " ".join(f"[{i}]{w['w']}@{w['t0']:.2f}" for i, w in enumerate(words))
     return (f"project_id: {pid}\n{json.dumps(meta)}\nOutput canvas is 1080x1920; the speaker's head top is usually near y≈560 "
             f"(check with look_at).\nTRANSCRIPT (index, word, start s):\n{lines}\n\nNEXT: tell the user the clips are ready (length, pauses cut, any "
@@ -1625,6 +1637,10 @@ def clone_this_reel() -> str:
 
 HOW_TO_USE = """CUT TO EDIT - HOW TO USE (show this to the user in plain words)
 
+AUTOMATIC EDIT
+Give me a raw talking clip and a local reference. Say "Automatically edit Raw.mp4 using Reference.mp4 and show me the final storyboard."
+I will prepare the cut, check the matches and wait for your approval. Ask for changes by frame number or say "Approve and export."
+
 What it is: an AI video editor that lives inside the Claude (or ChatGPT/Codex) you already use. Give it a raw
 talking-to-camera clip and it hands back a finished vertical short: pauses cut, word-timed captions, motion graphics
 that match what you say, music, sound effects and colour grade. Everything renders on your own computer.
@@ -1873,6 +1889,9 @@ def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, f
     plan, ver = _plan_arg(d, plan, "storyboard")
     p, warn = _prepare_plan(plan, words, d); pp = d / "plan_storyboard.json"; pp.write_text(json.dumps(p))
     beats = _beats(p, words, max(4, min(16, max_frames)))
+    if (d/"automatic.json").exists():
+        end=max(0,meta["duration"]-1/30)
+        beats=[(min(end,max(0,t)),label,said,paths) for t,label,said,paths in beats]
     mapf = d / "storyboard_map.json"
     if frames:                                    # redraw only some frames, at the times of the last full storyboard
         old = json.loads(mapf.read_text()) if mapf.exists() else {}
@@ -1895,6 +1914,8 @@ def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, f
                 tj.write_text(json.dumps(tt, indent=1, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
+    if not stills or len(stills)!=len(sel):
+        raise ValueError("Storyboard incomplete. Retry before approving export.")
     for (n, t), f in zip(sel, stills):
         im = cv2.imread(str(f)); cv2.rectangle(im, (0, 0), (300, 120), (20, 20, 20), -1)
         cv2.putText(im, f"#{n}  {t:.1f}s", (18, 85), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (255, 255, 255), 4, cv2.LINE_AA)
@@ -1968,6 +1989,8 @@ def _edit(project_id, changes, note):
     c["pending_frames"] = pend; (d / "choices.json").write_text(json.dumps(c, indent=1))
     nxt = ("storyboard(project_id) - full redraw" if fr is None else
            f"storyboard(project_id, frames={fr})" if fr else "nothing visible changed on the storyboard frames; preview(times=[...]) to check")
+    if (d/"automatic.json").exists():
+        nxt = "review_auto_edit(project_id) and wait for fresh approval"
     return json.dumps({"plan_version": v, "done": notes, "next": "show the change: " + nxt}, ensure_ascii=False)
 
 
@@ -2263,8 +2286,15 @@ def render(project_id: str, plan: dict | None = None, holds: list[dict] | None =
     placed INSIDE cards so reveals land (freeze + silence; music swells). music = "auto" (original score, see
     music_mood in the playbook), "none", or a path to a licensed track. Leave plan out to render the saved plan (the one
     on the last storyboard). Returns a job_id; then call render_status (it waits for progress itself)."""
-    d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    d, meta = _project(project_id)
+    if (d/"automatic.json").exists():
+        raise ValueError("Automatic project. Show review_auto_edit and wait for user approval before approve_and_export.")
     plan, _ = _plan_arg(d, plan, "render")
+    return _queue_render(d,meta,plan,holds,music,output_path)
+
+
+def _queue_render(d,meta,plan,holds,music,output_path):
+    words = json.loads((d / "words.json").read_text())
     missing = _todo(_choices(d))
     if missing:
         return ("NOT RENDERED - the guided questionnaire isn't finished. Do these first, one question per message, and "
@@ -2300,7 +2330,9 @@ def render_status(job_id: str) -> str:
     return json.dumps({k: v for k, v in J.items() if k != "started"} | {"elapsed_s": round(time.time() - J["started"])})
 
 
-from cuttoedit import learned_style, motion_match
+from cuttoedit import animation_match, auto_edit, learned_style, motion_match
+auto_edit.register(sys.modules[__name__])
+animation_match.register(sys.modules[__name__])
 learned_style.register(sys.modules[__name__])
 motion_match.register(sys.modules[__name__])
 

@@ -269,28 +269,48 @@ Object.assign(CARDS, {
 });
 
 /* ---------------- render (theme vars + new layers) ---------------- */
+function moved(e,item,t){
+  if (!e || (!item.motion_keys && !item.measure_motion)) return e;
+  const wrapper=document.createElement('div');
+  wrapper.className='abs';
+  Object.assign(wrapper.style,{inset:'0',transformOrigin:'0 0'});
+  wrapper.appendChild(e);
+  if (item.measure_motion) wrapper.dataset.measureMotion='1';
+  const keys=item.motion_keys;
+  if (!Array.isArray(keys) || keys.length<2) return wrapper;
+  const f=C((t-item.t0)/Math.max(.001,item.t1-item.t0));
+  let i=1;
+  while(i<keys.length-1 && keys[i].u<f) i++;
+  const a=keys[i-1], b=keys[i];
+  const k=C((f-a.u)/(b.u-a.u));
+  const mix=field=>a[field]+k*(b[field]-a[field]);
+  wrapper.style.transform='translate('+mix('x')+'px,'+mix('y')+'px) rotate('+mix('angle')+'rad) scale('+mix('scale')+')';
+  return wrapper;
+}
 window.render = render = function(plan, t, layer){
   window.PLAN = plan; window.__THEME = plan.theme || {}; window.__LAYOUT = plan.layout || {};
-  const st = document.getElementById('stage'); st.innerHTML = ''; const add = e => { if (e) st.appendChild(e) };
+  const st = document.getElementById('stage'); st.innerHTML = '';
+  const add = (e,item) => { if (e) st.appendChild(item ? moved(e,item,t) : e) };
+  const overlayAt = o => add(OVER[o.type] ? OVER[o.type](t, o) : overlay(t, o),o);
   const inCard = (plan.cards || []).some(c => t >= c.t0 && t <= c.t1);
   const bigs = plan.big || [], style = b => b.style || plan.big_style || 'gradient';
   if (layer === 'back') { if (inCard) return;
-    (plan.orbits || []).forEach(o => add(orbits(t, o)));
-    (plan.overlays || []).filter(o => o.layer === 'back').forEach(o => add(OVER[o.type] ? OVER[o.type](t, o) : overlay(t, o)));
-    bigs.filter(b => style(b) !== 'slam' && !(style(b) === 'marquee' && b.variant === 'highlight')).forEach(b => add(big(t, b)));
+    (plan.orbits || []).forEach(o => add(orbits(t, o),o));
+    (plan.overlays || []).filter(o => o.layer === 'back').forEach(overlayAt);
+    bigs.filter(b => style(b) !== 'slam' && !(style(b) === 'marquee' && b.variant === 'highlight')).forEach(b => add(big(t, b),b));
   } else {
-    (plan.cards || []).forEach(c => add(card(t, c)));
+    (plan.cards || []).forEach(c => add(card(t, c),c));
     window.__INCARD = inCard;
     if (inCard) {                       // optional: stickers + captions that stay on top of full-screen cards
-      (plan.overlays || []).filter(o => o.over_cards && o.layer !== 'back').forEach(o => add(OVER[o.type] ? OVER[o.type](t, o) : overlay(t, o)));
+      (plan.overlays || []).filter(o => o.over_cards && o.layer !== 'back').forEach(overlayAt);
       if (plan.captions_over_cards) (plan.captions || []).forEach(c => add(caption(t, c)));
       return; }
-    (plan.spoons || []).forEach(s => add(spoon(t, s)));
-    (plan.meters || []).forEach(m => add(meter(t, m)));
-    (plan.chips || []).forEach(c => add(chip(t, c)));
-    (plan.overlays || []).filter(o => o.layer !== 'back').forEach(o => add(OVER[o.type] ? OVER[o.type](t, o) : overlay(t, o)));
-    bigs.filter(b => style(b) === 'slam').forEach(b => add(slam(t, b)));
-    bigs.filter(b => style(b) === 'marquee' && b.variant === 'highlight').forEach(b => add(marquee(t, b)));
+    (plan.spoons || []).forEach(s => add(spoon(t, s),s));
+    (plan.meters || []).forEach(m => add(meter(t, m),m));
+    (plan.chips || []).forEach(c => add(chip(t, c),c));
+    (plan.overlays || []).filter(o => o.layer !== 'back').forEach(overlayAt);
+    bigs.filter(b => style(b) === 'slam').forEach(b => add(slam(t, b),b));
+    bigs.filter(b => style(b) === 'marquee' && b.variant === 'highlight').forEach(b => add(marquee(t, b),b));
     (plan.captions || []).forEach(c => add(caption(t, c)));
   }
 };

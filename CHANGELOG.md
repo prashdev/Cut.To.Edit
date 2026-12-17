@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.0 (2026-12-18): Automatic editing with storyboard approval
+
+> Automatically edit Raw.mp4 using Reference.mp4 and show me the final storyboard.
+
+- **Start with two local files.** Cut To Edit studies the reference, trims pauses in your talking clip, transcribes speech, builds captions and keyword graphics, and checks selected frames. Ask for no music or to keep pauses if you prefer.
+- **Review before export.** See the numbered storyboard and any unresolved matches. Ask for changes by frame number. Each revision needs fresh approval. Say “Approve and export” to save the vertical MP4 beside your original.
+- **Correct captions across all 22 styles.** Balance two or three rows, adjust size and position, and check spacing, clipping and contrast. Shared row positioning can change decorative effects.
+- **Match graphics and transitions.** Transfer movement from a selected graphic to an existing layer. Automatic edits try the first suitable reference title and match supported transitions to available pause cuts. Check the final composition because verification samples individual frames.
+- **11 new MCP tools bring the total to 65.** Use `auto_edit`, `review_auto_edit` and `approve_and_export` for the automatic workflow. For individual adjustments use `list_caption_styles`, `inspect_motion_targets`, `learn_graphic_motion`, `extract_transition_styles`, `learn_transition_style`, `apply_animation_style`, `check_animation_style` and `correct_animation_style`.
+
 ## 2.6.0 (2026-12-18): Multi-line caption correction and camera motion matching
 
 - **Match two or three caption rows.** Learn recurring lines from reference clips, balance timed words across rows and adjust each row's size and vertical position. Preview checks measure spacing, clipping and local contrast. Automatic layout uses the `lit` caption style without a separate accent layer.

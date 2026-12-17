@@ -110,6 +110,7 @@ function faceHit(rs, boxes){                 // how much of the text sits on the
   return n ? a / n : 0;
 }
 function depth(t, c){
+  if (c.__rowSample) return { behind:false, dy:0, scale:1 };
   const key = c.__i + ':' + c.t0;
   if (window.__DEPTH[key]) return window.__DEPTH[key];
   const mode = c.behind ?? (window.PLAN || {}).caption_behind ?? 'auto';

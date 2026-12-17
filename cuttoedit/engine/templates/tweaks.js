@@ -5,6 +5,93 @@
    Works for every caption style: the finished caption is measured, then scaled around its own centre. */
 (function () {
   const base = window.caption;
+  const rowCache = new WeakMap();
+  function tokens(c, style) {
+    let words = (c.words || []).slice();
+    if (style === 'serif_header' && Array.isArray(c.lines)) {
+      words = c.lines.flatMap(s => s.trim().split(/\s+/).map(w => ({w,t:c.t0})));
+    }
+    if (style === 'clock' && (c.time || c.note)) {
+      const note = c.note ?? words.map(w => w.w).join(' ').replace(c.time, '');
+      words = [c.time, ...note.split(/\s+/)].filter(Boolean).map(w => ({w,t:c.t0}));
+    }
+    if (c.accent && typeof c.accent === 'object' && c.accent.w)
+      words.push({...c.accent,mark:'accent',t:c.accent.t ?? c.t0});
+    return words;
+  }
+  function styledBlock(c, style) {
+    const root = el('<div class="abs" style="inset:0"><div class="capsline"></div></div>');
+    const line = root.firstElementChild;
+    const sampleStage = document.getElementById('stage');
+    const words = tokens(c,style);
+    const hero = [].concat(c.hero || []).map(s => String(s).toLowerCase());
+    const longest = words.reduce((a,b) => String(a.w).length >= String(b.w).length ? a : b,{w:''});
+    for (const [i,word] of words.entries()) {
+      const sample = {...c,style,t0:0,t1:4,words:[{...word,t:0}],text:String(word.w),
+        __rowSample:true,lines:style==='serif_header'?[String(word.w)]:1,
+        corners:[],footer:'',time:'',note:String(word.w),spread:0};
+      if (typeof sample.accent === 'object') delete sample.accent;
+      if (style==='clock' && !i) { sample.time=String(word.w); sample.note=''; }
+      if (style==='lime' && !(hero.length ? hero.includes(String(word.w).toLowerCase()) : longest===word)) {
+        sample.hero=['HERO']; sample.words.push({w:'HERO',t:0});
+      }
+      if (style==='lit' && word.mark==='accent') {
+        sample.words=[]; sample.accent={...word,t:0};
+      }
+      const node = base(1,sample);
+      if (!node) throw new Error('Cannot measure '+style+' caption');
+      sampleStage.appendChild(node);
+      const walker = document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+      let text;
+      while ((text=walker.nextNode()) && !text.textContent.trim()) {}
+      if (!text) { node.remove(); throw new Error('No visible text in '+style+' caption'); }
+      const span = document.createElement('span');
+      const cs = getComputedStyle(text.parentElement);
+      const raw = String(word.w);
+      span.textContent = text.textContent.trim()===raw.toUpperCase() ? raw.toUpperCase() : raw;
+      for (const key of ['fontFamily','fontStyle','fontWeight','color','textShadow','textTransform',
+                         'webkitTextStroke','paintOrder','textDecoration','webkitTextFillColor'])
+        span.style[key]=cs[key];
+      if (cs.letterSpacing!=='normal') span.style.letterSpacing = parseFloat(cs.letterSpacing)/parseFloat(cs.fontSize)+'em';
+      for (let n=text.parentElement;n && n!==sampleStage;n=n.parentElement) {
+        const css=getComputedStyle(n);
+        if (css.backgroundColor!=='rgba(0, 0, 0, 0)' || css.backgroundImage!=='none') {
+          span.style.background=css.background;
+          span.style.webkitBackgroundClip=css.webkitBackgroundClip;
+          if (css.webkitBackgroundClip!=='text') {
+            span.style.padding='.04em .12em';
+            span.style.borderRadius=css.borderRadius;
+          }
+          break;
+        }
+      }
+      span.dataset.at=word.t ?? c.t0;
+      line.appendChild(span);
+      node.remove();
+    }
+    return root;
+  }
+  function multi(t,c,style,rows) {
+    if (window.__LAYER==='back' || t<c.t0-.05 || t>c.t1) return null;
+    let cached=rowCache.get(c);
+    if (!cached || cached.rows!==rows || cached.style!==style) {
+      const block=styledBlock(c,style);
+      if (window.PLAN.learned_font && ['Inter','Bebas','Anton','Marker','Caslon Cond'].includes(window.PLAN.learned_font))
+        block.querySelectorAll('span').forEach(n=>n.style.fontFamily=window.PLAN.learned_font);
+      arrange(block,rows);
+      cached={rows,style,block};
+      rowCache.set(c,cached);
+    }
+    const block=cached.block.cloneNode(true);
+    block.style.opacity=Math.min(1,(c.t1-t)/.12);
+    const bounce=['pop','stack','lime','th','pod','seam'].includes(style);
+    for (const word of block.querySelectorAll('[data-at]')) {
+      const u=Math.max(0,Math.min(1,(t-Number(word.dataset.at)+.025)/.14));
+      word.style.opacity=u;
+      word.style.transform=bounce?'scale('+(1-.3*(1-u)+.09*Math.sin(Math.PI*u))+')':'translateY('+((1-u)*8)+'px)';
+    }
+    return block;
+  }
   function arrange(root, rows) {
     const line = root.querySelector('.capsline');
     if (!line || !Array.isArray(rows) || rows.length < 2 || rows.length > 3) return;
@@ -38,12 +125,14 @@
     root.remove();
   }
   window.caption = function (t, c) {
-    const e = base(t, c), P = window.PLAN || {};
+    const P = window.PLAN || {}, style=c.style || P.caption_style || 'lit';
+    const custom = P.caption_rows?.length && (style!=='lit' || c.accent);
+    const e = custom ? multi(t,c,style,P.caption_rows) : base(t,c);
     if (e) e.dataset.cteCaption = '1';
     if (e && P.learned_font && ['Inter','Bebas','Anton','Marker','Caslon Cond'].includes(P.learned_font)) {
       for (const n of [e, ...e.querySelectorAll('*')]) n.style.fontFamily = P.learned_font;
     }
-    if (e && P.caption_rows?.length && !c.accent) arrange(e,P.caption_rows);
+    if (e && P.caption_rows?.length && !custom) arrange(e,P.caption_rows);
     const k = +(P.text_scale || 1), dy = +(P.text_shift_y || 0);
     if (!e || (Math.abs(k - 1) < 1e-3 && !dy)) return e;
     const st = document.getElementById('stage');
