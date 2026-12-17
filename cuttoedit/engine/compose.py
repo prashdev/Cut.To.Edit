@@ -787,6 +787,16 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
         BAND = bool((plan.get("frame") or {}).get("aspect"))
         if BAND: comp = band_frame(transitions_post(fx_post(comp, t, fi), t, mk, fi))      # flashes/negatives stay inside the band
         fc, fa = layer(t, "front")
+        if STILLS and os.environ.get("CUTTOEDIT_MEASURE_CAPTIONS") == "1":
+            isolate = pg.add_style_tag(content="""
+                #stage * {visibility:hidden!important}
+                #stage [data-cte-caption], #stage [data-cte-caption] * {
+                  visibility:visible!important; text-shadow:none!important; box-shadow:none!important
+                }""")
+            try:
+                pg.screenshot(path=os.path.join(out, f"ink_{si:02d}.png"), omit_background=True)
+            finally:
+                isolate.evaluate("node => node.remove()")
         comp = comp * (1 - fa) + fc * fa
         if (plan.get("vignette") or {}).get("shape") == "tunnel" and not in_card:
             comp = comp * vignette_map(*comp.shape[:2])
