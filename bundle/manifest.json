@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "cut-to-edit",
   "display_name": "Cut To Edit",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "AI video editor inside Claude: say 'Edit my video with Cut To Edit', pick a style, approve a storyboard, get a finished short with captions, motion graphics, music and sound.",
   "long_description": "Cut To Edit turns raw talking-to-camera clips into finished vertical shorts (Reels, Shorts, TikTok), right inside the Claude plan you already pay for. Say 'Edit my video with Cut To Edit' and it guides you one question at a time: pick one of 6 styles (or let it choose, or paste an Instagram reel link to clone its style), share your clips and script, check a numbered storyboard before anything renders, then choose fonts, brand colours, your own footage and extras. It cuts dead air, joins takes, writes word-timed captions, designs motion graphics that match each line, adds music, sound effects and a colour grade, and renders a 1080x1920 MP4 on your own computer. Your video never leaves your machine. No API keys. First use downloads about 700 MB of models.",
   "author": {
@@ -52,7 +52,7 @@
     {"name": "replace_weak_shots", "description": "Try another source for a panel. Commit explicitly against the previewed version."},
     {"name": "correct_composition", "description": "Try wider crops and alternate moments on failing panels. Keep only measured improvements."},
     {"name": "review_edit_quality", "description": "Report reference similarity, visual checks and coverage separately. Unmeasured composition stays unknown."},
-    {"name": "auto_edit", "description": "Prepare and verify an edit from raw footage and a local reference, stopping for storyboard approval"},
+    {"name": "auto_edit", "description": "Default for make mine like this. Use just the footage and local reference. Match, verify, correct and show the storyboard for approval."},
     {"name": "review_auto_edit", "description": "Recheck the saved edit and display a fresh storyboard for approval"},
     {"name": "approve_and_export", "description": "Export only the specific automatic storyboard approved by the user"},
     {"name": "list_caption_styles", "description": "List styles supporting multi-line correction"},
@@ -209,7 +209,7 @@
     },
     {
       "name": "begin_edit",
-      "description": "Start an edit: update check, new or returning user, quick mode"
+      "description": "Start an edit. Pass reference=true for a reference match and skip guided questions."
     },
     {
       "name": "edit_plan",

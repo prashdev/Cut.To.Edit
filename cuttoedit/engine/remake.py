@@ -23,11 +23,12 @@ FF = _ff()
 SW, SH = 90, 160            # scan size (9:16)
 
 
-def _cover(f, w, h):
-    """Scale + centre-crop a frame to w x h (any source orientation)."""
+def _cover(f, w, h, center=(.5,.5)):
+    """Fit the scan to the output crop around a normalized subject position."""
     H, W = f.shape[:2]; s = max(w / W, h / H)
     f = cv2.resize(f, (max(w, int(round(W * s))), max(h, int(round(H * s)))), interpolation=cv2.INTER_AREA)
-    y, x = (f.shape[0] - h) // 2, (f.shape[1] - w) // 2
+    x = int(np.clip(f.shape[1]*center[0]-w/2,0,f.shape[1]-w))
+    y = int(np.clip(f.shape[0]*center[1]-h/2,0,f.shape[0]-h))
     return f[y:y + h, x:x + w]
 
 
@@ -53,13 +54,22 @@ def _speech_share(path, dur):
 def scan_clip(path, rate=4.0):
     """Sample the clip `rate` times a second at low resolution and score every moment."""
     cap = cv2.VideoCapture(str(path)); fps = cap.get(5) or 30; dur = _dur(path)
+    from cuttoedit.engine import composition
+    centers = []
+    model = composition.detector() if FACE_MODEL.is_file() else None
     step = max(1, int(round(fps / rate))); fr, ts, i = [], [], 0
     while True:
         ok = cap.grab()
         if not ok: break
         if i % step == 0:
             ok, f = cap.retrieve()
-            if ok: fr.append(_cover(f, SW, SH)); ts.append(i / fps)
+            if ok:
+                # Detect before cropping so off-centre faces in landscape takes survive.
+                box = composition.face(model,f) if model and abs(f.shape[1]/f.shape[0]-SW/SH)>.01 else None
+                center = box[:2] if box else None
+                centers.append(center)
+                fr.append(_cover(f, SW, SH, center or (.5,.5)))
+                ts.append(i / fps)
         i += 1
     cap.release()
     if not fr: raise ValueError(f"couldn't read any frames from {os.path.basename(str(path))}")
@@ -93,7 +103,7 @@ def scan_clip(path, rate=4.0):
     sizes = [z if z else sizes[k - 1] for k, z in enumerate(sizes)]
     speech, _ = _speech_share(path, dur)
     pick = fr[::max(1, len(fr) // 16)]
-    return {"path": str(path), "dur": float(dur), "t": np.array(ts), "sharp": sharp, "motion": motion, "bright": bright,
+    return {"path": str(path), "centers": centers, "dur": float(dur), "t": np.array(ts), "sharp": sharp, "motion": motion, "bright": bright,
             "face": face, "face_y": face_y, "face_h": face_h, "cuts": cuts, "speech_share": speech, "frames": fr,
             "fp": fps_, "size": sizes, "colour": {**_lab_stats(pick), "q": lab_quantiles(pick)}}
 
@@ -340,6 +350,7 @@ def build_montage(slots, out, work, target=None, strength=.85, scans=None, only=
     """Cut every slot from its clip, colour-match it to the reel (and so to each other), add the camera move, join.
     only = shot numbers to rebuild (the Fix loop); the other shots are reused from the last build."""
     os.makedirs(work, exist_ok=True); parts = []
+    by_path = {sc["path"]: sc for sc in (scans or [])}
     stats = {sc["path"]: sc["colour"] for sc in (scans or [])}
     acc = 0.0; nf = {}
     for s in slots:                                        # frames from the running total, so cuts never drift
@@ -357,7 +368,12 @@ def build_montage(slots, out, work, target=None, strength=.85, scans=None, only=
         if target and s["clip"] in stats:
             lut = colour_lut(stats[s["clip"]], target, os.path.join(work, f"lut_{s['i']}.cube"), strength)
         sp, hold = float(s.get("speed") or 1.0), float(s.get("hold") or 0.0)
-        vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1"
+        scan = by_path.get(s["clip"], {})
+        points = [c for t,c in zip(scan.get("t",[]),scan.get("centers",[]))
+                  if c and s["in"] <= t < s["in"] + s["d"]*sp]
+        x,y = np.median(points,axis=0) if points else (.5,.5)
+        vf = ("scale=1080:1920:force_original_aspect_ratio=increase,"
+              f"crop=1080:1920:'clip(iw*{x:.6f}-540,0,iw-1080)':'clip(ih*{y:.6f}-960,0,ih-1920)',setsar=1")
         if sp < .999: vf += f",setpts=PTS/{sp:.4f}"           # too-short clip: slow it down instead of shortening the edit
         vf += ",fps=30"
         if hold > 0: vf += f",tpad=stop_mode=clone:stop_duration={hold + .2:.3f}"   # ...then hold its last frame

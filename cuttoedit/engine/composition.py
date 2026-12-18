@@ -147,6 +147,38 @@ def rectangles(im):
     return sorted(result, key=lambda r: (round(r[1] / max(1, h * 0.03)), r[0]))
 
 
+def stable_layout(frames):
+    """Require recurring, separate panels. A single flash or dark costume can split a tile."""
+    groups = []
+    for _, im in frames:
+        rects = rectangles(im)
+        if (
+            len(rects) < 2
+            or sum(w * h for x, y, w, h in rects) < 0.30 * im.shape[0] * im.shape[1]
+        ):
+            continue
+        if any(
+            min(x + w, X + W) - max(x, X) > 2 and min(y + h, Y + H) - max(y, Y) > 2
+            for i, (x, y, w, h) in enumerate(rects)
+            for X, Y, W, H in rects[:i]
+        ):
+            continue
+        for g in groups:
+            if (
+                len(rects) == len(g[0][0])
+                and np.max(np.abs(np.array(rects) - g[0][0])) <= 10
+            ):
+                g.append((rects, im))
+                break
+        else:
+            groups.append([(rects, im)])
+    valid = [g for g in groups if len(g) >= max(2, math.ceil(len(frames) * 0.08))]
+    if not valid:
+        return [], frames[len(frames) // 2][1]
+    group = max(valid, key=lambda g: (sum(w * h for x, y, w, h in g[0][0]), len(g)))
+    return group[len(group) // 2]
+
+
 def read_reference(layout, video, model, roles, duration):
     image = layout is not None
     frames = []
@@ -178,11 +210,7 @@ def read_reference(layout, video, model, roles, duration):
     else:
         if not frames:
             raise ValueError("Provide a layout image or reference video")
-        choices = [(rectangles(x), x) for _, x in frames]
-        rects, im = max(
-            choices,
-            key=lambda item: (len(item[0]), sum(w * h for _, _, w, h in item[0])),
-        )
+        rects, im = stable_layout(frames)
     h, w = im.shape[:2]
     if len(rects) < 2:
         rects = [[0, 0, w, h]]
@@ -382,7 +410,31 @@ def rank(scans, panels, duration, excluded=(), preferences=None):
                 2.8 if p["role"] in ("profile", "close") else 4.2,
                 duration * (1 - p["start"]) * 0.55,
             )
-            for m in candidates(s, p, span)[:3]:
+            scarce = len(scans) < len(panels)
+            if scarce:
+                # Leave enough source time for the other panels to use distinct moments.
+                span = min(
+                    span, max(0.65, 0.74 * s["duration"] * len(scans) / len(panels))
+                )
+            pool = candidates(s, p, span)
+            if scarce and len(pool) > 4:
+                # Keep a range of starting times, even if the best few overlap.
+                bins = {}
+                for option in pool:
+                    bins.setdefault(
+                        option["first"] // max(1, round(span * s["fps"] / 4)), option
+                    )
+                pool = list(
+                    {
+                        o["first"]: o
+                        for o in [
+                            *list(bins.values())[:22],
+                            min(pool, key=lambda x: x["first"]),
+                            max(pool, key=lambda x: x["first"]),
+                        ]
+                    }.values()
+                )
+            for m in pool[: 24 if scarce else 3]:
                 m["clip"] = i
                 history = (preferences or {}).get(p["role"], [])
                 lean = sum(

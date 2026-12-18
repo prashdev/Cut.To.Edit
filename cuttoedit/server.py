@@ -12,12 +12,12 @@ from mcp.server.mcpserver import MCPServer, Image
 from mcp.server.mcpserver.exceptions import ToolError
 from cuttoedit import env
 
+REFERENCE_BRIEF = "Treat 'make mine like this', 'replicate as is', 'same edit' or footage plus a reference as a complete editing request. Use supplied files. Ask only for missing footage, a missing reference or unclear file roles. Skip style, music, script and technical questions. For local files call auto_edit(video_path, reference_path). For a link use clone_reel then remake_reel with the supplied clips. Inspect the storyboard against the reference for shot intent, timing, crop, headroom, captions and motion. Fix weak moments and unintended face cuts before presenting it. Keep intentional detail shots. Disclose unresolved differences and wait for storyboard approval. Respect explicit guided or analysis-only requests."
+
 INSTRUCTIONS = (
     "Cut To Edit edits short vertical videos (Reels/Shorts/TikTok) on the user's computer. When the user wants an edit, "
-    "call begin_edit FIRST (update check, new vs returning user), then get_playbook. "
-    "For collages use auto_edit with a list of clips and optional layout_reference. Use analyze_footage for a visual contact sheet, "
-    "inspect gestures and expression, then select_best_shots with choices. Show visual warnings even if timing matches. "
-    "For automatic edits with raw footage and a local reference, skip the questionnaire and call auto_edit. "
+    "Call begin_edit first with reference=True for reference edits, then get_playbook. "
+    + REFERENCE_BRIEF + " "
     "Poll check_task. Show the final storyboard and findings. Wait for explicit user approval of that storyboard. "
     "After changes use review_auto_edit. Only after approval call approve_and_export and poll render_status. "
     "For other edits, answer 'Edit my video with Cut To Edit' by "
@@ -330,7 +330,9 @@ def get_playbook() -> str:
 
 
 CLONE_STEPS = (
-    "NEXT (do these in order):\n"
+    "For a requested edit, use the supplied clips immediately with remake_reel. Ask only for missing inputs. "
+    "For a composition project follow the returned storyboard and approval instructions. "
+    "Only for explicit template creation or analysis follow the detailed steps below.\n"
     "1. Tell the user in plain words, 5 short lines max, what makes this reel's style: pace, captions (look, size, where, "
     "how many words), transitions, camera moves, graphics/b-roll, colour, music feel. Use the numbers above, the sheets, "
     "and what you see - the measurements are estimates, trust your eyes where they disagree.\n"
@@ -338,7 +340,7 @@ CLONE_STEPS = (
     "id 'cloned-<short-name>', label like 'Cloned: <creator or topic>', and defaults built ONLY from existing building "
     "blocks (caption styles, transition_style, look, camera, punch, cards, music_mood/bpm, snap_to_beat, fonts). Pass "
     "ref_id so the style gets a preview picture. Then save_choices(style=<that id>).\n"
-    "3. EXACT COPY (default when the user wants 'the same edits'): ask for their clips (any footage - phone, camera, "
+    "3. EXACT COPY (default when the user wants 'the same edits'): use their clips (any footage - phone, camera, "
     "b-roll, talking to camera; several files are fine) and call remake_reel(ref_id, clips). It copies the reel shot by "
     "shot (lengths, cuts, transitions, camera moves, when text shows), matches the colour, and plays THE REEL'S OWN MUSIC "
     "at the same timing (reel_sound above), so their clips cut exactly where the reel cuts on the same song. Self-checks "
@@ -381,9 +383,23 @@ def _keep_sound(rid, video):
             " - remake_reel uses it by default, at the same timing as the reel")
 
 
+def _save_layout(rid, video):
+    # Keep measurements only, including when a downloaded reference is discarded.
+    from cuttoedit.engine import composition
+    if not env.FACE_MODEL.is_file():
+        return
+    try:
+        info = composition.read_reference(None, video, composition.detector(), None, None)
+    except (ValueError, cv2.error):
+        return
+    if len(info["panels"]) > 1:
+        (env.HOME/"refs"/rid/"layout.json").write_text(json.dumps(info))
+
+
 def _analyze_reference_impl(video_path: str) -> list:
     src = _resolve_video(video_path)
     rid, res, short = _study(src, {"source": str(src)})
+    _save_layout(rid, src)
     snd = _keep_sound(rid, src)
     return [json.dumps({"ref_id": rid, "reel_sound": snd, **short}, indent=1) + "\n\n" + CLONE_STEPS] + [Image(path=p) for p in res["images"]]
 
@@ -401,6 +417,7 @@ def _clone_reel_impl(link: str, use_browser_login: bool = False, browser: str | 
                 "one). If they send a file instead: analyze_reference(<file name>)."]
     try:
         rid, res, short = _study(got["path"], {"link": got["url"], "creator": got.get("creator"), "handle": got.get("handle")})
+        _save_layout(rid, got["path"])
         snd = _keep_sound(rid, got["path"])
     finally:
         reel.forget(got["path"])          # the video itself is not kept - only its sound, for the user's remake
@@ -686,8 +703,8 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
          if (chk.get("footage") or {}).get("ready", 100) < 70 else "") + "\n"
         "2. Build the plan from plan_base (keep remake_of, transitions, fx, camera, music, look, bg_dim/bg_blur 0 - the colour is already matched; keep frame when present - it is the reel's cinematic band). Pick the cloned style for "
         "captions/graphics if one was saved, else the closest template. Put captions where the reel's stills show them (caption_y_hint, when given, is the measured height - check it against the stills).\n" + (
-        "3. TEXT: the reel shows text at text_slots (times, height, size, look). Ask the user what the text should say (or offer "
-        "short lines from their topic) and put one caption per slot at those times - plain seconds work. Draw it the reel's "
+        "3. TEXT: the reel shows text at text_slots (times, height, size, look). Use their supplied wording or draft "
+        "short lines from their topic and put one caption per slot at those times - plain seconds work. Draw it the reel's "
         "way: caption style 'matched' with y = y_px, size = size and look = the slot's look (colour, outline, weight, plate, "
         "capitals, animation are measured) - unless a cloned style's own caption style fits better.\n"
         if mode == "montage" else "3. Captions follow the user's own words (transcript above) as usual.\n") +
@@ -725,6 +742,14 @@ def remake_reel(ref_id: str, clips: str | list[str], mode: str = "auto", music: 
     transition into shot 5. Unlocked shots are picked again. song = the user's OWN song (file in Downloads): it is
     listened to first and the reel's cuts are moved onto its beats (pass it here - never add a song only at render).
     May return a pending task_id: then call check_task."""
+    rd, _ = _ref(ref_id)
+    if (rd/"layout.json").exists() and mode=="auto" and not (locks or keep_from or song or length_s):
+        info=json.loads((rd/"layout.json").read_text())
+        names=clips if isinstance(clips,list) else [x.strip() for x in re.split(r"[|\n]",clips) if x.strip()]
+        sound=rd/"sound.m4a" if music=="reel" and (rd/"sound.m4a").is_file() and SANDBOX is None else None
+        track="reference" if sound else ("auto" if music=="ours" else "none")
+        return _bounded("matching the panel layout", auto_edit.serialized, director.run,
+                        sys.modules[__name__],names,None,None,None,track,None,None,(info,sound,None))
     return _bounded("remaking the reel on your clips", _remake_impl, ref_id, clips, mode, music, colour_match, colour_strength,
                     length_s, locks, keep_from, song)
 
@@ -1644,8 +1669,9 @@ def clone_this_reel() -> str:
 HOW_TO_USE = """CUT TO EDIT - HOW TO USE (show this to the user in plain words)
 
 AUTOMATIC EDIT
-Give me a raw talking clip and a local reference. Say "Automatically edit Raw.mp4 using Reference.mp4 and show me the final storyboard."
-I will prepare the cut, check the matches and wait for your approval. Ask for changes by frame number or say "Approve and export."
+Share your footage and reference, then say "Make mine like this."
+I'll pick moments, check the framing and timing, and show you a storyboard before export.
+You can ask for changes or approve it.
 
 What it is: an AI video editor that lives inside the Claude (or ChatGPT/Codex) you already use. Give it a raw
 talking-to-camera clip and it hands back a finished vertical short: pauses cut, word-timed captions, motion graphics
@@ -1751,9 +1777,9 @@ def _check_update(max_age=6 * 3600):
 
 
 @mcp.tool()
-def begin_edit() -> str:
+def begin_edit(reference: bool = False) -> str:
     """CALL FIRST when the user wants to edit a video ('Edit my video with Cut To Edit'). Checks for a newer Cut To Edit
-    version, whether this is a new or returning user (and their last choices), and that setup is done. Follow its NEXT."""
+    version and setup. Pass reference=true whenever the user supplies or mentions an edit to copy."""
     up = _check_update(); prof = _profile(); st = env.status(); out = []
     if up.get("newer"): _NOTICE["shown"] = True
     if up.get("newer"):
@@ -1762,7 +1788,10 @@ def begin_edit() -> str:
                    "\"update Cut To Edit\" and I'll install it for you - you just restart the app afterwards - or we can carry on now.' "
                    "If they say update: update_cut_to_edit.")
     if not (st.get("speech_model") and st.get("segmentation_model")):
-        out.append("SETUP: models aren't downloaded yet - call setup_cuttoedit now (one time, a few minutes) while you start the questions.")
+        out.append("SETUP: models aren't downloaded yet - call setup_cuttoedit now (one time, a few minutes) before editing.")
+    if reference:
+        return "\n".join(out+[REFERENCE_BRIEF])
+    out.append("If a reference was supplied, skip everything below. " + REFERENCE_BRIEF)
     last = prof.get("last_choices") or {}
     if prof.get("renders", 0) >= 1 and last.get("style"):
         out.append("RETURNING USER (" + str(prof["renders"]) + " videos made). Offer QUICK MODE in ONE message: 'Same as last time? "
@@ -1867,6 +1896,10 @@ def _beats(p, words, limit):
         near = [w["w"] for w in words if t - 1.2 <= w["t0"] <= t + .4]
         return " ".join(near[-8:])
     cand = [(min(1.2, words[-1]["t1"] * .1) if words else .5, "Hook: opening caption", [])]
+    if p.get("remake_of") and p.get("cut_times"):
+        times = [0.0, *sorted(set(p["cut_times"]))]
+        cand = [((t + times[i+1])/2 if i+1<len(times) else t+.25, f"Shot {i+1}", [])
+                for i,t in enumerate(times)]
     for i, c in enumerate(p.get("cards", [])):
         cand.append((c["t0"] + min(1.0, (c["t1"] - c["t0"]) * .65), f"Full-screen card '{c.get('type')}'" + (f": {c.get('headline')}" if c.get("headline") else ""), [f"cards[{i}]"]))
     for i, o in enumerate(p.get("overlays", [])):
@@ -1883,7 +1916,7 @@ def _beats(p, words, limit):
     if words: cand.append((words[-1]["t1"] - .03, "Ending", []))
     cand.sort(key=lambda x: x[0]); out = []
     for t, what, paths in cand:
-        if out and t - out[-1][0] < .6: out[-1] = (out[-1][0], out[-1][1] + " + " + what, out[-1][2] + paths); continue
+        if out and t - out[-1][0] < .6 and not what.startswith("Shot "): out[-1] = (out[-1][0], out[-1][1] + " + " + what, out[-1][2] + paths); continue
         out.append((t, what, list(paths)))
     if len(out) > limit:
         keep = [out[0]] + sorted(sorted(out[1:-1], key=lambda x: -len(x[1]))[:limit - 2], key=lambda x: x[0]) + [out[-1]]; out = sorted(keep, key=lambda x: x[0])
