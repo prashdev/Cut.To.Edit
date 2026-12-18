@@ -2359,6 +2359,9 @@ def _queue_render(d,meta,plan,holds,music,output_path):
     if (d / "remake.json").exists():                       # remember where the remake lands, for its final self-check
         rj = json.loads((d / "remake.json").read_text()); rj["output"] = str(output); (d / "remake.json").write_text(json.dumps(rj))
         if rj.get("ref_id"): JOBS[jid]["after"] = "This is a reel remake: when done, call compare_with_reel(project_id, ref_id) for the final side-by-side and closeness score."
+        if rj.get("ref_id") and music != "none":
+            JOBS[jid]["after"] += (" Tell the user at export: You're responsible for music rights when posting. "
+                                  "You can use an original track or your own music instead.")
     threading.Thread(target=_render_job, args=(jid, d, p, hl, music, output), daemon=True).start()
     return json.dumps({"job_id": jid, "warnings": warn, "note": "rendering takes roughly 20-60 s per second of video; call render_status(job_id) - it waits up to ~40 s for progress, so call it again only when it says so"})
 
