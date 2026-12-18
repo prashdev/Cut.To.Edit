@@ -458,7 +458,7 @@ def review(server, pid, report=None, changes=None):
     ae.save(d, state)
     output = {k: z for k, z in state.items() if k not in ("fingerprint", "job_id")}
     output["next"] = (
-        "Compare panel roles, expressions and details visually. Explain warnings and show the storyboard. Wait for explicit approval before approve_and_export."
+        "Inspect panel roles, expressions and details. For weak shots use replace_weak_shots or auto_reframe, preview and commit improvements, recheck, then show the revised storyboard and unresolved warnings. Wait for explicit approval before approve_and_export."
     )
     return [json.dumps(output), board]
 
@@ -472,11 +472,12 @@ def start(
     choices=None,
     music="none",
     duration=None,
+    measured=None,
 ):
     from cuttoedit import auto_edit as ae
 
     d, meta, paths, scans = project(server, pid)
-    info, video, image = layout(
+    info, video, image = measured or layout(
         server, reference_path, layout_reference, roles, duration
     )
     if music not in ("none", "auto", "reference") or (
@@ -500,7 +501,7 @@ def start(
 
 
 def run(
-    server, clips, reference_path, layout_reference, roles, music, duration, choices
+    server, clips, reference_path, layout_reference, roles, music, duration, choices, measured=None
 ):
     pid, _, _, _ = index(server, clips)
     try:
@@ -513,6 +514,7 @@ def run(
             choices,
             music,
             duration,
+            measured,
         )
     except Exception as e:
         raise ValueError(f"Footage index {pid} retained. {e}") from e

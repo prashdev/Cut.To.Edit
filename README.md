@@ -28,11 +28,17 @@ Reels, Shorts and TikTok, with:
 
 It's free, needs no API keys and no new subscription, and **your footage never leaves your computer**.
 
-## Multi-clip compositions in 2.8.0
+## Reference edits
 
-> Use these raw clips and my reference to make a vertical collage. Match the moments, check every portrait panel and show me the storyboard before export.
+> Here's the reference. Make mine like this.
 
-Call `auto_edit` with an array of local video paths, even for a single visual clip. Supply a local reference video for timing and optionally a still as `layout_reference`. A still alone as `reference_path` defaults to eight seconds. Choose `music="none"`, `"auto"` or `"reference"` for permitted reference audio. The composition workflow fits shots to panel durations at 1080 × 1920 and 30 fps. A single speech video path with a video reference keeps the existing speech workflow.
+Treat 'make mine like this', 'replicate as is', 'same edit' or footage plus a reference as a complete editing request. Use supplied files. Ask only for missing footage, a missing reference or unclear file roles. Skip style, music, script and technical questions. For local files call auto_edit(video_path, reference_path). For a link use clone_reel then remake_reel with the supplied clips. Inspect the storyboard against the reference for shot intent, timing, crop, headroom, captions and motion. Fix weak moments and unintended face cuts before presenting it. Keep intentional detail shots. Disclose unresolved differences and wait for storyboard approval. Respect explicit guided or analysis-only requests.
+
+Use `begin_edit(reference=true)` for this workflow. A single clip can be a path or a one-item list. Supply multiple clips as a list. The engine checks for a recurring panel layout before deciding between a collage, a speech edit and a shot sequence. For a collage, use the returned quality report and storyboard. For a shot sequence check the proposed text slots and add relevant wording from the brief or transcript before approval. When a linked reference returns a composition storyboard, use its approval ID. Use the standard storyboard and render flow for other linked remakes.
+
+## Optional composition controls
+
+Supply a local reference video for timing and optionally a still as `layout_reference`. A still alone as `reference_path` defaults to eight seconds. Choose `music="none"`, `"auto"` or `"reference"` for permitted reference audio. The composition workflow fits shots to panel durations at 1080 × 1920 and 30 fps. The following tools are for internal review and optional overrides.
 
 1. Use `analyze_composition` and `identify_panel_roles` to inspect a static collage with dark gutters. Check the detected rectangles and order. Available roles are profile, close, portrait, outfit, detail, action, product and wide. Supply a roles array in panel order to override inference.
 2. For precise control use `analyze_footage`, `find_best_moments`, `detect_subjects` and `track_subject`. Inspect the contact sheets for gestures, expression, outfit, products and continuity. Local analysis estimates primary face position, sharpness, colour and movement. The MCP client provides visual judgment. Confirm ambiguous choices with the editor.

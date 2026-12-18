@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.1 (2026-12-19): Reference-first editing
+
+Share your footage and a reference, then say **“Make mine like this.”** Cut To Edit skips the style questionnaire and checks the reference for a collage, a sequence of shots or a talking video.
+
+- Detect recurring panel layouts across frames and choose distinct moments when footage is limited.
+- Use face position to frame landscape clips and review individual shots in the storyboard.
+- Keep final export under your control with storyboard approval.
+
 ## 2.8.0 (2026-12-19): Multi-clip composition and visual verification
 
 - Build vertical collages from raw footage with role-aware moment selection and tracked reframing.

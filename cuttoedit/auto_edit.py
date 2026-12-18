@@ -237,17 +237,18 @@ def review(server,pid,state=None):
     public.update(duration=meta["duration"],removed_pause_s=meta.get("removed_pause_s",0),
                   caption_cues=len(final.get("captions",[])),caption_rows=len(final.get("caption_rows",[])) or 1,
                   transitions=[dict(at=e["t"],effect=e["type"]) for e in final.get("transitions",[])],
-                  next="Show this storyboard and report any review items. Wait for explicit approval. After changes call review_auto_edit. Only after approval call approve_and_export.")
+                  next="Check framing, moments, text and timing against the reference. Correct mismatches before showing the storyboard. After revisions use review_auto_edit. Report remaining limitations. Wait for explicit approval. After changes call review_auto_edit. Only after approval call approve_and_export.")
     return [json.dumps(public),*board]
 
 
-def run(server,video_path,reference_path,remove_pauses,music):
-    if not video_path.strip() or not reference_path.strip() or music not in ("auto","none"):
+def run(server,video_path,reference_path,remove_pauses,music,studied=None):
+    if not video_path or not reference_path.strip() or music not in ("auto","none"):
         raise ValueError("Provide two local video files and choose auto or none for music.")
-    raw=server._resolve_video(video_path).resolve()
+    names=video_path if isinstance(video_path,list) else [video_path]
+    raw=[str(server._resolve_video(name).resolve()) for name in names]
     ref=server._resolve_video(reference_path).resolve()
-    rid,study,_=server._study(ref,{"source":str(ref)})
-    pid,meta,words=server._prepare_footage([str(raw)],remove_pauses)
+    rid,study,_=studied or server._study(ref,{"source":str(ref)})
+    pid,meta,words=server._prepare_footage(raw,remove_pauses)
     d,_=server._project(pid)
     state=dict(project_id=pid,ref_id=rid,music=music,notes=[],checks=[],status="preparing")
     save(d,state)
@@ -283,7 +284,7 @@ def export(server,pid,storyboard_id,approved):
         storyboard_id!=state.get("storyboard_id") or state.get("fingerprint")!=fingerprint(server,d) or
         state.get("plan_version")!=planstore.version(d)):
         raise ValueError("Missing, changed or already exported storyboard. Call review_auto_edit and ask again.")
-    source=Path(meta["source"])
+    source=server._guard(Path(state.get("output_source",meta["source"])))
     destination=source.with_name(f"{source.stem}_edited_{storyboard_id}.mp4")
     if destination.exists():
         raise ValueError("Output already exists. Request a new storyboard before exporting.")
@@ -305,17 +306,52 @@ def serialized(fn,*args):
         return fn(*args)
 
 
+def reference_edit(server,video_path,reference_path,remove_pauses,music,layout_reference,roles,duration,choices):
+    """Decide from the reference. A single path and a one-element list are equivalent."""
+    from cuttoedit import director
+    clips=video_path if isinstance(video_path,list) else [video_path]
+    if not clips or any(not c.strip() for c in clips):
+        raise ValueError("Please share the footage you want edited.")
+    measured=director.layout(server,reference_path,layout_reference,roles,duration)
+    info,video,image=measured
+    if image or roles or choices or duration is not None or len(info["panels"])>1:
+        return director.run(server,clips,reference_path,layout_reference,roles,music,duration,choices,measured)
+    studied=server._study(video,{"source":str(video)})
+    rid,study,_=studied
+    shots=(study.get("timeline") or {}).get("shots") or []
+    talk=(study.get("speech") or {}).get("talking_share")
+    if music!="reference" and ((talk or 0)>=.5 or (talk is None and len(clips)==1 and (study.get("speech") or {}).get("error"))):
+        return run(server,clips,str(video),remove_pauses,music,studied)
+    if len(shots)<2:
+        return director.run(server,clips,reference_path,None,None,music,None,None,measured)
+    if music not in ("auto","none","reference"):
+        raise ValueError("Choose auto, none or reference for music.")
+    if music=="reference":
+        server._keep_sound(rid,video)
+    result=server._remake_impl(rid,clips,music={"auto":"ours","none":"none","reference":"reel"}[music])
+    head=json.JSONDecoder().raw_decode(result)[0]
+    pid=head["project_id"]
+    d,_=server._project(pid)
+    plan=head["plan_base"]
+    server._plan_arg(d,plan,"Automatic shot sequence")
+    if not server._choices(d).get("music"):
+        server.save_choices(pid,music="none" if music=="none" else "ours")
+    state=dict(project_id=pid,ref_id=rid,output_source=str(server._resolve_video(clips[0]).resolve()),music="none" if music=="none" else "auto",
+               status="preparing",checks=[head["self_check"]],notes=[
+                   "Inspect each shot for subject framing and intent. Timing similarity alone does not verify framing."],
+               text_slots=head.get("text_slots",[]))
+    save(d,state)
+    return review(server,pid,state)
+
+
 def register(server):
     @server.mcp.tool()
     def auto_edit(video_path: str | list[str], reference_path: str, remove_pauses: bool=True, music: str="auto",
                   layout_reference: str | None=None, roles: list[str] | None=None, duration: float | None=None,
                   choices: list[dict] | None=None):
-        """Use a single path for speech or an array for composition. A reference video gives timing, an optional layout_reference image gives panel roles. Use roles in reading order. Wait for storyboard approval."""
-        if isinstance(video_path,list) or layout_reference or roles or choices or Path(reference_path).suffix.lower() in server.IMAGE_EXT:
-            from cuttoedit import director
-            clips=video_path if isinstance(video_path,list) else [video_path]
-            return server._bounded("choosing and checking shots",serialized,director.run,server,clips,reference_path,layout_reference,roles,music,duration,choices)
-        return server._bounded("editing and verifying footage",serialized,run,server,video_path,reference_path,remove_pauses,music)
+        """Default for 'make mine like this' with local footage and a reference. Supply just video_path and reference_path. Infer layout and timing, pick moments, track portrait crops in collages, verify and correct, then show the storyboard for approval."""
+        return server._bounded("matching the reference",serialized,reference_edit,server,video_path,reference_path,
+                               remove_pauses,music,layout_reference,roles,duration,choices)
 
     @server.mcp.tool()
     def review_auto_edit(project_id: str):
