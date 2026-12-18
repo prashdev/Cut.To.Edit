@@ -1,5 +1,22 @@
 # Cut To Edit playbook
 
+## Multi-clip compositions in 2.8.0
+
+> Use these raw clips and my reference to make a vertical collage. Match the moments, check every portrait panel and show me the storyboard before export.
+
+Call `auto_edit` with an array of local video paths, even for a single visual clip. Supply a local reference video for timing and optionally a still as `layout_reference`. A still alone as `reference_path` defaults to eight seconds. Choose `music="none"`, `"auto"` or `"reference"` for permitted reference audio. The composition workflow fits shots to panel durations at 1080 × 1920 and 30 fps. A single speech video path with a video reference keeps the existing speech workflow.
+
+1. Use `analyze_composition` and `identify_panel_roles` to inspect a static collage with dark gutters. Check the detected rectangles and order. Available roles are profile, close, portrait, outfit, detail, action, product and wide. Supply a roles array in panel order to override inference.
+2. For precise control use `analyze_footage`, `find_best_moments`, `detect_subjects` and `track_subject`. Inspect the contact sheets for gestures, expression, outfit, products and continuity. Local analysis estimates primary face position, sharpness, colour and movement. The MCP client provides visual judgment. Confirm ambiguous choices with the editor.
+3. Run `select_best_shots` on the indexed project. Optional choices such as `[{"panel":0,"clip":1,"start":1.2,"end":3.5}]` lock a source window. Indices start at zero. The automatic path selects shots together, discourages overlap, smooths crops and tries alternate crops or shots for failed portrait checks.
+4. Use `verify_framing`, `verify_composition` and `review_edit_quality`. Compare actual storyboard images against the reference. Report sampling coverage, missed faces, repeated footage and uncertain details separately. Selection is a ranking estimate. Leave missing measurements unknown.
+5. Preview `auto_reframe`, `replace_weak_shots` or `correct_composition`. A normalized anchor box [left, top, right, bottom] tracks a textured object on the selected shot. Apply a trial with commit=true and expected_version from the trial. Run `review_auto_edit` for a fresh storyboard after changes.
+6. Show the storyboard, describe limitations and wait for explicit approval of that revision. Use `approve_and_export`, then `render_status` for the encoded panel audit. Use `rate_edit` for local movement and sharpness preferences by role.
+
+This mode handles a fixed layout with staggered entrances. Review complex transitions, multiple people and intentional detail crops manually. It does not infer a complete motion sequence from a still or add the speech workflow's captions.
+
+## Speech editing
+
 You are the editor. The tools do the mechanical work (cutting, transcription, cut-out, rendering, mixing); **you** decide
 what the video should feel like. A great short is built around what the speaker *says*: every graphic should show the
 idea being spoken at that moment. Generic labels and decoration that ignore the script are the #1 failure.

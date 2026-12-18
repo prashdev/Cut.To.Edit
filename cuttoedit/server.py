@@ -15,6 +15,8 @@ from cuttoedit import env
 INSTRUCTIONS = (
     "Cut To Edit edits short vertical videos (Reels/Shorts/TikTok) on the user's computer. When the user wants an edit, "
     "call begin_edit FIRST (update check, new vs returning user), then get_playbook. "
+    "For collages use auto_edit with a list of clips and optional layout_reference. Use analyze_footage for a visual contact sheet, "
+    "inspect gestures and expression, then select_best_shots with choices. Show visual warnings even if timing matches. "
     "For automatic edits with raw footage and a local reference, skip the questionnaire and call auto_edit. "
     "Poll check_task. Show the final storyboard and findings. Wait for explicit user approval of that storyboard. "
     "After changes use review_auto_edit. Only after approval call approve_and_export and poll render_status. "
@@ -679,7 +681,7 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
     steps = ("NEXT:\n1. Tell the user in 2-3 plain lines what you built: " + (
         "their clips cut into the reel's shots in the same order and lengths" if mode == "montage" else
         "their talking clip, with the reel's cut rhythm, transitions and colour") +
-        f", and the closeness score ({chk['score']}/100" + (f"; weakest: {chk['fix_first']}" if chk.get("fix_first") else "") + ")." +
+        f", and the reference similarity (framing unverified, {chk['score']}/100" + (f"; weakest: {chk['fix_first']}" if chk.get("fix_first") else "") + ")." +
         (" Their footage readiness is low - give self_check.footage.advice in one plain line (what clips would get closer)."
          if (chk.get("footage") or {}).get("ready", 100) < 70 else "") + "\n"
         "2. Build the plan from plan_base (keep remake_of, transitions, fx, camera, music, look, bg_dim/bg_blur 0 - the colour is already matched; keep frame when present - it is the reel's cinematic band). Pick the cloned style for "
@@ -755,6 +757,7 @@ def rate_edit(project_id: str, rating: float, note: str | None = None):
     from cuttoedit.engine import judge as J
     d, meta = _project(project_id)
     rj = json.loads((d / "remake.json").read_text()) if (d / "remake.json").exists() else {}
+    if meta.get("composition"):return director.feedback(sys.modules[__name__],project_id,rating,note)
     parts = (rj.get("final_check") or rj.get("check") or {}).get("parts") or {}
     if not parts: return "Saved nothing: this project has no closeness score yet (render it and run compare_with_reel first)."
     out = J.rate(parts, max(1.0, min(10.0, float(rating))), note, rj.get("mode"))
@@ -1501,6 +1504,9 @@ def look_at(project_id: str, times: list[float]) -> Image:
 
 def _preview_impl(project_id: str, plan: dict | None, times: list[float]) -> list:
     d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    if meta.get("composition"):
+        if plan:raise ValueError("Use auto_reframe or select_best_shots for a composition")
+        return [director.preview(sys.modules[__name__],d,meta,json.loads((d/"plans/current.json").read_text()),times)]
     plan, _ = _plan_arg(d, plan, "preview")
     p, warn = _prepare_plan(plan, words, d); pp = d / "plan_preview.json"; pp.write_text(json.dumps(p))
     out = d / "stills"; shutil.rmtree(out, ignore_errors=True)
@@ -1580,7 +1586,7 @@ def _compare_impl(project_id: str, plan: dict | None, ref_id: str) -> list:
             rj["final_check"] = {k_: score[k_] for k_ in ("score", "parts")}; (d / "remake.json").write_text(json.dumps(rj))
         except Exception as e:
             score = {"error": str(e)[:120]}
-    return [json.dumps({"warnings": warn, "closeness": score, "note": "Top: the reel. Bottom: the user's clip with your plan at the same "
+    return [json.dumps({"warnings": warn, "closeness": score, "visual_quality": None, "verification_coverage": None, "note": "Top: the reel. Bottom: the user's clip with your plan at the same "
                         "points. Compare caption look/size/position, framing, graphics density, colour. Show it and ask "
                         "'Does this look like the reel? Anything to change?'"}), Image(data=buf.tobytes(), format="jpeg")]
 
@@ -1886,6 +1892,9 @@ def _beats(p, words, limit):
 
 def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, frames: list[int] | None = None) -> list:
     d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    if meta.get("composition"):
+        if plan or frames:raise ValueError("Use review_auto_edit for the complete composition.")
+        return director.review(sys.modules[__name__],project_id)
     plan, ver = _plan_arg(d, plan, "storyboard")
     p, warn = _prepare_plan(plan, words, d); pp = d / "plan_storyboard.json"; pp.write_text(json.dumps(p))
     beats = _beats(p, words, max(4, min(16, max_frames)))
@@ -1969,6 +1978,7 @@ def _affected_frames(d, words, old, new, paths):
 def _edit(project_id, changes, note):
     from cuttoedit import planstore as ps
     d, meta = _project(project_id); words = json.loads((d / "words.json").read_text())
+    if meta.get("composition"):raise ValueError("Use auto_reframe, replace_weak_shots or select_best_shots, then review_auto_edit.")
     cur = ps.load(d)
     if cur is None: raise ValueError("no saved plan yet - draw the storyboard with the full plan first")
     mapf = d / "storyboard_map.json"
@@ -2330,7 +2340,8 @@ def render_status(job_id: str) -> str:
     return json.dumps({k: v for k, v in J.items() if k != "started"} | {"elapsed_s": round(time.time() - J["started"])})
 
 
-from cuttoedit import animation_match, auto_edit, learned_style, motion_match
+from cuttoedit import animation_match, auto_edit, director, learned_style, motion_match
+director.register(sys.modules[__name__])
 auto_edit.register(sys.modules[__name__])
 animation_match.register(sys.modules[__name__])
 learned_style.register(sys.modules[__name__])
