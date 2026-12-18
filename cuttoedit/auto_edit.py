@@ -201,6 +201,9 @@ def fingerprint(server,d):
 
 
 def review(server,pid,state=None):
+    from cuttoedit import director
+    if server._project(pid)[1].get("composition"):
+        return director.review(server,pid)
     d,meta=server._project(pid)
     refresh=state is None
     state=load(d) if refresh else state
@@ -284,7 +287,12 @@ def export(server,pid,storyboard_id,approved):
     destination=source.with_name(f"{source.stem}_edited_{storyboard_id}.mp4")
     if destination.exists():
         raise ValueError("Output already exists. Request a new storyboard before exporting.")
-    result=server._queue_render(d,meta,plan,None,state["music"],str(destination))
+    if meta.get("composition"):
+        from cuttoedit import director
+        director.paths_for(server,meta)
+        result=director.queue(server,d,meta,plan,state["music"],destination)
+    else:
+        result=server._queue_render(d,meta,plan,None,state["music"],str(destination))
     if result.startswith("NOT RENDERED"):
         raise ValueError(result)
     state.update(status="export_queued",job_id=json.loads(result)["job_id"])
@@ -299,8 +307,14 @@ def serialized(fn,*args):
 
 def register(server):
     @server.mcp.tool()
-    def auto_edit(video_path: str, reference_path: str, remove_pauses: bool=True, music: str="auto"):
-        """Edit a raw talking video from a local reference. Analyze, plan, verify, correct and show a storyboard. No export. Music is auto or none. Poll check_task if pending."""
+    def auto_edit(video_path: str | list[str], reference_path: str, remove_pauses: bool=True, music: str="auto",
+                  layout_reference: str | None=None, roles: list[str] | None=None, duration: float | None=None,
+                  choices: list[dict] | None=None):
+        """Use a single path for speech or an array for composition. A reference video gives timing, an optional layout_reference image gives panel roles. Use roles in reading order. Wait for storyboard approval."""
+        if isinstance(video_path,list) or layout_reference or roles or choices or Path(reference_path).suffix.lower() in server.IMAGE_EXT:
+            from cuttoedit import director
+            clips=video_path if isinstance(video_path,list) else [video_path]
+            return server._bounded("choosing and checking shots",serialized,director.run,server,clips,reference_path,layout_reference,roles,music,duration,choices)
         return server._bounded("editing and verifying footage",serialized,run,server,video_path,reference_path,remove_pauses,music)
 
     @server.mcp.tool()

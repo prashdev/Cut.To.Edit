@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "cut-to-edit",
   "display_name": "Cut To Edit",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "AI video editor inside Claude: say 'Edit my video with Cut To Edit', pick a style, approve a storyboard, get a finished short with captions, motion graphics, music and sound.",
   "long_description": "Cut To Edit turns raw talking-to-camera clips into finished vertical shorts (Reels, Shorts, TikTok), right inside the Claude plan you already pay for. Say 'Edit my video with Cut To Edit' and it guides you one question at a time: pick one of 6 styles (or let it choose, or paste an Instagram reel link to clone its style), share your clips and script, check a numbered storyboard before anything renders, then choose fonts, brand colours, your own footage and extras. It cuts dead air, joins takes, writes word-timed captions, designs motion graphics that match each line, adds music, sound effects and a colour grade, and renders a 1080x1920 MP4 on your own computer. Your video never leaves your machine. No API keys. First use downloads about 700 MB of models.",
   "author": {
@@ -39,6 +39,19 @@
     {
       "name": "extract_text_styles", "description": "Inspect measured text lanes and sample times"
     },
+    {"name": "analyze_footage", "description": "Index local footage, sharpness, motion, face landmarks and colours. Inspect the contact sheet before making semantic choices."},
+    {"name": "find_best_moments", "description": "Rank moments for a role. Compare the images for action and expression. Each page covers six clips."},
+    {"name": "detect_subjects", "description": "Inspect a frame with primary face position, size, yaw and eye line. Use the image to identify products or poses."},
+    {"name": "track_subject", "description": "Return face tracks or optical flow on a normalized object box. Face values are cx, cy, width, height, yaw, eye y, confidence."},
+    {"name": "analyze_composition", "description": "Measure panel rectangles and entrance timing from video or a still layout. Use a black background with visible gutters."},
+    {"name": "identify_panel_roles", "description": "Suggest roles in reading order from face scale and pose. Confirm details, products and action visually."},
+    {"name": "select_best_shots", "description": "Build a composition on indexed footage. Optional choices use panel, clip and optional start/end seconds. Saves a revision for approval."},
+    {"name": "auto_reframe", "description": "Recompute one tracked crop. Widen above 1 for more room or specify a normalized target box. Preview before commit."},
+    {"name": "verify_framing", "description": "Measure head clearance, eye lines and missing faces in individual rendered panels."},
+    {"name": "verify_composition", "description": "Show source moments, framing checks and a visual review sheet. Check intent and repetitive shots manually."},
+    {"name": "replace_weak_shots", "description": "Try another source for a panel. Commit explicitly against the previewed version."},
+    {"name": "correct_composition", "description": "Try wider crops and alternate moments on failing panels. Keep only measured improvements."},
+    {"name": "review_edit_quality", "description": "Report reference similarity, visual checks and coverage separately. Unmeasured composition stays unknown."},
     {"name": "auto_edit", "description": "Prepare and verify an edit from raw footage and a local reference, stopping for storyboard approval"},
     {"name": "review_auto_edit", "description": "Recheck the saved edit and display a fresh storyboard for approval"},
     {"name": "approve_and_export", "description": "Export only the specific automatic storyboard approved by the user"},

@@ -48,7 +48,10 @@ def analyse(path):
     for b in grid:
         i = int(b * FPS_A); w = max(1, int(.045 * FPS_A))
         a0, a1 = max(0, i - w), min(len(on), i + w + 1)
-        j = a0 + int(np.argmax(on[a0:a1])) if a1 > a0 else i
+        if a0 >= a1:
+            beats.append(b)
+            continue
+        j = a0 + int(np.argmax(on[a0:a1]))
         beats.append(j / FPS_A if on[j] > 1.4 * np.median(on[a0:a1] + 1e-6) else b)
     beats = np.array(sorted(set(round(float(b), 4) for b in beats)))
     beats = beats[np.concatenate([[True], np.diff(beats) > period * .5])]

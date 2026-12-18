@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 (2026-12-19): Multi-clip composition and visual verification
+
+- Build vertical collages from raw footage with role-aware moment selection and tracked reframing.
+- Review individual panels, correct failing portraits and inspect encoded output after storyboard approval.
+- Add 13 MCP tools for footage review, composition, tracking, corrections and quality reporting. The catalog now contains 78 tools.
+
 ## 2.7.0 (2026-12-18): Automatic editing with storyboard approval
 
 > Automatically edit Raw.mp4 using Reference.mp4 and show me the final storyboard.
