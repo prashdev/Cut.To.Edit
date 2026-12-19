@@ -17,18 +17,14 @@ Weights can be tuned by the user's own ratings (rate_edit): HOME/judge_weights.j
 """
 import json, os
 import numpy as np
+from cuttoedit.engine.effects import FAMILIES as TRANS_FAMILY, REGISTRY, schedule
 
 DEFAULT_W = {"cut_timing": .27, "cuts_visible": .08, "rhythm": .15, "transitions": .15, "colour": .22, "text": .13}
 
-TRANS_FAMILY = {"dissolve": "mix", "blend": "mix", "spin_blend": "mix", "mask": "mask", "dark_wipe": "mask", "light_sweep": "mask",
-                "dip_to_black": "dip", "dip": "dip", "flash": "flash", "punch_in": "zoom", "punch_out": "zoom", "zoom_in": "zoom",
-                "zoom_out": "zoom", "whip_left": "whip", "whip_right": "whip", "whip_up": "whip", "whip_down": "whip", "streak": "whip"}
-
 TIPS = {
-    "cut_timing": "some cuts are not where the reel cuts - the edit was probably re-cut after the tool built it. Rebuild with "
-                  "the tool; it cuts frame-exact. Don't re-time by hand",
+    "cut_timing": "Some planned cuts differ from the reference. Check time mapping and locked shots.",
     "cuts_visible": "a few cuts join two very similar-looking moments, so they don't read as cuts. More varied clips (another "
-                    "place, angle or light) fix it - the timing itself is exact",
+                    "place, angle or light) can help. Verify timing in the preview.",
     "rhythm": "the pace differs from the reel (shot lengths). Keep the tool's shot lengths; if a length was set, try the reel's own",
     "transitions": "some of the reel's dissolves / wipes / whips are plain cuts or move differently here - keep plan_base "
                    "transitions, or pin them with locks [{shot: n, transition: ...}]",
@@ -73,28 +69,100 @@ def _rhythm(want_d, got_d):
     return round(100 * (min(len(got_d), len(want_d)) / max(len(got_d), len(want_d))) * max(0.0, 1 - min(1.0, rel)))
 
 
+def _pairs(want, have, window):
+    """Maximize ordered matches per family and panel, then minimize time error.
+
+    Matching the nearest first can strand a later target with only one candidate.
+    Sorted time distances admit an optimal non-crossing assignment.
+    """
+    groups = {}
+    for side, events in enumerate((want, have)):
+        for index, (time, family, event) in enumerate(events):
+            group = family, event.get("panel", event.get("target"))
+            groups.setdefault(group, ([], []))[side].append((time, index))
+    matches = {}
+    for left, right in groups.values():
+        if not left or not right:
+            continue
+        left.sort()
+        right.sort()
+        trace = [bytearray(len(right)+1) for _ in range(len(left)+1)]
+        row = [(0, 0.)] * (len(right)+1)
+        for i, (t, _) in enumerate(left, 1):
+            prev, row = row, [(0, 0.)]
+            for j, (u, _) in enumerate(right, 1):
+                best = prev[j]
+                if row[-1] > best:
+                    best, trace[i][j] = row[-1], 1
+                if abs(t-u) < window:
+                    n, cost = prev[j-1]
+                    candidate = n+1, cost-abs(t-u)
+                    if candidate > best:
+                        best, trace[i][j] = candidate, 2
+                row.append(best)
+        i, j = len(left), len(right)
+        while i and j:
+            step = trace[i][j]
+            if step == 2:
+                matches[left[i-1][1]] = right[j-1][1]
+            i -= step != 1
+            j -= step != 0
+    return matches
+
+
+def transition_report(tl, reel_cuts, plan, k, win=.25):
+    """Only plan evidence is available here. A renderer check is a separate observation."""
+    want, have, unsupported = [], [], []
+    for t, shot in zip(reel_cuts, tl["shots"][1:]):
+        kind = shot.get("in")
+        if kind in TRANS_FAMILY:
+            want.append((float(t), TRANS_FAMILY[kind], shot))
+        elif kind not in (None, "start", "cut"):
+            unsupported.append(kind)
+    events = plan.get("transitions", [])
+    if plan.get("effect_version") == 1:
+        frames = round(sum(s["d"] for s in tl["shots"]) * k * 30)
+        events = [tr for _, tr, _ in schedule(plan, frames)]
+    for item in events:
+        kind = item.get("type", "whip_left")
+        if kind in REGISTRY:
+            have.append((item["t"], TRANS_FAMILY[kind], item))
+        else:
+            unsupported.append(kind)
+    have.extend((f["t0"], "flash", f) for f in plan.get("fx", []) if f.get("type") == "flash")
+    pairs = _pairs(want, have, win)
+    total = 0.
+    offsets, duration_errors, directions = [], [], []
+    for i, j in pairs.items():
+        offsets.append(abs(want[i][0] - have[j][0]))
+        _, family, shot = want[i]
+        _, _, event = have[j]
+        feel = 1.
+        if family == "whip" and shot["in"].split("_")[-1] != event.get("type", "whip_left").split("_")[-1]:
+            feel = .5
+        if family == "whip":
+            directions.append(feel == 1.)
+        ref = shot.get("in_dur") or (shot.get("in_motion") or {}).get("length")
+        if ref:
+            if "t" in event:
+                spec = REGISTRY[event.get("type", "whip_left")]
+                span = event.get("dur", spec.duration) * (2 if spec.timing == "symmetric" else 1)
+            else:
+                span = event.get("t1", event["t0"]+.12)-event["t0"]
+            duration_errors.append(abs(span-ref*k))
+            feel *= max(.3, 1 - abs(np.log(max(span, .02) / max(ref*k, .02))) / 1.5)
+        total += .6 + .4 * feel
+    return dict(score=round(100*total/len(want)) if want else None,
+                scope="plan only", requested=len(want), matched=len(pairs),
+                mean_anchor_error_s=round(float(np.mean(offsets)), 4) if offsets else None,
+                mean_duration_error_s=round(float(np.mean(duration_errors)), 4) if duration_errors else None,
+                whip_directions=dict(checked=len(directions), correct=sum(directions)),
+                skipped=len(want)-len(pairs), extra=len(have)-len(pairs),
+                unsupported=unsupported, verified=0, unverified=len(pairs))
+
+
 def _trans(tl, reel_cuts, plan, k, win=.25):
-    """Same family at the same place (60%) and, where the reel's change MOVES, the same direction and length (40%)."""
-    want = []
-    for t, s in zip(reel_cuts, tl["shots"][1:]):
-        fam = TRANS_FAMILY.get(s.get("in"))
-        if fam: want.append((t, fam, s))
-    if not want: return None
-    have = [(x["t"], TRANS_FAMILY.get(x.get("type")), x) for x in plan.get("transitions", [])] + \
-           [(x["t0"], "flash", x) for x in plan.get("fx", []) if x.get("type") == "flash"]
-    tot = 0.0
-    for t, fam, s in want:
-        cand = [h for h in have if abs(t - h[0]) < win and h[1] == fam]
-        if not cand: continue
-        h = min(cand, key=lambda x: abs(t - x[0])); x = h[2]; feel = 1.0
-        if fam == "whip":                                         # same direction?
-            feel = 1.0 if (s.get("in") or "").split("_")[-1] == (x.get("type") or "").split("_")[-1] else .5
-        rd = s.get("in_dur") or ((s.get("in_motion") or {}).get("length"))
-        pd = x.get("dur")
-        if rd and pd:                                             # plan durations are half each side for mixes
-            feel *= max(.3, 1 - abs(np.log(max(2 * pd, .02) / max(rd * k, .02))) / 1.5)   # plan: half each side
-        tot += .6 + .4 * feel
-    return round(100 * tot / len(want))
+    return transition_report(tl, reel_cuts, plan, k, win)["score"]
 
 
 def _colour(target, got):
@@ -170,14 +238,18 @@ def judge(tl, plan=None, planned=None, visible=None, got=None, mode="montage"):
     sc, matched = _match(reel_cuts, planned, tol=.25 if talk else max(1.5 / 30, .015 * k))
     parts["cut_timing"] = round(100 * sum(sc) / len(reel_cuts)) if reel_cuts else (100 if not planned else 60)
     if visible is not None and planned:
-        soft = [x["t"] for x in plan.get("transitions", []) if TRANS_FAMILY.get(x.get("type")) in ("mix", "mask", "dip", "whip")]
-        seen = [c for c in planned if any(abs(c - v) <= .15 for v in visible) or any(abs(c - s_) <= .25 for s_ in soft)]
-        parts["cuts_visible"] = round(100 * len(seen) / len(planned))     # a dissolve/wipe/whip is seen as a change, not a jump
-        visible = seen
+        # One observed peak may be returned by overlapping detector windows.
+        # A planned soft effect by itself is not evidence of visible change.
+        targets = [(c, "cut", {}) for c in planned]
+        peaks = [(v, "cut", {}) for v in sorted(set(visible))]
+        seen = _pairs(targets, peaks, .15 + 1e-9)
+        parts["cuts_visible"] = round(100 * len(seen) / len(planned))
+        visible = [planned[i] for i in seen]
     gl = np.diff([0.0] + planned + [gd]) if planned or reel_cuts else [gd]
     r = _rhythm(np.array(rs) * k, gl)
     if r is not None: parts["rhythm"] = r
-    t = _trans(tl, reel_cuts, plan, k, .45 if talk else .25)
+    report = transition_report(tl, reel_cuts, plan, k, .45 if talk else .25)
+    t = report["score"]
     if t is not None: parts["transitions"] = t
     c = _colour(tl.get("colour_target"), got.get("colour"))
     if c is not None: parts["colour"] = c
@@ -191,7 +263,7 @@ def judge(tl, plan=None, planned=None, visible=None, got=None, mode="montage"):
     if talk and parts.get("cut_timing", 100) < 70:
         tip = ("this reel cuts faster than a talking video can (a cut only fits between words), so many of its cuts are "
                "left out. For a closer copy, remake it as a montage (mode='montage') with b-roll clips")
-    return {"score": score, "scope": "Reference similarity only. Does not assess subjects or framing.", "visual_quality": None, "verification_coverage": None, "parts": parts, "missed_cuts": len(reel_cuts) - matched,
+    return {"score": score, "transition_report": report, "scope": "Reference similarity only. Does not assess subjects or framing.", "visual_quality": None, "verification_coverage": None, "parts": parts, "missed_cuts": len(reel_cuts) - matched,
             "invisible_cuts": (len(planned) - len(visible)) if visible is not None else None,
             "fix_first": tip, "weights": "your ratings" if w != DEFAULT_W else "default"}
 

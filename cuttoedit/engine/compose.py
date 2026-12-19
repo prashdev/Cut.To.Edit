@@ -7,6 +7,7 @@ Layers per frame: graded footage -> 'back' graphics -> person cut-out -> dot gri
 then whip-blur transitions, punch-in zooms, and an audio mix of voice + SFX."""
 from cuttoedit.env import FACE_MODEL as _FACE, FACE_URL as _FACE_URL, ffmpeg as _ff, duration as _dur, HOME as _HOME, PARAKEET_DIR as _PK, SEG_MODEL as _SEG, SFX as _SFXDIR, chrome as _chrome
 FF = _ff()
+from cuttoedit.engine.effects import MIX_DUR, REGISTRY, Visibility, schedule
 import sys, json, subprocess, numpy as np, cv2, os
 from playwright.sync_api import sync_playwright
 from ai_edge_litert.interpreter import Interpreter
@@ -308,11 +309,14 @@ def fx_footage(g, t):
 
 def fx_post(comp, t, fi):
     """Gen Z finishing fx: white flash frames, black & white 'sad' moments, RGB split hits."""
-    for f in plan.get("fx", []):
+    for index, f in enumerate(plan.get("fx", [])):
         a, b, ty = f["t0"], f.get("t1", f["t0"] + .12), f.get("type", "flash")
         if not (a <= t <= b): continue
         k = (t - a) / max(.001, b - a)
-        if ty == "flash": comp = comp + (1 - comp) * f.get("strength", .85) * (1 - k) ** 2
+        if ty == "flash":
+            before = comp
+            comp = comp + (1 - comp) * f.get("strength", .85) * (1 - k) ** 2
+            visibility.observe("fx", index, fi, before, comp)
         elif ty == "pulse": comp = transform(comp, 1 + f.get("strength", .05) * (1 - k) ** 2, .5)   # zoom kick on the beat
         elif ty == "bw" and f.get("layer") == "all":
             lum = (comp * np.array([.114, .587, .299], np.float32)).sum(2, keepdims=True)
@@ -500,8 +504,8 @@ def other_frame(time):
         _LK["cache"][fi] = g
     return _LK["cache"][fi]
 
-MIX_DUR = {"dissolve": .25, "mask": .3, "blend": .3, "dip": .2,   # two-sided: dur is each side of the cut
-           "punch_in": .17, "portal": .6, "cutout_pop": .24, "spin_blend": .6, "streak": .9, "dark_wipe": .75, "light_sweep": 1.2, "nest": .8, "freeze_flash": .3}
+SCHEDULE = schedule(plan, round(dur * FPS), FPS)
+visibility = Visibility(plan)
 _TRS = {}
 def mixer_transition(comp, t, tr, q, mk, fi):
     """Style Mixer transitions. q = (t - cut) / dur. Most run after the cut (0 <= q <= 1); spin_blend spans both sides."""
@@ -605,13 +609,22 @@ def transitions_post(comp, t, mk=None, fi=0):
 
 def transition_effects(comp, t, mk=None, fi=0):
     """plan.transitions = [{t, type: 'whip_left'|'whip_right'|'zoom_in'|'zoom_out'|'spin'|'film_wrap'|Style Mixer types, dur}]."""
-    for tr in plan.get("transitions", []):
-        if tr.get("type") in MIX_DUR:
-            d = tr.get("dur", MIX_DUR[tr["type"]]); q = (t - tr["t"]) / d
-            if -1 <= q <= 1: comp = mixer_transition(comp, t, tr, q, mk, fi)
+    for index, tr, window in SCHEDULE:
+        if window is not None and not window.contains(fi):
             continue
-        d = tr.get("dur", .14); q = (t - tr["t"]) / d
+        if tr.get("type") in MIX_DUR:
+            d = tr.get("dur", MIX_DUR[tr["type"]])
+            q = (fi-window.cut)/window.post if window else (t - tr["t"]) / d
+            if -1 <= q <= 1 and (q >= 0 or REGISTRY[tr["type"]].timing == "symmetric"):
+                before = comp
+                comp = mixer_transition(comp, t, tr, q, mk, fi)
+                adapted = tr["type"] == "cutout_pop" and _TRS[("cutout_pop", tr["t"])][1].mean() < .01
+                visibility.observe("transitions", index, fi, before, comp, adapted)
+            continue
+        d = tr.get("dur", .14)
+        q = (fi-window.cut)/window.post if window else (t - tr["t"]) / d
         if not (-1 <= q <= 1): continue
+        before = comp
         ty = tr.get("type", "whip_left"); s = 1 - abs(q); h, w = comp.shape[:2]
         if ty == "flash":
             comp = comp+(1-comp)*s*min(1.,tr.get("strength",.8))
@@ -636,6 +649,7 @@ def transition_effects(comp, t, mk=None, fi=0):
             a = 14 * (1 + q) ** 2 if q < 0 else -14 * (1 - q) ** 2
             M = cv2.getRotationMatrix2D((w / 2, h / 2), a, 1 + .25 * s); comp = cv2.warpAffine(comp, M, (w, h), borderMode=cv2.BORDER_REFLECT)
             comp = motion_blur(comp, s * .8)
+        visibility.observe("transitions", index, fi, before, comp)
     return comp
 
 def grid_at(g, t):
@@ -860,6 +874,13 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
     if transition_checks:
         with open(os.path.join(out,"motion_checks.json"),"w") as report:
             json.dump(transition_checks,report)
+    if visibility.rows:
+        summary = visibility.report(complete=not STILLS and start_f == 0 and end_f == round(dur * FPS))
+        if STILLS:
+            with open(os.path.join(out, "effect_checks.json"), "w") as report:
+                json.dump(summary, report)
+        else:
+            print("effect_checks " + json.dumps(summary["counts"]), flush=True)
     br.close()
 if enc: enc.stdin.close(); enc.wait()
 if STILLS: print("stills done"); sys.exit(0)

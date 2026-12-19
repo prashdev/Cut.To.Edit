@@ -486,16 +486,26 @@ def verify_cuts(video, planned, win=3):
     """Check the cuts we PLACED (we know them to the frame) against the real picture: a cut counts as there when the
     picture jumps within `win` frames of it. Much more reliable than re-detecting cuts from scratch, which misses
     cuts between similar-looking shots and during camera moves. Returns (found cut times, missing cut times)."""
-    d, fps = frame_diffs(video); found, missing = [], []
+    from cuttoedit.engine.judge import _pairs
+    d, fps = frame_diffs(video)
+    planned = list(planned)
+    candidates = set()
     for c in planned:
         i = int(round(c * fps))
-        if i <= 0 or i >= len(d): missing.append(c); continue
-        a, b = max(1, i - win), min(len(d), i + win + 1); k = a + int(np.argmax(d[a:b]))
+        if i <= 0 or i >= len(d): continue
+        a, b = max(1, i - win), min(len(d), i + win + 1)
         around = np.concatenate([d[max(1, i - 12):a], d[b:i + 13]])
         base = float(np.median(around)) if len(around) else 0.0
-        if d[k] >= max(4.0, 2.2 * base + 1.5): found.append(round(k / fps, 3))
-        else: missing.append(c)
-    return found, missing
+        threshold = max(4.0, 2.2 * base + 1.5)
+        for k in range(a, b):
+            # Keep distinct peaks when adjacent windows share their strongest hit.
+            if d[k] >= threshold and d[k] > d[k-1] and (k+1 == len(d) or d[k] >= d[k+1]):
+                candidates.add(k)
+    targets = [(c*fps, "cut", {}) for c in planned]
+    peaks = [(f, "cut", {}) for f in sorted(candidates)]
+    pairs = _pairs(targets, peaks, win+.500001)
+    found = [round(peaks[pairs[i]][0]/fps, 3) for i in sorted(pairs)]
+    return found, [c for i,c in enumerate(planned) if i not in pairs]
 
 
 def _finish_of(video, n=8):
@@ -572,14 +582,6 @@ def match_cuts(want, got, tol=0.1):
     return sc, len(used_w)
 
 
-TRANS_FAMILY = {"dissolve": "mix", "blend": "mix", "mask": "mask", "dip_to_black": "dip", "flash": "flash", "punch_in": "zoom",
-                "punch_out": "zoom", "zoom_in": "zoom", "zoom_out": "zoom", "whip_left": "whip", "whip_right": "whip",
-                "whip_up": "whip", "whip_down": "whip"}
-PLAN_FAMILY = {"dissolve": "mix", "blend": "mix", "spin_blend": "mix", "mask": "mask", "dark_wipe": "mask", "light_sweep": "mask",
-               "dip": "dip", "flash": "flash", "punch_in": "zoom", "zoom_in": "zoom", "zoom_out": "zoom", "whip_left": "whip",
-               "whip_right": "whip", "streak": "whip"}
-
-
 def closeness(tl, got, plan=None, mode="montage"):
     """How close the edit is to the reel, 0-100 per part, plus the biggest thing to fix first. Honest by design:
     every reel cut needs its OWN cut in the edit (one-to-one, within ~3 frames), so one cut can't count twice."""
@@ -595,12 +597,11 @@ def closeness(tl, got, plan=None, mode="montage"):
     rel = float(np.median(np.abs(gq - rq) / np.maximum(rq, 1 / 30)))
     parts["rhythm"] = round(100 * (min(len(gs), len(rr)) / max(len(gs), len(rr))) * max(0.0, 1 - min(1.0, rel)))
     # transitions: where the reel mixes, wipes, whips or flashes, does the edit do the same kind of thing?
-    want = [(t, TRANS_FAMILY[s.get("in")]) for t, s in zip(rc, tl["shots"][1:]) if s.get("in") in TRANS_FAMILY]
-    if want and plan is not None:
-        have = [(x["t"], PLAN_FAMILY.get(x.get("type"))) for x in plan.get("transitions", [])] + \
-               [(x["t0"], "flash") for x in plan.get("fx", []) if x.get("type") == "flash"]
-        ok = sum(1 for t, fam in want if any(abs(t - h) < .2 and f_ == fam for h, f_ in have))
-        parts["transitions"] = round(100 * ok / len(want))
+    if plan is not None:
+        from cuttoedit.engine.judge import _trans
+        score = _trans(tl, rc, plan, k, win=.2)
+        if score is not None:
+            parts["transitions"] = score
     # colour: Lab distance between the reel and the result (0 = identical; 30+ = clearly different)
     if tl.get("colour_target") and got.get("colour"):
         parts["colour"] = round(max(0, 100 - 1.6 * _lab_dist(tl["colour_target"], got["colour"])))

@@ -11,6 +11,7 @@ import cv2, numpy as np
 from mcp.server.mcpserver import MCPServer, Image
 from mcp.server.mcpserver.exceptions import ToolError
 from cuttoedit import env
+from cuttoedit.engine import effects
 
 REFERENCE_BRIEF = "Treat 'make mine like this', 'replicate as is', 'same edit' or footage plus a reference as a complete editing request. Use supplied files. Ask only for missing footage, a missing reference or unclear file roles. Skip style, music, script and technical questions. For local files call auto_edit(video_path, reference_path). For a link use clone_reel then remake_reel with the supplied clips. Inspect the storyboard against the reference for shot intent, timing, crop, headroom, captions and motion. Fix weak moments and unintended face cuts before presenting it. Keep intentional detail shots. Disclose unresolved differences and wait for storyboard approval. Respect explicit guided or analysis-only requests."
 
@@ -262,6 +263,7 @@ def _prepare_plan(plan, words, project_dir=None):
     p = {**base, **{k: v for k, v in plan.items() if k != "theme"}}
     if "theme" in base: p["theme"] = base["theme"]
     elif "theme" in plan: p["theme"] = plan["theme"]
+    effects.validate(p)
     warn = []
     for c in p.get("cards", []):
         if c.get("type") not in ("statement", "stat", "compare", "list", "custom", "counter", "collapse", "sun_city", "scale",
@@ -284,6 +286,9 @@ def _plan_arg(d, plan, note="plan from the AI"):
     from cuttoedit import planstore as ps
     if isinstance(plan, str) and plan.strip(): plan = json.loads(plan)
     if plan:
+        if "effect_version" in plan:
+            words = d / "words.json"
+            _prepare_plan(plan, json.loads(words.read_text()) if words.exists() else [], d)
         cur = ps.load(d)
         if cur is not None and json.dumps(cur, sort_keys=True) == json.dumps(plan, sort_keys=True): return cur, ps.version(d)
         v = ps.save(d, plan, note); c = _choices(d); c["plan_at"] = time.time()
@@ -326,7 +331,7 @@ def check_task(task_id: str):
 def get_playbook() -> str:
     """The editing playbook: workflow, plan JSON format, every component with examples, pacing and quality rules.
     Read it before planning an edit."""
-    return (env.PKG / "playbook.md").read_text(encoding="utf-8")
+    return (env.PKG / "playbook.md").read_text(encoding="utf-8") + "\n\n" + effects.playbook()
 
 
 CLONE_STEPS = (
@@ -490,14 +495,13 @@ def _apply_transition_locks(trans, fx, starts, tlocks, prev):
                 for x in prev.get("fx", []):
                     if x.get("type") == "flash" and abs(x["t0"] - pc) < .12: fx.append({**x, "t0": round(x["t0"] - pc + tc, 3), "t1": round(x["t1"] - pc + tc, 3)})
         elif ty not in ("cut", "keep", "none"):
-            t2, f2, _ = _remake_plan_bits({}, [(tc, ty if ty not in MIX_DUR_TYPES else ty, {})])
+            t2, f2, _ = _remake_plan_bits({}, [(tc, ty, {})])
             if not t2 and not f2 and ty in MIX_DUR_TYPES: t2 = [{"t": round(tc, 3), "type": ty}]
             trans.extend(t2); fx.extend(f2)
     trans.sort(key=lambda x: x["t"])
 
 
-MIX_DUR_TYPES = {"punch_in", "portal", "cutout_pop", "spin_blend", "streak", "dark_wipe", "light_sweep", "nest", "freeze_flash",
-                 "dissolve", "mask", "blend", "dip"}
+MIX_DUR_TYPES = set(effects.MIX_DUR)
 
 
 def _build_checked(slots, scans, base, work, tl, plan_bits, target=None, strength=.85):
@@ -713,10 +717,9 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
         "compare_with_reel(project_id, ref_id) - it shows the side-by-side with the final closeness score.\n"
         "Never put the reel's footage, logo or the creator's face in it - the user's clips replace every shot. The reel's own "
         "music plays by default (music='reel'); render with music='auto' and it is used - don't add it again.\n"
-        "TIMING IS ALREADY FRAME-EXACT: the montage is cut on the reel's shot lengths to the frame and the self-check confirms "
-        "each cut on the real picture. Never rebuild, re-time or re-measure the montage yourself with scripts or ffmpeg - "
-        "if a score part is low, follow its fix_first tip with this tool's own options (more clips, colour_strength, "
-        "length_s) or simply carry on: a missing cut between two similar moments is not a timing error.")
+        "The transition score checks the plan. Inspect preview motion, timing and any skipped or unsupported "
+        "effects before approval. Preserve locks and disclose unresolved differences. Use compare_with_reel "
+        "after rendering to check the final file.")
     body = out.split("NEXT:")[0]
     body = "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("{\"source\""))   # no internal file paths
     return json.dumps(head, indent=1) + "\n\n" + body + "\n" + steps
@@ -1608,10 +1611,12 @@ def _compare_impl(project_id: str, plan: dict | None, ref_id: str) -> list:
                 planned = [f["t"] for f in (p.get("camera", {}).get("framings") or [])[1:]] if rj.get("mode") == "talking" else got["cuts"]
             score = J.judge(tl, p, planned, vis, got, rj.get("mode", "montage"))
             score["measured_on"] = "final video" if outp.is_file() else "prepared clips (render for the final score)"
-            rj["final_check"] = {k_: score[k_] for k_ in ("score", "parts")}; (d / "remake.json").write_text(json.dumps(rj))
+            rj["final_check"] = {k_: score[k_] for k_ in ("score", "parts", "transition_report")}; (d / "remake.json").write_text(json.dumps(rj))
         except Exception as e:
             score = {"error": str(e)[:120]}
-    return [json.dumps({"warnings": warn, "closeness": score, "visual_quality": None, "verification_coverage": None, "note": "Top: the reel. Bottom: the user's clip with your plan at the same "
+    checks = out / "effect_checks.json"
+    preview = json.loads(checks.read_text()) if checks.is_file() else None
+    return [json.dumps({"preview_effects": preview, "warnings": warn, "closeness": score, "visual_quality": None, "verification_coverage": None, "note": "Top: the reel. Bottom: the user's clip with your plan at the same "
                         "points. Compare caption look/size/position, framing, graphics density, colour. Show it and ask "
                         "'Does this look like the reel? Anything to change?'"}), Image(data=buf.tobytes(), format="jpeg")]
 
@@ -1979,6 +1984,10 @@ def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, f
     else:
         lines = [f"#{n} {t:.1f}s redrawn" for n, t in sel]
         head = f"UPDATED FRAMES (plan v{ver}) - show them and ask if it's right now.\n"; tail = ""; cols = min(4, len(sel))
+    evidence = out / "effect_checks.json"
+    if evidence.is_file():
+        report = json.loads(evidence.read_text())
+        tail += "\n" + report["scope"] + " — " + json.dumps(report["counts"])
     return [head + "\n".join(lines) + tail + ("\nwarnings: " + "; ".join(warn) if warn else ""), _grid(stills, w=240, cols=cols)]
 
 
@@ -2236,6 +2245,8 @@ def _render_job(jid, d, p, holds, music, output):
         plan_path.write_text(json.dumps(p))
         J["stage"] = "rendering frames"; total = int(dur * 30)
         def prog(line):
+            if line.startswith("effect_checks "):
+                J["compositor_visibility"] = json.loads(line.split(" ", 1)[1])
             m = re.match(r"frame (\d+)/(\d+)", line)
             if m: J["progress"] = f"{m.group(1)}/{m.group(2)} frames"
         _run("compose", src, plan_path, d / "master.mp4", stream=prog)

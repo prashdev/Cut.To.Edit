@@ -14,6 +14,7 @@ usage: python -m cuttoedit.engine.study ref.mp4 out_dir"""
 import sys, os, re, json, subprocess, numpy as np, cv2
 from cuttoedit.env import ffmpeg as _ff, duration as _dur, FACE_MODEL, PARAKEET_DIR
 from cuttoedit.engine.beats import beat_times
+from cuttoedit.engine.effects import study_record
 
 FF = _ff()
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); os.makedirs(f"{out}/stills", exist_ok=True)
@@ -578,4 +579,6 @@ res = {
     "images": images, "stills": stills, "timeline": timeline,
 }
 _j = lambda o: o.item() if hasattr(o, "item") else str(o)
+with open(f"{out}/effects.v1.json", "w") as stream:
+    json.dump(study_record(transitions, fps), stream, default=_j)
 json.dump(res, open(f"{out}/analysis.json", "w"), indent=1, default=_j); print(json.dumps(res, default=_j))
