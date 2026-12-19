@@ -54,6 +54,8 @@ def review(server,pid,rid,group,video,repair,commit,version):
     report = dict(project=pid, reference=rid, version=current, plan_digest=digest(plan),
                   study_digest=digest(tl), planned={}, preview={}, export=None, trials=[])
     report["planned_flashes"] = v.flashes(tl,plan.get("fx",[]),30,total,planned_fx=True)
+    if plan.get("remake_of")==rid and not slots.read(d):
+        report["flash_trial"] = v.flash_proposal(tl,plan,total)
     grids = v.grids(tl)
     for grid in grids:
         report["planned"][grid["id"]] = v.planned(plan,tl,grid)

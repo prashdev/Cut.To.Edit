@@ -494,3 +494,11 @@ edit_slots(action="inspect") first. Author constraints only when requested.
 Supply expected_version and revision, choose slot by ID and use repair with
 commit=false for a silent motion preview. Commit only the requested change,
 show a fresh storyboard and obtain approval. Do not silently release locks.
+
+For layered remakes, verify_reference compares planned and observed grid
+behavior. Discuss mismatches and unverified sections separately. Trial a repair
+before committing. Use transition_recipe for reviewed data-only layer recipes.
+For requested strict grid checks run reference_preflight after reviewing the
+full storyboard. Do not disable a failed check without user agreement.
+Recheck after changes. Approval is still required. Later full-screen flashes
+are advisory. Do not automatically add rapid flashes.

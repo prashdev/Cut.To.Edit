@@ -2251,7 +2251,7 @@ def colors_from_image(image_path: str, count: int = 5) -> str:
     return "Main colours (most used first):\n" + "\n".join(cols[:count + 2]) + "\nSuggest: the strongest 'colour' as accent, a second one as card/highlight; keep text white or near-black for readability."
 
 
-def _render_job(jid, d, p, holds, music, output):
+def _render_job(jid, d, p, holds, music, output, gate=None):
     J = JOBS[jid]
     try:
         src, plan_path = d / "cut.mp4", d / "plan.json"; plan_path.write_text(json.dumps(p))
@@ -2304,8 +2304,14 @@ def _render_job(jid, d, p, holds, music, output):
             if m: J["progress"] = f"{m.group(1)}/{m.group(2)} frames"
         _run("compose", src, plan_path, d / "master.mp4", stream=prog)
         J["stage"] = "encoding for upload"
+        encoded = output if gate is None else output.with_name(".review-" + uuid.uuid4().hex + ".mp4")
         subprocess.run([env.ffmpeg(), "-v", "error", "-y", "-i", str(d / "master.mp4"), "-c:v", "libx264", "-preset", "medium", "-crf", "21",
-                        "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(output)], check=True)
+                        "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(encoded)], check=True)
+        if gate is not None:
+            J["stage"] = "verifying encoded grid"
+            J["staged_file"] = str(encoded)
+            reference_gate.publish(sys.modules[__name__],d,gate,encoded,output,J)
+            J.pop("staged_file")
         J.update(stage="done", output=str(output), duration=round(env.duration(output), 2), seconds=round(time.time() - J["started"]))
         try:                                     # frame-accuracy check for cut-map edits (remakes, presets)
             rj = json.loads((d / "remake.json").read_text()) if (d / "remake.json").exists() else {}
@@ -2411,6 +2417,10 @@ def _queue_render(d,meta,plan,holds,music,output_path):
         return "NOT RENDERED - Review the retimed cut before adding frame-based layers."
     if "layer_stack" in p and layers.fingerprints(p["layer_stack"], d) != _choices(d).get("layer_hashes"):
         return "NOT RENDERED - Layer media changed. Review a full storyboard before exporting."
+    try:
+        gate = reference_gate.check(sys.modules[__name__],d,plan,p)
+    except (ValueError, OSError, KeyError) as exc:
+        return "NOT RENDERED - " + str(exc)
     if music == "auto" and p.get("music_choice") == "none": music = "none"
     if music not in ("auto", "none") and not (d / "song.json").exists():
         return ("NOT RENDERED - that's the user's own song, and Cut To Edit must LISTEN to it before editing, not lay it "
@@ -2427,7 +2437,7 @@ def _queue_render(d,meta,plan,holds,music,output_path):
     if (d / "remake.json").exists():                       # remember where the remake lands, for its final self-check
         rj = json.loads((d / "remake.json").read_text()); rj["output"] = str(output); (d / "remake.json").write_text(json.dumps(rj))
         if rj.get("ref_id"): JOBS[jid]["after"] = "This is a reel remake: when done, call compare_with_reel(project_id, ref_id) for the final side-by-side and closeness score."
-    threading.Thread(target=_render_job, args=(jid, d, p, hl, music, output), daemon=True).start()
+    threading.Thread(target=_render_job, args=(jid, d, p, hl, music, output, gate), daemon=True).start()
     return json.dumps({"job_id": jid, "warnings": warn, "note": "rendering takes roughly 20-60 s per second of video; call render_status(job_id) - it waits up to ~40 s for progress, so call it again only when it says so"})
 
 
@@ -2449,6 +2459,8 @@ from cuttoedit import reference_review
 reference_review.register(sys.modules[__name__])
 from cuttoedit import recipes
 recipes.register(sys.modules[__name__])
+from cuttoedit import reference_gate
+reference_gate.register(sys.modules[__name__])
 auto_edit.register(sys.modules[__name__])
 animation_match.register(sys.modules[__name__])
 learned_style.register(sys.modules[__name__])

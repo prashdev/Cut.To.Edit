@@ -83,6 +83,9 @@ def flashes(timeline, events, fps, count, first=0, planned_fx=False):
     """Match each flash at most once, preferring exact onsets."""
     refs = [x for x in timeline["events_v2"] if x["kind"] == "full_flash"]
     key = "t0" if planned_fx else "t"
+    if planned_fx:
+        events = [dict(x,type=x.get("type","flash"),t1=x.get("t1",x["t0"]+.12))
+                  for x in events if x.get("type","flash")=="flash"]
     found = sorted((x for x in events if x.get("type" if planned_fx else "kind") ==
                     ("flash" if planned_fx else "full_flash")), key=lambda x:x[key])
     pairs = {}
@@ -120,3 +123,22 @@ def inspect_file(timeline, path):
                 extra_grids=[g for g in observed["compounds"] if g["kind"]=="grid_reveal"
                              and not any(r["t"] <= g["t"]+1/fps and g["t"] < r["end_t"]
                                          for r in grids(timeline))])
+
+
+def flash_proposal(timeline, plan, total):
+    """Suggest an explicit edit_plan operation for single-frame hits on a 30fps timeline."""
+    refs = [x for x in timeline["events_v2"] if x["kind"]=="full_flash"]
+    if not refs:
+        return None
+    if any(t.get("type")=="flash" for t in plan.get("transitions",[])):
+        return dict(status="review",reason="Transition flashes may overlap")
+    fx = [x for x in plan.get("fx",[]) if x.get("type","flash")!="flash"]
+    last = -1
+    for ref in refs:
+        n = round(ref["t"]*30)
+        if n<=last+1 or n+1>=total or ref["end_frame"]-ref["frame"]!=1:
+            return dict(status="review",reason="Unsupported duration, boundary or overlapping hits")
+        fx.append(dict(type="flash",t0=n/30,t1=(n+.99)/30,strength=.85))
+        last=n
+    return dict(status="proposal",operation={"set":"fx","value":fx},
+                scope="Replaces all ordinary flash FX. Review timing and intensity before use.")
