@@ -7,6 +7,7 @@ Layers per frame: graded footage -> 'back' graphics -> person cut-out -> dot gri
 then whip-blur transitions, punch-in zooms, and an audio mix of voice + SFX."""
 from cuttoedit.env import FACE_MODEL as _FACE, FACE_URL as _FACE_URL, ffmpeg as _ff, duration as _dur, HOME as _HOME, PARAKEET_DIR as _PK, SEG_MODEL as _SEG, SFX as _SFXDIR, chrome as _chrome
 FF = _ff()
+from cuttoedit.engine.layers import Compositor
 from cuttoedit.engine.effects import MIX_DUR, REGISTRY, Visibility, schedule
 import sys, json, subprocess, numpy as np, cv2, os
 from playwright.sync_api import sync_playwright
@@ -722,7 +723,9 @@ _FREEZE = {}
 MASK_JS = plan.get("caption_style") in ("th", "pod") or any(c.get("style") in ("th", "pod") for c in plan.get("captions", [])) \
     or any(o.get("type") == "ring" for o in plan.get("overlays", [])) or plan.get("mask_js")
 from contextlib import nullcontext
-with (nullcontext() if REUSE else sync_playwright()) as pw:
+stack = plan.get("layer_stack")
+layer_context = Compositor(stack, src, FPS) if stack is not None else nullcontext()
+with layer_context as compositor, (nullcontext() if REUSE else sync_playwright()) as pw:
   if not REUSE:
     br = pw.chromium.launch(executable_path=_chrome(), args=["--force-color-profile=srgb","--disable-sync","--no-first-run","--disable-background-networking","--disable-component-update"])
     pg = br.new_page(viewport={"width": W, "height": H})
@@ -832,6 +835,8 @@ with (nullcontext() if REUSE else sync_playwright()) as pw:
             comp = comp * (1 - _WIN['sh']) ; comp = comp * (1 - _WIN['m']) + _WIN['c'] * _WIN['m']
         comp = comp * (1 - mk) + subj * mk                    # person stays in front of 'back' graphics
         comp = np.clip(comp + dot[..., None] * (1 - mk) * (0.5 if plan.get("bg_dim") else 1), 0, 1)
+        if compositor is not None:
+            comp = compositor.render(comp, fi)
         BAND = bool((plan.get("frame") or {}).get("aspect"))
         if BAND: comp = band_frame(transitions_post(fx_post(comp, t, fi), t, mk, fi))      # flashes/negatives stay inside the band
         fc, fa = layer(t, "front")

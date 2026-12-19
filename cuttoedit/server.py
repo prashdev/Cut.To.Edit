@@ -11,7 +11,7 @@ import cv2, numpy as np
 from mcp.server.mcpserver import MCPServer, Image
 from mcp.server.mcpserver.exceptions import ToolError
 from cuttoedit import env
-from cuttoedit.engine import effects, regional
+from cuttoedit.engine import effects, regional, layers
 
 REFERENCE_BRIEF = "Treat 'make mine like this', 'replicate as is', 'same edit' or footage plus a reference as a complete editing request. Use supplied files. Ask only for missing footage, a missing reference or unclear file roles. Skip style, music, script and technical questions. For local files call auto_edit(video_path, reference_path). For a link use clone_reel then remake_reel with the supplied clips. Inspect the storyboard against the reference for shot intent, timing, crop, headroom, captions and motion. Fix weak moments and unintended face cuts before presenting it. Keep intentional detail shots. Disclose unresolved differences and wait for storyboard approval. Respect explicit guided or analysis-only requests."
 
@@ -264,6 +264,8 @@ def _prepare_plan(plan, words, project_dir=None):
     if "theme" in base: p["theme"] = base["theme"]
     elif "theme" in plan: p["theme"] = plan["theme"]
     effects.validate(p)
+    if "layer_stack" in p:
+        layers.validate(p["layer_stack"])
     warn = []
     for c in p.get("cards", []):
         if c.get("type") not in ("statement", "stat", "compare", "list", "custom", "counter", "collapse", "sun_city", "scale",
@@ -286,7 +288,7 @@ def _plan_arg(d, plan, note="plan from the AI"):
     from cuttoedit import planstore as ps
     if isinstance(plan, str) and plan.strip(): plan = json.loads(plan)
     if plan:
-        if "effect_version" in plan:
+        if "effect_version" in plan or "layer_stack" in plan:
             words = d / "words.json"
             _prepare_plan(plan, json.loads(words.read_text()) if words.exists() else [], d)
         cur = ps.load(d)
@@ -564,11 +566,16 @@ def _finish_like(tl, scans):
 
 
 def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, colour_strength=.85, length=None, locks=None, keep_from=None,
-                 song=None):
+                 song=None, layered_grids=False):
     from cuttoedit.engine import remake as R, judge as J
     rd, rm = _ref(ref_id); a = json.loads((rd / "analysis.json").read_text()); tl = a.get("timeline")
     if not tl or not tl.get("shots"):
         raise ValueError("this reel was studied by an older version of Cut To Edit - study it again with clone_reel, then remake")
+    if layered_grids:
+        if mode == "talking" or locks or keep_from or song or length:
+            raise ValueError("Layered grids require an unlocked montage at original reference timing")
+        tl = layers.montage_timeline(tl)
+        mode = "montage"
     names = clips if isinstance(clips, list) else [x for x in re.split(r"\s*\|\s*|\n", str(clips)) if x.strip()]
     srcs = [_resolve_video(n) for n in names]
     if not srcs: raise ValueError("tell me which clips to use (file names in Downloads)")
@@ -609,7 +616,7 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
     elif reel_sound is not None and mode == "montage":     # a new length on a beatless reel sound: scale, start at 0
         song_st = 0.0
     if mode == "montage":
-        slots = R.plan_slots(tl, scans, None if song_m else (bpm if (music != "none" or snap) else None), snap, None if song_m else length, locks=foot)
+        slots = R.plan_slots(tl, scans, None if song_m or layered_grids else (bpm if (music != "none" or snap) else None), snap, None if song_m else length, locks=foot)
         fixes += slots[0].get("notes", [])
         base = work / "remake.mp4"; strength = float(colour_strength)
         planned = [round(float(x), 3) for x in np.cumsum([sl["d"] for sl in slots])[:-1]]   # where we cut, to the frame
@@ -685,6 +692,9 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
     else: plan["music_bpm"] = bpm
     if cap_y: plan["caption_y_hint"] = cap_y
     plan["cut_times"] = [b[0] for b in bounds]
+    if layered_grids:
+        plan["layer_stack"] = layers.montage_stack(tl, plan["cut_times"], got["dur"], slots=slots)
+        chk["grid_layers"] = len(plan["layer_stack"]["layers"])
     ch = _choices(d)
     ch.update({"style": ch.get("style") or f"remake:{ref_id}", "font": ch.get("font") or "template",
                "colors": ch.get("colors", []), "media": ch.get("media") or "own clips", "extras": ch.get("extras") or "none"})
@@ -692,6 +702,8 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
     (d / "choices.json").write_text(json.dumps(ch))
     if "regional_clock" in tl:
         chk["regional"] = regional.summary(tl)
+        if layered_grids:
+            chk["regional"]["scope"] = "Grid layers compiled. The plan score excludes their visual fidelity."
     (d / "remake.json").write_text(json.dumps({"ref_id": ref_id, "mode": mode, "work": str(work), "check": chk, "fixes": fixes,
                                               "music": music, "bpm": bpm, "cuts": [b[0] for b in bounds],
                                               "starts": [0.0] + [b[0] for b in bounds], "trans": trans, "fx": fx,
@@ -735,12 +747,13 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
 @mcp.tool()
 def remake_reel(ref_id: str, clips: str | list[str], mode: str = "auto", music: str = "reel", colour_match: bool = True,
                 colour_strength: float = 0.85, length_s: float | None = None, locks: list[dict] | None = None,
-                keep_from: str | None = None, song: str | None = None):
+                keep_from: str | None = None, song: str | None = None, layered_grids: bool = False):
     """Remake a studied reel (clone_reel / analyze_reference first) on the user's OWN clips - any footage: phone, camera,
     drone, b-roll or talking to camera. Copies the reel's timeline shot by shot (each shot's length, how it starts -
     cut/whip/zoom/flash - the camera move, when text appears and where), matches the colour of every clip to the reel and
     to each other, and lines cuts up with the beat of our soundtrack like the reel does. Self-checks the result against
     the reel before you show anything and returns a 0-100 closeness score.
+    layered_grids=True compiles detected grid reveals on an unlocked original-timing montage.
     clips = file names in Downloads (several allowed). mode = "auto" (talking-to-camera reels + a talking clip keep the
     user's speech; otherwise a montage that fills each shot with their best moments), "montage" or "talking".
     music = "reel" (DEFAULT: the reel's OWN music at the same timing - an exact clone: their clips cut where the reel cuts,
@@ -753,7 +766,7 @@ def remake_reel(ref_id: str, clips: str | list[str], mode: str = "auto", music: 
     listened to first and the reel's cuts are moved onto its beats (pass it here - never add a song only at render).
     May return a pending task_id: then call check_task."""
     rd, _ = _ref(ref_id)
-    if (rd/"layout.json").exists() and mode=="auto" and not (locks or keep_from or song or length_s):
+    if not layered_grids and (rd/"layout.json").exists() and mode=="auto" and not (locks or keep_from or song or length_s):
         info=json.loads((rd/"layout.json").read_text())
         names=clips if isinstance(clips,list) else [x.strip() for x in re.split(r"[|\n]",clips) if x.strip()]
         sound=rd/"sound.m4a" if music=="reel" and (rd/"sound.m4a").is_file() and SANDBOX is None else None
@@ -761,7 +774,7 @@ def remake_reel(ref_id: str, clips: str | list[str], mode: str = "auto", music: 
         return _bounded("matching the panel layout", auto_edit.serialized, director.run,
                         sys.modules[__name__],names,None,None,None,track,None,None,(info,sound,None))
     return _bounded("remaking the reel on your clips", _remake_impl, ref_id, clips, mode, music, colour_match, colour_strength,
-                    length_s, locks, keep_from, song)
+                    length_s, locks, keep_from, song, layered_grids)
 
 
 def _check_footage_impl(ref_id, clips):
@@ -1631,9 +1644,13 @@ def _compare_impl(project_id: str, plan: dict | None, ref_id: str) -> list:
             else:
                 got = R.measure(vid); vis = None
                 planned = [f["t"] for f in (p.get("camera", {}).get("framings") or [])[1:]] if rj.get("mode") == "talking" else got["cuts"]
+            if rj.get("ref_id") == ref_id and (rj.get("check") or {}).get("grid_layers"):
+                tl = layers.montage_timeline(tl)
             score = J.judge(tl, p, planned, vis, got, rj.get("mode", "montage"))
             if "regional_clock" in tl:
                 score["regional"] = regional.summary(tl)
+                if p.get("layer_stack"):
+                    score["regional"]["scope"] = "Source observations only. Layer fidelity is not scored."
             score["measured_on"] = "final video" if outp.is_file() else "prepared clips (render for the final score)"
             rj["final_check"] = {k_: score[k_] for k_ in ("score", "parts", "transition_report")}; (d / "remake.json").write_text(json.dumps(rj))
         except Exception as e:
@@ -1949,6 +1966,13 @@ def _beats(p, words, limit):
         out.append((t, what, list(paths)))
     if len(out) > limit:
         keep = [out[0]] + sorted(sorted(out[1:-1], key=lambda x: -len(x[1]))[:limit - 2], key=lambda x: x[0]) + [out[-1]]; out = sorted(keep, key=lambda x: x[0])
+    if p.get("layer_stack"):
+        items = p["layer_stack"]["layers"]
+        first = min(item["start"] for item in items)
+        last = max(item["end"] for item in items if item["start"] == first)
+        samples = sorted({first, (first+last-1)//2, last-1})
+        extra = [(f/30, "Layer preview", ["layer_stack"]) for f in samples]
+        out = sorted(extra + [b for b in out if round(b[0]*30) not in samples][:limit-len(extra)])
     return [(round(t, 2), w, said(t), paths) for t, w, paths in out]
 
 
@@ -1959,6 +1983,9 @@ def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, f
         return director.review(sys.modules[__name__],project_id)
     plan, ver = _plan_arg(d, plan, "storyboard")
     p, warn = _prepare_plan(plan, words, d); pp = d / "plan_storyboard.json"; pp.write_text(json.dumps(p))
+    layer_hashes = layers.fingerprints(p["layer_stack"], d) if "layer_stack" in p else None
+    if frames and layer_hashes and _choices(d).get("layer_hashes") != layer_hashes:
+        raise ValueError("Layer media changed. Review a full storyboard.")
     beats = _beats(p, words, max(4, min(16, max_frames)))
     if (d/"automatic.json").exists():
         end=max(0,meta["duration"]-1/30)
@@ -1992,6 +2019,8 @@ def _storyboard_impl(project_id: str, plan: dict | None, max_frames: int = 12, f
         cv2.putText(im, f"#{n}  {t:.1f}s", (18, 85), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (255, 255, 255), 4, cv2.LINE_AA)
         cv2.imwrite(str(f), im)
     ch = _choices(d); ch["storyboard_at"] = time.time(); ch["storyboard_version"] = ver
+    if layer_hashes:
+        ch["layer_hashes"] = layer_hashes
     if not frames: ch["storyboard_full_at"] = ch["storyboard_at"]; ch["pending_frames"] = []
     elif isinstance(ch.get("pending_frames"), list):
         ch["pending_frames"] = [n for n in ch["pending_frames"] if n not in [x for x, _ in sel]]
@@ -2378,6 +2407,10 @@ def _queue_render(d,meta,plan,holds,music,output_path):
         return ("NOT RENDERED - the guided questionnaire isn't finished. Do these first, one question per message, and "
                 "record each answer with save_choices:\n- " + "\n- ".join(missing))
     p, warn = _prepare_plan(plan, words, d); hl = _resolve(holds or [], words)
+    if "layer_stack" in p and hl:
+        return "NOT RENDERED - Review the retimed cut before adding frame-based layers."
+    if "layer_stack" in p and layers.fingerprints(p["layer_stack"], d) != _choices(d).get("layer_hashes"):
+        return "NOT RENDERED - Layer media changed. Review a full storyboard before exporting."
     if music == "auto" and p.get("music_choice") == "none": music = "none"
     if music not in ("auto", "none") and not (d / "song.json").exists():
         return ("NOT RENDERED - that's the user's own song, and Cut To Edit must LISTEN to it before editing, not lay it "

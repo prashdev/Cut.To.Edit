@@ -117,3 +117,90 @@ For exact legacy comparisons use the same Python hash seed on both revisions,
 normalize the study output directory and omit only the three added fields.
 The existing text-style estimator may break equal-frequency colour ties differently
 between Python processes. No changes to that estimator are required.
+
+## PR 3 • Opt-in compositing
+
+Set `layered_grids=true` in remake_reel or auto_edit to compile complete
+grid_reveal groups from a PR2 study. This explicitly selects montage editing.
+The existing APIs default to false. Local reference audio requires
+`music="reference"` in auto_edit. The compiler keeps the original timeline
+rather than snapping the grid to another track. It rejects locks, a replacement
+song, duration overrides and explicit static panel choices in this mode.
+A new study is needed for projects without regional evidence.
+
+The compiler combines a soft boundary inside the reveal into its underlying
+shot before picking footage. It rejects conflicting hard cuts. It uses
+independent time windows from the graded montage, assigning longest layers
+first, preferring different shots and avoiding the start of raw takes when
+possible. If few eligible shots exist some windows may repeat. Subject and
+outfit similarity are not evaluated. The plan score does not certify the grid.
+
+The PR2 order drives the reveal. Each flash is mapped from the measured
+timestamp to the nearest output frame and lasts one frame. Each tile exits
+on the next frame. If two flashes collapse onto one output frame, compilation
+stops with a conflict. There is no hidden change to the project's 30 fps clock.
+
+### Authoring a stack directly
+
+Add this fragment to a plan. The layer is composited over the moving picture,
+after the legacy picture layout and behind front graphics and captions.
+Later entries win equal z ties. No layer audio is mixed.
+
+```json
+{
+  "layer_stack": {
+    "version": 1,
+    "layers": [
+      {
+        "id": "detail",
+        "asset": "project",
+        "in_s": 2.4,
+        "speed": 1,
+        "start": 0,
+        "end": 24,
+        "z": 1,
+        "rect": [0, 0, 0.5, 0.5],
+        "crop": [0, 0, 1, 1],
+        "rotation": 0,
+        "opacity": 1,
+        "mask": "rect",
+        "keys": [
+          {"frame": 15, "rect": [0.5, 0, 0.5, 0.5], "rotation": 5, "opacity": 0.85}
+        ],
+        "flash": 23
+      }
+    ]
+  }
+}
+```
+
+* Assets are the normalized project video or plain names in project/media.
+  Use constant-rate MP4, MOV, MKV, M4V or WebM, or 8-bit PNG, JPEG or WebP.
+  For variable-rate clips, normalize to constant cadence before binding.
+  Independent readers seek by nominal frame rate. Speed zero holds a frame.
+* Frame bounds and keyframe positions are integers on the output timeline.
+  Each animated property interpolates linearly between its own keys. Rect
+  controls position and size. Crop selects the source region, center-covered
+  without stretching. Rotation uses degrees around the rectangle center.
+  Masks are rect or ellipse and preserve embedded image transparency.
+* Limits are 256 layers and 16 active at once. Short reads fail explicitly.
+  Frame-based layers cannot be combined with post-approval pause insertion.
+  Media hashes are saved with the storyboard and rechecked before export.
+  A revision requires review through the normal storyboard flow.
+* The core Compositor accepts another fps for isolated tests. The native
+  GRWM sample used the PR2 grid_stack compiler and manually cropped moving
+  assets at the reference cadence. The automatic sample uses the normal
+  30 fps renderer and project shot windows from two selected raw clips.
+
+### Repeat the checks
+
+```sh
+python -m unittest scripts.reference_tests scripts.composition_tests scripts.style_tests scripts.effect_tests scripts.regional_tests scripts.layer_tests
+PYTHONPATH=. python scripts/grid_render_check.py /path/to/analysis.json /path/to/opening.mp4
+```
+
+The opening must begin at project time zero. The check decodes the output,
+runs the existing regional detector, and checks dimensions, order, direction,
+flash frames and first clear frame. This is a detector-based check, not an
+independent visual quality score. A separate generated-pixel test checks each
+tile against its expected source and the changing background on every frame.

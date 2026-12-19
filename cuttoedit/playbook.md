@@ -465,3 +465,20 @@ Study the source again if it predates motion measurements. Use extract_motion_st
 Use apply_motion_style with a project, motion profile and strength from 0 to 1. It measures existing base motion before proposing a path and replaces only a prior learned path. A passing dry run returns plan_version. Repeat with expected_version and commit=true to save. Use check_motion_style after the change and correct_motion_style to refine the applied path if the footage changes. Work on one saved plan revision at a time. Always poll check_task for pending results.
 
 This matches the camera on base footage. Subject motion can affect optical flow. Tracking may fail on blank textures, rapid cuts or large moving subjects. Check composition, crops, cutaways, effects and motion in the actual output. Do not assume overlay animation, cut timing or final transitions have been matched.
+
+### Optional moving grid reveals
+
+Use inspect_reference_events to confirm a complete grid_reveal. For an unlocked
+montage at original timing, request layered_grids=true with remake_reel or
+auto_edit. Use music="reference" for the local auto_edit path when the user
+requests the reference track. Keep the returned layer_stack in the plan.
+Review tile choices, the continuous background, flash order and the fully
+revealed shot in the storyboard and motion preview before requesting approval.
+If the reference contains conflicting cuts or unsupported timing, report the
+conflict. Do not discard locks or retime the user's chosen soundtrack.
+
+The optional layer_stack is version 1. Each layer takes id, start and end
+(absolute 30 fps frames, end excluded), asset ("project" or a filename inside
+the project's media directory), in_s, speed, z, rect, crop, opacity, mask,
+rotation, keys and a one-frame flash. Geometry uses normalized [x,y,w,h].
+Animated keys use absolute frame numbers. See REFERENCE_EFFECTS.md for examples.
