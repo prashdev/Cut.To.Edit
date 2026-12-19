@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.0 (2026-12-19): Reference effects and targeted repairs
+
+- Inspect flashes and grid reveals frame by frame. Compare the timing of individual effects with the reference.
+- Build layered montages and track two-panel comparisons through swaps and resizes.
+- Lock shots in a template, preview a repair to one slot and reuse reviewed transition recipes.
+- Optionally check grid effects in previews and encoded output before publishing. Storyboard approval is still required.
+- Five new MCP tools bring the catalog to 83. See [Reference effects](https://github.com/prashdev/Cut.To.Edit/blob/v2.9.0/REFERENCE_EFFECTS.md) for supported workflows and limits.
+
+
 ## 2.8.1 (2026-12-19): Reference-first editing
 
 Share your footage and a reference, then say **“Make mine like this.”** Cut To Edit skips the style questionnaire and checks the reference for a collage, a sequence of shots or a talking video.
