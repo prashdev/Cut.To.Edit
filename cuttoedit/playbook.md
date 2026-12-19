@@ -488,3 +488,9 @@ opt into moving_panels=True on analyze_composition and select_best_shots.
 Use initial reading order for roles and choices. Inspect placement, subjects
 and product visibility before and after swaps or resizes. If matching is
 ambiguous, review the reference with the user. Keep grid reveals on layered_grids.
+
+For a local change on a saved layered montage or Director comparison, call
+edit_slots(action="inspect") first. Author constraints only when requested.
+Supply expected_version and revision, choose slot by ID and use repair with
+commit=false for a silent motion preview. Commit only the requested change,
+show a fresh storyboard and obtain approval. Do not silently release locks.

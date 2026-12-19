@@ -230,3 +230,46 @@ a tracked source. Product and detail checks still need manual review.
 Run python -m unittest discover -s scripts -p '*_tests.py' from the repository.
 scripts/panel_tests.py generates a two-panel example. The GRWM opening is
 a grid reveal and should remain on layered_grids. Use the PR 3 check above.
+
+## PR 5 • Slot templates and targeted repairs
+
+edit_slots is optional. It works on saved layer_stack v1 montages and Director
+compositions. It does not change routing or automatically export. Inspect returns
+the plan version, template revision, count, first 16 IDs, locks and a local
+evidence path. Treat that evidence as private because it includes the full plan.
+Use the returned version and revision on subsequent actions. Revision is null
+until a policy exists.
+
+1. Inspect the project and choose stable IDs. For the GRWM grid the middle-right
+   cell is grid-0-5. For Director use panel-0, panel-1 in initial reading order.
+2. Author with locks listing every slot to keep fixed. Author immediately saves
+   a project-local policy. Re-authoring replaces locks. The active policy
+   protects all plan fields except unlocked visual source and framing fields.
+   Ordinary plan saves and undo also enforce it. Release explicitly to remove
+   the policy before changing pacing, captions, audio or layout.
+3. Use preview with slot and optional absolute frame. Repair with changes and
+   commit=false to inspect a proposed edit. A layer accepts asset (project or
+   local media filename), in_s, crop, opacity and rotation. A panel accepts
+   widen or an indexed clip. A clip replacement uses the best non-overlapping
+   eligible moment. Manually selected or anchored shots need manual review.
+4. Repeat repair with commit=true and matching versions to save. Recheck the
+   storyboard and obtain new approval through the existing project flow.
+   These silent previews cover up to 45 frames at 30 fps before final grading,
+   captions and sound. They cannot approve an export.
+
+Example after inspect and author, replacing the version and revision below
+with the values returned by the project.
+
+    edit_slots(project_id="PROJECT", action="repair", expected_version=1,
+               revision="REVISION", slot="grid-0-5", changes={"in_s":19.4})
+
+The reusable schema 1 constraints in plans/constraints.json contain ordered
+geometry, fixed frame timing, panel roles where present and locks. Author with
+source_project to transfer constraints to an existing compatible plan. The
+destination retains its own sources. Mismatched timing or layout is rejected.
+This is a fixed-layout template. It does not synthesize new effects, retime
+speech, infer rights or change external media. Locks apply to saved plan
+fields, not external file replacement or export-time options. Use normal
+media checks. Release policies before downgrading to an older client.
+
+Run python -m unittest discover -s scripts -p '*_tests.py' from the repository.
