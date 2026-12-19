@@ -482,3 +482,9 @@ The optional layer_stack is version 1. Each layer takes id, start and end
 the project's media directory), in_s, speed, z, rect, crop, opacity, mask,
 rotation, keys and a one-frame flash. Geometry uses normalized [x,y,w,h].
 Animated keys use absolute frame numbers. See REFERENCE_EFFECTS.md for examples.
+
+For a comparison video with two distinct panels and dark gutters throughout,
+opt into moving_panels=True on analyze_composition and select_best_shots.
+Use initial reading order for roles and choices. Inspect placement, subjects
+and product visibility before and after swaps or resizes. If matching is
+ambiguous, review the reference with the user. Keep grid reveals on layered_grids.

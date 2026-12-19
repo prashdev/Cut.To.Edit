@@ -25,7 +25,7 @@ def resolve(server, name):
     return p
 
 
-def layout(server, reference_path, layout_reference=None, roles=None, duration=None):
+def layout(server, reference_path, layout_reference=None, roles=None, duration=None, moving_panels=False):
     p = resolve(server, reference_path)
     video = p if p.suffix.lower() in server.VIDEO_EXT else None
     image = (
@@ -33,7 +33,7 @@ def layout(server, reference_path, layout_reference=None, roles=None, duration=N
         if layout_reference
         else (None if video else p)
     )
-    info = v.read_reference(image, video, v.detector(), roles, duration)
+    info = v.read_reference(image, video, v.detector(), roles, duration, moving_panels)
     return info, video, image
 
 
@@ -234,6 +234,10 @@ def choose(info, scans, choices):
 def indices(total, panels):
     samples = set(np.linspace(0, total - 1, min(31, total), dtype=int).tolist())
     samples.update(min(total - 1, round(p["start"] * total) + 4) for p in panels)
+    for p in panels:
+        for k in p.get("rect_track", []):
+            n = int(np.ceil(k["t"] * total))
+            samples.update(i for i in (n-1,n,n+1) if 0 <= i < total)
     return sorted(samples)
 
 
@@ -253,7 +257,7 @@ def correction(paths, scans, plan, sets=None, replace=True):
         if not r["failed"] or r["manual"]:
             continue
         options = [(panel["pick"], 1.2)]
-        if replace and not panel.get("locked"):
+        if replace and not panel.get("locked") and "rect_track" not in panel:
             if sets is None:
                 _, sets = v.rank(scans, plan["panels"], plan["duration"])
             pool = sets[panel["index"]]
@@ -275,12 +279,18 @@ def correction(paths, scans, plan, sets=None, replace=True):
             trial = copy.deepcopy(panel)
             set_pick(trial, opt, scans, widen)
             times = indices(total, plan["panels"])
+            trial_panels = [trial]
+            target = 0
+            if "rect_track" in trial:
+                target = trial["index"]
+                trial_panels = list(plan["panels"])
+                trial_panels[target] = trial
             test = v.audit(
                 model,
-                [trial],
+                trial_panels,
                 total,
-                zip(times, v.compose(paths, [trial], total, times)),
-            )["panels"][0]
+                zip(times, v.compose(paths, trial_panels, total, times)),
+            )["panels"][target]
             if test["failed"] < best:
                 log.append(
                     dict(
@@ -382,6 +392,7 @@ def samples(plan):
     return sorted(
         set(
             [0.10, 0.28, 0.5, 0.72, 0.91]
+            + [k["t"] for k in plan["panels"][0].get("rect_track", []) if k["settled"] or k["cut"]][:12]
             + [min(0.99, p["start"] + 0.05) for p in plan["panels"]]
         )
     )
@@ -415,6 +426,7 @@ def checked_plan(d, meta, scans):
         raise ValueError(
             "Use select_best_shots or the composition tools for this project"
         )
+    v.panel_motion.validate(plan["panels"])
     for i, p in enumerate(plan["panels"]):
         x, y, w, h = p["rect"]
         if not (
@@ -473,12 +485,13 @@ def start(
     music="none",
     duration=None,
     measured=None,
+    moving_panels=False,
 ):
     from cuttoedit import auto_edit as ae
 
     d, meta, paths, scans = project(server, pid)
     info, video, image = measured or layout(
-        server, reference_path, layout_reference, roles, duration
+        server, reference_path, layout_reference, roles, duration, moving_panels
     )
     if music not in ("none", "auto", "reference") or (
         music == "reference" and not video
@@ -671,12 +684,16 @@ def check_file(path, plan):
         if int(cap.get(7)) != total:
             raise ValueError("Unexpected output frame count")
 
+        extra = set()
+        if any("rect_track" in p for p in plan["panels"]):
+            extra.update(indices(total, plan["panels"]))
+
         def stream():
             for i in range(total):
                 ok, im = cap.read()
                 if not ok:
                     raise ValueError(f"Missing output frame {i}")
-                if i % 3 == 0 or i == total - 1:
+                if i % 3 == 0 or i == total - 1 or i in extra:
                     yield i, im
 
         return v.audit(v.detector(), plan["panels"], total, stream())
@@ -789,11 +806,11 @@ def register(server):
         )
 
     @tool()
-    def analyze_composition(reference_path: str, layout_reference: str | None = None):
+    def analyze_composition(reference_path: str, layout_reference: str | None = None, moving_panels: bool = False):
         """Measure panel rectangles and entrance timing from video or a still layout. Use a black background with visible gutters."""
         return server._bounded(
             "reading panels",
-            lambda: json.dumps(layout(server, reference_path, layout_reference)[0]),
+            lambda: json.dumps(layout(server, reference_path, layout_reference, moving_panels=moving_panels)[0]),
         )
 
     @tool()
@@ -818,6 +835,7 @@ def register(server):
         choices: list[dict] | None = None,
         music: str = "none",
         duration: float | None = None,
+        moving_panels: bool = False,
     ):
         """Build a composition on indexed footage. Optional choices use panel, clip and optional start/end seconds. Saves a revision for approval."""
         return task(
@@ -829,6 +847,8 @@ def register(server):
             choices,
             music,
             duration,
+            None,
+            moving_panels,
         )
 
     @tool()

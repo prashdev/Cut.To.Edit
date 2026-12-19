@@ -204,3 +204,29 @@ runs the existing regional detector, and checks dimensions, order, direction,
 flash frames and first clear frame. This is a detector-based check, not an
 independent visual quality score. A separate generated-pixel test checks each
 tile against its expected source and the changing background on every frame.
+
+## PR 4 • Moving comparisons
+
+Use analyze_composition(reference_path, moving_panels=True) to inspect the
+layout first. Then pass moving_panels=True to select_best_shots on the indexed
+project with the same video. Supply roles and choices in initial reading order.
+A product role keeps the full frame unless you explicitly set a crop anchor.
+Check the storyboard, then use the existing review and approval flow.
+
+This mode requires a pair of visibly distinct panels separated by dark gutters
+throughout, with at least three consistent samples at both ends. Analysis uses
+the existing sampled video clock, so short motions can be missed. Appearance
+matching uses colour distributions, which can be confused by lighting changes
+or similar subjects. Inspect identity manually. Ambiguous observations raise a
+review error. No changes to the default route, static layouts or grid compiler.
+
+Each panel retains a panel_id, its source pick and rect_track entries containing
+normalized timeline position t, canvas rect in pixels, settled and cut flags.
+Resize interpolates between observations. Opposite sides across a cut snap
+to avoid crossing. Fitting may leave black margins. Preview and encoded checks
+sample around changes. Automatic repair may widen the crop but cannot switch
+a tracked source. Product and detail checks still need manual review.
+
+Run python -m unittest discover -s scripts -p '*_tests.py' from the repository.
+scripts/panel_tests.py generates a two-panel example. The GRWM opening is
+a grid reveal and should remain on layered_grids. Use the PR 3 check above.

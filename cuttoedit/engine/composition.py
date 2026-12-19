@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 from cuttoedit import env
+from . import panel_motion
 
 ROLES = (
     "profile",
@@ -179,7 +180,7 @@ def stable_layout(frames):
     return group[len(group) // 2]
 
 
-def read_reference(layout, video, model, roles, duration):
+def read_reference(layout, video, model, roles, duration, moving_panels=False):
     image = layout is not None
     frames = []
     fps = 0
@@ -202,7 +203,14 @@ def read_reference(layout, video, model, roles, duration):
                     frames.append((float(i) / total, cv2.resize(im, (360, 640))))
         finally:
             cap.release()
-    if image:
+    tracks = None
+    if moving_panels:
+        if image or not frames:
+            raise ValueError("Moving panels require a video without a layout override")
+        tracks = panel_motion.measure(frames, rectangles)
+        rects = [[v//3 for v in track[0]["rect"]] for track in tracks]
+        im = frames[0][1]
+    elif image:
         im = cv2.imread(str(layout))
         if im is None:
             raise ValueError("Unreadable layout image")
@@ -266,6 +274,10 @@ def read_reference(layout, video, model, roles, duration):
                 start=round(start, 5),
             )
         )
+    if tracks:
+        for p, track in zip(result, tracks):
+            p.update(panel_id=f"panel-{p['index']}", rect_track=track, rect=track[0]["rect"], start=0.)
+        panel_motion.validate(result)
     if not 0.5 <= float(duration or 8) <= 600:
         raise ValueError("Choose a duration between 0.5 and 600 seconds")
     return dict(
@@ -502,6 +514,8 @@ def track(scan, panel, option, widen=1):
             panel.get("reference_face"),
             widen,
         )
+        if "rect_track" in panel and panel["role"] == "product" and not panel.get("anchor"):
+            box = [0, 0, width, height]
         keys.append([r["i"]] + [round(z, 2) for z in box])
     return keys
 
@@ -530,7 +544,7 @@ class Tile:
         start = round(p["start"] * total)
         if n < start:
             return
-        x, y, w, h = p["rect"]
+        x, y, w, h = panel_motion.at(p, n, total)
         u = (n - start) / max(1, total - start - 1)
         f = self.keys[0, 0] * (1 - u) + self.keys[-1, 0] * u
         i = int(f)
@@ -551,16 +565,24 @@ class Tile:
             np.interp(f, self.keys[:, 0], k) for k in self.keys.T[1:]
         ]
         scale = w / width
+        if "rect_track" in p:
+            # Fit the entire approved crop. Never stretch or trim a product on resize.
+            scale = min(scale, h / height)
+            left -= (w / scale - width) / 2
+            top -= (h / scale - height) / 2
+            if self.alpha.shape[:2] != (h, w):
+                self.alpha = mask(w, h)
         tile = cv2.warpAffine(
             frame,
             np.float32([[scale, 0, -scale * left], [0, scale, -scale * top]]),
             (w, h),
-            borderMode=cv2.BORDER_REPLICATE,
+            borderMode=cv2.BORDER_CONSTANT if "rect_track" in p else cv2.BORDER_REPLICATE,
         )
         canvas[y : y + h, x : x + w] = tile * self.alpha * min(1, (n - start + 1) / 4)
 
 
 def compose(paths, panels, total, indices):
+    panel_motion.validate(panels)
     tiles = []
     try:
         for p in panels:
@@ -604,7 +626,11 @@ def audit(model, panels, total, frames):
             if n >= round(p["start"] * total) + min(
                 3, max(0, total - round(p["start"] * total) - 1)
             ):
-                results[k].append(dict(frame=int(n), **check(model, p, im)))
+                rect = panel_motion.at(p, n, total)
+                row = dict(frame=int(n), **check(model, dict(p, rect=rect), im))
+                if "rect_track" in p:
+                    row.update(panel_id=p["panel_id"], rect=rect)
+                results[k].append(row)
     return summarize(panels, results, total)
 
 
@@ -652,6 +678,9 @@ def summarize(panels, results, total):
                 else "pass",
             )
         )
+        if "rect_track" in p:
+            report[-1].update(panel_id=p["panel_id"], clip=p["pick"]["clip"],
+                              placements=[[r["frame"], r["rect"]] for r in rows])
     coverage = sum(len(z) for z in results)
     possible = sum(total - round(p["start"] * total) for p in panels)
     return dict(
