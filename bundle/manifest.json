@@ -44,6 +44,7 @@
     {"name": "detect_subjects", "description": "Inspect a frame with primary face position, size, yaw and eye line. Use the image to identify products or poses."},
     {"name": "track_subject", "description": "Return face tracks or optical flow on a normalized object box. Face values are cx, cy, width, height, yaw, eye y, confidence."},
     {"name": "verify_reference", "description": "Measure planned, previewed and encoded regional effects and trial local grid repairs."},
+    {"name": "transition_recipe", "description": "Inspect, preview and reuse bounded transition recipes."},
     {"name": "edit_slots", "description": "Inspect, author, preview, repair or release slot constraints for layered montages and compositions."},
     {"name": "analyze_composition", "description": "Measure panel rectangles and entrance timing from video or a still layout. Use a black background with visible gutters."},
     {"name": "identify_panel_roles", "description": "Suggest roles in reading order from face scale and pose. Confirm details, products and action visually."},

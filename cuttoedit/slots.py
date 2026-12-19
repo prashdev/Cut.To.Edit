@@ -130,7 +130,7 @@ def repair(plan, name, changes, scans=None):
     return candidate
 
 
-def motion(d, plan, name, total, paths=None, frame=None):
+def motion(d, plan, name, total, paths=None, frame=None, window_start=None):
     """Silent diagnostic loop. Keep the official storyboard and approval separate."""
     items, kind = events(plan)
     item = items[name]
@@ -141,7 +141,7 @@ def motion(d, plan, name, total, paths=None, frame=None):
     center = item.get("flash", start) if frame is None else frame
     if not start <= center < end:
         raise ValueError("Preview frame outside slot")
-    first = max(0, center-22)
+    first = max(0, center-22) if window_start is None else window_start
     indices = range(first, min(total, first+45))
     folder = d/"plans"/"previews"
     folder.mkdir(exist_ok=True)

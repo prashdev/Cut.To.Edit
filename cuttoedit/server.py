@@ -2447,6 +2447,8 @@ from cuttoedit import slots
 slots.register(sys.modules[__name__])
 from cuttoedit import reference_review
 reference_review.register(sys.modules[__name__])
+from cuttoedit import recipes
+recipes.register(sys.modules[__name__])
 auto_edit.register(sys.modules[__name__])
 animation_match.register(sys.modules[__name__])
 learned_style.register(sys.modules[__name__])
