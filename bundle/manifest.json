@@ -58,6 +58,7 @@
     {"name": "list_caption_styles", "description": "List styles supporting multi-line correction"},
     {"name": "inspect_motion_targets", "description": "Find timed layers and transition indices"},
     {"name": "learn_graphic_motion", "description": "Track a graphic in a local reference clip"},
+    {"name": "inspect_reference_events", "description": "Inspect native-frame flash and grid observations without editing"},
     {"name": "extract_transition_styles", "description": "Inspect reference transition settings"},
     {"name": "learn_transition_style", "description": "Save a detected transition"},
     {"name": "apply_animation_style", "description": "Transfer and verify graphic or transition motion"},

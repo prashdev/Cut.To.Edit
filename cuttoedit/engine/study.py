@@ -15,6 +15,7 @@ import sys, os, re, json, subprocess, numpy as np, cv2
 from cuttoedit.env import ffmpeg as _ff, duration as _dur, FACE_MODEL, PARAKEET_DIR
 from cuttoedit.engine.beats import beat_times
 from cuttoedit.engine.effects import study_record
+from cuttoedit.engine import regional
 
 FF = _ff()
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); os.makedirs(f"{out}/stills", exist_ok=True)
@@ -31,10 +32,12 @@ cap = cv2.VideoCapture(src); fps = cap.get(5) or 30; N = int(cap.get(7)) or int(
 W0, H0 = int(cap.get(3)), int(cap.get(4)); portrait = H0 >= W0
 lo_step = max(1, int(round(fps / 8))); de_step = max(1, int(round(fps / 4)))
 lo, lo_t, de, de_t = [], [], [], []
+regions = regional.RegionalAnalysis(fps)
 fi = 0
 while True:
     ok, fr = cap.read()
     if not ok: break
+    regions.add(fr, cap.get(cv2.CAP_PROP_POS_MSEC) / 1000)
     if fr.shape[0] < fr.shape[1]:   # landscape: letterbox into a vertical canvas so positions mean the same thing
         h = int(fr.shape[1] * 16 / 9); pad = (h - fr.shape[0]) // 2
         fr = cv2.copyMakeBorder(fr, pad, h - fr.shape[0] - pad, 0, 0, cv2.BORDER_CONSTANT)
@@ -43,6 +46,8 @@ while True:
     fi += 1
 cap.release()
 if not lo: raise SystemExit("couldn't read any frames from the video")
+regional_evidence = regions.finish()
+del regions
 lo = np.stack(lo); lo_t = np.array(lo_t); lo_g = np.stack([cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in lo])
 LF = len(lo) / max(dur, 1e-3)    # effective low-res fps
 dur = max(dur, lo_t[-1])
@@ -558,6 +563,7 @@ if stills:
     ims = [cv2.resize(cv2.imread(s["path"]), (240, 427)) for s in stills]
     cv2.imwrite(f"{out}/key_frames.jpg", np.hstack(ims), [cv2.IMWRITE_JPEG_QUALITY, 85]); images.append(f"{out}/key_frames.jpg")
 
+regional.attach(timeline, regional_evidence)
 # ---------------------------------------------------------------- 11. summary
 cpm = round(len(cuts) / max(dur, 1) * 60, 1)
 res = {

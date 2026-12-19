@@ -11,7 +11,7 @@ import cv2, numpy as np
 from mcp.server.mcpserver import MCPServer, Image
 from mcp.server.mcpserver.exceptions import ToolError
 from cuttoedit import env
-from cuttoedit.engine import effects
+from cuttoedit.engine import effects, regional
 
 REFERENCE_BRIEF = "Treat 'make mine like this', 'replicate as is', 'same edit' or footage plus a reference as a complete editing request. Use supplied files. Ask only for missing footage, a missing reference or unclear file roles. Skip style, music, script and technical questions. For local files call auto_edit(video_path, reference_path). For a link use clone_reel then remake_reel with the supplied clips. Inspect the storyboard against the reference for shot intent, timing, crop, headroom, captions and motion. Fix weak moments and unintended face cuts before presenting it. Keep intentional detail shots. Disclose unresolved differences and wait for storyboard approval. Respect explicit guided or analysis-only requests."
 
@@ -366,6 +366,11 @@ def _study(video_path, ref_meta=None):
     short["text"] = {k:v for k,v in res["text"].items() if k != "line_samples"}
     short["transitions"] = {"counts": res["transitions"]["counts"], "list": res["transitions"]["list"][:20]}
     short["camera"] = {"seconds_by_move": res["camera"]["seconds_by_move"]}
+    timeline = res.get("timeline") or {}
+    if "regional_clock" in timeline:
+        short["regional"] = regional.summary(timeline)
+        short["timeline"] = {k: v for k, v in timeline.items()
+                             if k not in ("events_v2", "compounds_v2", "regional_clock")}
     return rid, res, short
 
 
@@ -685,6 +690,8 @@ def _remake_impl(ref_id, clips, mode="auto", music="reel", colour_match=True, co
                "colors": ch.get("colors", []), "media": ch.get("media") or "own clips", "extras": ch.get("extras") or "none"})
     if song_m: ch["music"] = "the reel's sound" if reel_sound is not None else "own song"
     (d / "choices.json").write_text(json.dumps(ch))
+    if "regional_clock" in tl:
+        chk["regional"] = regional.summary(tl)
     (d / "remake.json").write_text(json.dumps({"ref_id": ref_id, "mode": mode, "work": str(work), "check": chk, "fixes": fixes,
                                               "music": music, "bpm": bpm, "cuts": [b[0] for b in bounds],
                                               "starts": [0.0] + [b[0] for b in bounds], "trans": trans, "fx": fx,
@@ -1572,6 +1579,21 @@ def _ref(ref_id):
     return d, json.loads((d / "meta.json").read_text())
 
 
+@mcp.tool()
+def inspect_reference_events(ref_id: str, offset: int = 0, limit: int = 50) -> str:
+    """Read native-frame flash and grid observations. No edit or render. End frames are exclusive."""
+    if offset < 0 or not 1 <= limit <= 100:
+        raise ValueError("Use a nonnegative offset and limit between 1 and 100")
+    folder, _ = _ref(ref_id)
+    timeline = json.loads((folder / "analysis.json").read_text()).get("timeline") or {}
+    if "regional_clock" not in timeline:
+        return json.dumps(dict(status="unavailable", reason="Study the reference again for native-frame evidence."))
+    rows = sorted(timeline["events_v2"] + timeline["compounds_v2"], key=lambda e: e["frame"])
+    end = offset + limit
+    return json.dumps(dict(status="analyzed", summary=regional.summary(timeline),
+                           events=rows[offset:end], total=len(rows), next_offset=end if end < len(rows) else None))
+
+
 def _compare_impl(project_id: str, plan: dict | None, ref_id: str) -> list:
     d, meta = _project(project_id); rd, rm = _ref(ref_id); plan, _ = _plan_arg(d, plan, "compare with reel")
     stills = [s for s in rm.get("stills", []) if Path(s["path"]).exists()]
@@ -1610,6 +1632,8 @@ def _compare_impl(project_id: str, plan: dict | None, ref_id: str) -> list:
                 got = R.measure(vid); vis = None
                 planned = [f["t"] for f in (p.get("camera", {}).get("framings") or [])[1:]] if rj.get("mode") == "talking" else got["cuts"]
             score = J.judge(tl, p, planned, vis, got, rj.get("mode", "montage"))
+            if "regional_clock" in tl:
+                score["regional"] = regional.summary(tl)
             score["measured_on"] = "final video" if outp.is_file() else "prepared clips (render for the final score)"
             rj["final_check"] = {k_: score[k_] for k_ in ("score", "parts", "transition_report")}; (d / "remake.json").write_text(json.dumps(rj))
         except Exception as e:

@@ -6,6 +6,7 @@ import threading
 import uuid
 from pathlib import Path
 
+from cuttoedit.engine import regional
 from cuttoedit import animation_match as am, caption_layout, learned_style as ls, motion_match as mm, planstore
 
 _LOCK = threading.Lock()
@@ -251,6 +252,9 @@ def run(server,video_path,reference_path,remove_pauses,music,studied=None):
     pid,meta,words=server._prepare_footage(raw,remove_pauses)
     d,_=server._project(pid)
     state=dict(project_id=pid,ref_id=rid,music=music,notes=[],checks=[],status="preparing")
+    evidence=regional.summary(study.get("timeline") or {})
+    if evidence:
+        state["regional"]=evidence
     save(d,state)
     try:
         duration=meta["duration"]
