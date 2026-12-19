@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from cuttoedit import learned_style as ls, planstore
+from cuttoedit.engine.effects import REGISTRY, interval
 
 TRACKS = ("big","overlays","orbits","meters","chips","spoons","cards")
 SAMPLES = 7
@@ -102,7 +103,13 @@ def learn_graphic(server,name,ref_id,start,end,box):
 
 
 def transitions(server,ref_id):
-    report=ls.read(server._ref(ref_id)[0]/"analysis.json")
+    folder=server._ref(ref_id)[0]
+    sidecar=folder/"effects.v1.json"
+    if sidecar.is_file():
+        record=ls.read(sidecar)
+        if record and record.get("version")==1:
+            return [item["observed"] for item in record["events"]]
+    report=ls.read(folder/"analysis.json")
     events=list(report["transitions"]["list"])
     for shot in report.get("timeline",{}).get("shots",[])[len(events)+1:]:
         events.append(dict(t=shot["t0"],type=shot["in"],dur=shot.get("in_dur"),
@@ -238,13 +245,21 @@ def transition(server,d,original,prepared,profile,index,action,at,duration,repor
         raise ValueError("Apply the transition profile first")
     t=current.get("t",at)
     spec=profile["target"]["transition"]
-    half=spec.get("dur",.17)
-    if not half<t<duration-half:
-        raise ValueError("Transition too close to the clip edge")
-    if any(abs(e["t"]-t)<half+e.get("dur",.14) for i,e in enumerate(events) if i!=index):
-        report["blocked"]="Another transition overlaps this interval"
+    if spec.get("type") not in REGISTRY:
+        report["blocked"]="Unsupported transition"
         return original,"review"
-    times=[round((t+q*half)*30)/30 for q in (-.55,0,.55)]
+    window=interval(dict(spec,t=t))
+    if window.start < 0 or window.end > round(duration*30):
+        raise ValueError("Transition too close to the clip edge")
+    for i,event in enumerate(events):
+        if i == index or event.get("type") not in REGISTRY:
+            continue
+        other=interval(event)
+        if other.start < window.end and window.start < other.end:
+            report["blocked"]="Another transition overlaps this interval"
+            return original,"review"
+    fractions=(-.55,0,.55) if window.pre else (0,.33,.66)
+    times=sorted({min(window.end-1,window.cut+round(q*window.post))/30 for q in fractions})
     report.update(times=times,scope="Transition type and parameters plus visible change at sampled frames")
     match=bool(current) and all(current.get(k)==v for k,v in spec.items())
     report["checks"].append(dict(previous_type=current.get("type"),parameters_match=match))

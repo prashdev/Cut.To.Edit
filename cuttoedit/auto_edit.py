@@ -6,6 +6,7 @@ import threading
 import uuid
 from pathlib import Path
 
+from cuttoedit.engine import regional
 from cuttoedit import animation_match as am, caption_layout, learned_style as ls, motion_match as mm, planstore
 
 _LOCK = threading.Lock()
@@ -251,6 +252,9 @@ def run(server,video_path,reference_path,remove_pauses,music,studied=None):
     pid,meta,words=server._prepare_footage(raw,remove_pauses)
     d,_=server._project(pid)
     state=dict(project_id=pid,ref_id=rid,music=music,notes=[],checks=[],status="preparing")
+    evidence=regional.summary(study.get("timeline") or {})
+    if evidence:
+        state["regional"]=evidence
     save(d,state)
     try:
         duration=meta["duration"]
@@ -306,7 +310,7 @@ def serialized(fn,*args):
         return fn(*args)
 
 
-def reference_edit(server,video_path,reference_path,remove_pauses,music,layout_reference,roles,duration,choices):
+def reference_edit(server,video_path,reference_path,remove_pauses,music,layout_reference,roles,duration,choices,layered_grids=False):
     """Decide from the reference. A single path and a one-element list are equivalent."""
     from cuttoedit import director
     clips=video_path if isinstance(video_path,list) else [video_path]
@@ -314,21 +318,24 @@ def reference_edit(server,video_path,reference_path,remove_pauses,music,layout_r
         raise ValueError("Please share the footage you want edited.")
     measured=director.layout(server,reference_path,layout_reference,roles,duration)
     info,video,image=measured
-    if image or roles or choices or duration is not None or len(info["panels"])>1:
+    if layered_grids and (image or layout_reference or roles or choices or duration is not None):
+        raise ValueError("Layered grids use a video reference at original timing without static layout overrides")
+    if not layered_grids and (image or roles or choices or duration is not None or len(info["panels"])>1):
         return director.run(server,clips,reference_path,layout_reference,roles,music,duration,choices,measured)
     studied=server._study(video,{"source":str(video)})
     rid,study,_=studied
     shots=(study.get("timeline") or {}).get("shots") or []
     talk=(study.get("speech") or {}).get("talking_share")
-    if music!="reference" and ((talk or 0)>=.5 or (talk is None and len(clips)==1 and (study.get("speech") or {}).get("error"))):
+    if not layered_grids and music!="reference" and ((talk or 0)>=.5 or (talk is None and len(clips)==1 and (study.get("speech") or {}).get("error"))):
         return run(server,clips,str(video),remove_pauses,music,studied)
-    if len(shots)<2:
+    if not layered_grids and len(shots)<2:
         return director.run(server,clips,reference_path,None,None,music,None,None,measured)
     if music not in ("auto","none","reference"):
         raise ValueError("Choose auto, none or reference for music.")
     if music=="reference":
         server._keep_sound(rid,video)
-    result=server._remake_impl(rid,clips,music={"auto":"ours","none":"none","reference":"reel"}[music])
+    result=server._remake_impl(rid,clips,music={"auto":"ours","none":"none","reference":"reel"}[music],
+                               layered_grids=layered_grids)
     head=json.JSONDecoder().raw_decode(result)[0]
     pid=head["project_id"]
     d,_=server._project(pid)
@@ -348,10 +355,10 @@ def register(server):
     @server.mcp.tool()
     def auto_edit(video_path: str | list[str], reference_path: str, remove_pauses: bool=True, music: str="auto",
                   layout_reference: str | None=None, roles: list[str] | None=None, duration: float | None=None,
-                  choices: list[dict] | None=None):
-        """Default for 'make mine like this' with local footage and a reference. Supply just video_path and reference_path. Infer layout and timing, pick moments, track portrait crops in collages, verify and correct, then show the storyboard for approval."""
+                  choices: list[dict] | None=None, layered_grids: bool=False):
+        """Default for 'make mine like this' with local footage and a reference. Supply just video_path and reference_path. Infer layout and timing, pick moments, track portrait crops in collages, verify and correct, then show the storyboard for approval. Set layered_grids=True for a detected moving grid reveal on a montage at the original timing."""
         return server._bounded("matching the reference",serialized,reference_edit,server,video_path,reference_path,
-                               remove_pauses,music,layout_reference,roles,duration,choices)
+                               remove_pauses,music,layout_reference,roles,duration,choices,layered_grids)
 
     @server.mcp.tool()
     def review_auto_edit(project_id: str):

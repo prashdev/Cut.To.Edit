@@ -8,6 +8,9 @@ Every saved plan gets a version (plans/v<N>.json + plans/current.json); changes 
 """
 import json, re, time, copy
 from pathlib import Path
+from threading import RLock
+
+WRITE = RLock()
 
 _TOK = re.compile(r"([^.\[\]]+)|\[(-?\d+|\*)\]")
 
@@ -26,6 +29,14 @@ def version(d):
 
 
 def save(d, plan, note):
+    with WRITE:
+        if (_dir(d) / "constraints.json").exists():
+            from .slots import guard
+            guard(d, load(d), plan)
+        return _save(d, plan, note)
+
+
+def _save(d, plan, note):
     pd = _dir(d); logf = pd / "log.json"
     log = json.loads(logf.read_text()) if logf.exists() else []
     v = (log[-1]["v"] if log else 0) + 1
