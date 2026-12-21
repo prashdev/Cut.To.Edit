@@ -3,7 +3,7 @@
 # Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
 # copy, redistribute, sell or publish modified versions of this code without written permission.
 # Cut To Edit installer for macOS / Linux.
-# Registers the agent with every AI app it finds: Claude Code, Claude Desktop, Codex.
+# Registers the agent with every AI app it finds: Claude Code, Claude Desktop, Codex, Antigravity.
 #   curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/install.sh | bash
 set -euo pipefail
 REPO="${CUTTOEDIT_REPO:-git+https://github.com/prashdev/Cut.To.Edit}"
@@ -46,5 +46,9 @@ fi
 if [ -d "${CODEX_HOME:-$HOME/.codex}" ] || command -v codex >/dev/null 2>&1; then
   echo "==> Codex (desktop app, CLI, IDE)"
   "$EXE" setup-codex --program "$EXE"
+fi
+if [ -d "$HOME/.gemini/antigravity" ] || command -v agy >/dev/null 2>&1; then
+  echo "==> Google Antigravity"
+  "$EXE" setup-antigravity --program "$EXE"
 fi
 echo "==> Done. Quit and reopen your AI app, put your clip in Downloads, then say: \"Edit my video with Cut To Edit, my clip is myclip.mp4\""

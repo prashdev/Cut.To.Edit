@@ -3,7 +3,7 @@
 <h1 align="center">Cut To Edit</h1>
 
 <p align="center"><b>Your editor takes two days. Cut To Edit takes one sentence.</b><br>
-Turn a raw talking-to-camera clip into a finished short, inside the Claude or ChatGPT you already use.</p>
+Turn a raw talking-to-camera clip into a finished short, inside Claude, ChatGPT, Codex or Google Antigravity.</p>
 
 <p align="center">
   <a href="https://cuttoedit.netlify.app/">Website</a> ·
@@ -127,6 +127,22 @@ The free tunnel address changes every time you start it, so paste the new one in
 What keeps it safe: the address carries a long random secret (any other path gets 404), only the tunnel's host name is
 accepted, it can only open files in Downloads, Desktop, Movies, Videos, Documents and Pictures, and it switches off when
 you close the window. `cuttoedit chatgpt --new-secret` makes a new address if you ever shared the old one.
+
+### Google Antigravity
+
+With Cut To Edit installed, run `cuttoedit setup-antigravity`. Restart Antigravity and check **MCP Servers** for **cut-to-edit**. Share your footage and reference and say **Make mine like this**. The same local server handles clip selection, storyboard review and approval.
+
+For a new installation run `install/antigravity.ps1` on Windows or `bash install/antigravity.sh` on macOS or Linux from a checkout. Setup writes an absolute executable path to `~/.gemini/config/mcp_config.json`, backs up an existing file and preserves other servers. The connection uses local stdio. No ChatGPT tunnel is required. To disconnect, disable or remove the server in Antigravity.
+
+**Optional native plugin**. Choose this instead of direct registration if you want starter prompts and the `/cut-to-edit` skill. With Cut To Edit and the Antigravity CLI already installed, run the following on the target machine in a writable folder.
+
+```sh
+cuttoedit setup-antigravity --plugin-dir ./cut-to-edit
+agy plugin validate --strict ./cut-to-edit
+agy plugin install ./cut-to-edit
+```
+
+The generated folder contains the local executable path. Regenerate it if the executable moves. Use one setup method at a time. See [Google's MCP instructions](https://antigravity.google/docs/mcp/) and [local plugin guide](https://antigravity.google/docs/build-plugins/).
 
 ### Codex
 
@@ -295,7 +311,7 @@ Instagram's terms allow, so use it for the occasional reference reel, not in bul
 ## Requirements
 
 - Windows 10/11, macOS 12+ or Linux, 8 GB RAM, about 2 GB free disk
-- Claude Desktop, Claude Code, ChatGPT (Plus or higher, developer mode) or Codex
+- Claude Desktop, Claude Code, ChatGPT (Plus or higher, developer mode), Codex or Google Antigravity
 - A vertical clip of you talking (MP4/MOV, 15 to 90 seconds works best)
 
 ## Privacy
