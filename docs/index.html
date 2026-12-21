@@ -7,9 +7,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cut To Edit: your edit, in one sentence</title>
-<meta name="description" content="The AI video editor inside Claude and ChatGPT. Say one line, pick a style, approve a storyboard, get a finished short. Free.">
+<meta name="description" content="The AI video editor inside Claude, ChatGPT, Codex and Antigravity. Say one line, pick a style, approve a storyboard, get a finished short. Free.">
 <meta property="og:title" content="Cut To Edit: your edit, in one sentence.">
-<meta property="og:description" content="Just tell AI what you want. The video editor inside Claude and ChatGPT. Free.">
+<meta property="og:description" content="Just tell AI what you want. The video editor inside Claude, ChatGPT, Codex and Antigravity. Free.">
 <meta property="og:image" content="media/after.jpg">
 <meta name="theme-color" content="#ECECE7">
 <link rel="icon" href="favicon.png">
@@ -63,7 +63,7 @@
         <a class="btn" href="download/CutToEdit.mcpb" data-download-primary>Download free</a>
         <a class="link" href="#how">See how it works</a>
       </div>
-      <p class="fine-line">The AI video editor inside Claude &amp; ChatGPT.</p>
+      <p class="fine-line">The AI video editor inside Claude, ChatGPT, Codex &amp; Antigravity.</p>
     </div>
 
     <div class="hero-phone">
@@ -126,7 +126,7 @@
     <div class="how-track">
       <article class="card"><span class="idx">[01]</span>
         <div class="vis vis-chat"><span class="bubble">Edit my video with Cut To <span class="ed">Edit</span></span><svg class="cursor c-card"><use href="#cursor"/></svg></div>
-        <h3>Say the line.</h3><p>In Claude, ChatGPT or Codex. That's the whole setup.</p></article>
+        <h3>Say the line.</h3><p>In Claude, ChatGPT, Codex or Antigravity. That's the whole setup.</p></article>
       <article class="card"><span class="idx">[02]</span>
         <div class="vis vis-styles"><img src="media/style-split-screen.jpg" alt="" loading="lazy"><img src="media/style-infotainment.jpg" alt="" loading="lazy" class="picked"><img src="media/style-premium-launch.jpg" alt="" loading="lazy"></div>
         <h3>Pick a style.</h3><p>Six looks, six exact Style Mixer presets, a reel link to clone, or describe a look and get your own style. Mix and match any of them.</p></article>
@@ -244,7 +244,7 @@
   <h2 id="why-h" class="fade">Why it's <em>different.</em></h2>
   <div class="why-grid">
     <article><svg class="fold"><use href="#folder"/></svg><h3>Private</h3><p>Your footage never leaves your laptop.</p></article>
-    <article><svg class="fold"><use href="#folder"/></svg><h3>Free</h3><p>Runs on the Claude or ChatGPT plan you already have.</p></article>
+    <article><svg class="fold"><use href="#folder"/></svg><h3>Free</h3><p>Use your existing AI app and plan.</p></article>
     <article><svg class="fold"><use href="#folder"/></svg><h3>Storyboard first</h3><p>Approve every moment before it renders.</p></article>
   </div>
 </section>
@@ -257,6 +257,7 @@
     <button role="tab" aria-selected="false" aria-controls="tab-code" id="t-code" data-tab="code" tabindex="-1">Claude Code</button>
     <button role="tab" aria-selected="false" aria-controls="tab-chatgpt" id="t-chatgpt" data-tab="chatgpt" tabindex="-1">ChatGPT</button>
     <button role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex" data-tab="codex" tabindex="-1">Codex</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-antigravity" id="t-antigravity" data-tab="antigravity" tabindex="-1">Antigravity</button>
   </div>
 
   <div class="panel" role="tabpanel" id="tab-desktop" aria-labelledby="t-desktop">
@@ -304,6 +305,16 @@
       <li><b>Say it:</b> <q>Edit my video with Cut To <span class="ed">Edit</span></q></li>
     </ol>
   </div>
+  <div class="panel" role="tabpanel" id="tab-antigravity" aria-labelledby="t-antigravity" hidden>
+    <ol class="install-steps">
+      <li><b>Run the command for your computer.</b> <span class="muted">Windows PowerShell</span>
+        <pre><code>irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/antigravity.ps1 | iex</code><button class="copy" type="button">Copy</button></pre>
+        <span class="muted">macOS or Linux terminal</span>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/antigravity.sh | bash</code><button class="copy" type="button">Copy</button></pre></li>
+      <li><b>Restart Google Antigravity.</b> Go to Plugins &rarr; Installed &rarr; MCP Servers. Check that <code>cut-to-edit</code> is ready.</li>
+      <li><b>Share your footage and a reference.</b> Say <q>Make mine like this.</q> Review the storyboard before export.</li>
+    </ol>
+  </div>
 </section>
 
 <!-- 10. FAQ -->
@@ -312,7 +323,7 @@
   <details><summary>Is it really free?</summary><p>Yes. For personal and commercial videos.</p></details>
   <details><summary>Does my video get uploaded?</summary><p>No. Everything is edited on your own computer.</p></details>
   <details><summary>How long does it take?</summary><p>The storyboard in about a minute. The final video in 10 to 30.</p></details>
-  <details><summary>What do I need?</summary><p>A Windows or Mac laptop with 8 GB RAM, Claude, ChatGPT (Plus or higher) or Codex, and a vertical clip of you talking.</p></details>
+  <details><summary>What do I need?</summary><p>A Windows or Mac laptop with 8 GB RAM, Claude, ChatGPT (Plus or higher), Codex or Antigravity, and a vertical clip of you talking.</p></details>
   <details><summary>Does it work with ChatGPT?</summary><p>Yes. Run the ChatGPT starter, then add the private address it prints as an app in ChatGPT's developer mode. Your video still stays on your computer.</p></details>
   <details><summary>How do I get new features?</summary><p>Cut To Edit tells you in the chat when a new version is out. Say "update Cut To Edit" and it installs itself, in Claude Desktop too. Then restart the app. Your styles and projects are kept. (On Claude Desktop 1.7.1 or older, download the file below one last time; after that updates are automatic.)</p></details>
   <details><summary>I'm new to editing. Will I still get a good result?</summary><p>Yes. Say "community styles" to use looks shared by experienced editors, with their names on them. Made a style you love? Say "share my style" and everyone can use it after a quick review.</p></details>
@@ -341,7 +352,7 @@
 <footer class="foot">
   <a class="wordmark" href="#top">Cut To <em>Edit</em></a>
   <p>Made by Prasheek Kamble. © 2026. <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/LICENSE">Licence</a>, <a href="https://github.com/prashdev/Cut.To.Edit/blob/main/THIRD_PARTY_NOTICES.md">notices</a>, <a href="https://github.com/prashdev/Cut.To.Edit/issues">support</a>.</p>
-  <p class="fine">Claude, ChatGPT and Codex are trademarks of their owners. Cut To <span class="ed">Edit</span> is independent.</p>
+  <p class="fine">Claude, ChatGPT, Codex and Antigravity are trademarks of their owners. Cut To <span class="ed">Edit</span> is independent.</p>
 </footer>
 
 <!-- the page as a timeline: scroll = playhead -->

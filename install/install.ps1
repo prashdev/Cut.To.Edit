@@ -39,4 +39,9 @@ if ((Test-Path $CodexDir) -or (Get-Command codex -ErrorAction SilentlyContinue))
   Write-Host "==> Codex (desktop app, CLI, IDE)"
   & $Exe setup-codex --program $Exe
 }
+if ((Test-Path "$env:USERPROFILE\.gemini\antigravity") -or (Get-Command agy -ErrorAction SilentlyContinue)) {
+  Write-Host "==> Google Antigravity"
+  & $Exe setup-antigravity --program $Exe
+  if ($LASTEXITCODE) { throw "Check Antigravity setup" }
+}
 Write-Host "==> Done. Quit and reopen your AI app, put your clip in Downloads, then say: `"Edit my video with Cut To Edit, my clip is myclip.mp4`""

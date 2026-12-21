@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.1 (2026-12-21): Google Antigravity support
+
+[Connect Cut To Edit to Google Antigravity](https://cuttoedit.netlify.app/?app=antigravity#install), share your footage and a reference, then say **Make mine like this.**
+
+- Use the same 83 MCP tools for local editing, review and export in Antigravity.
+- Register an existing installation with `cuttoedit setup-antigravity`. Setup backs up the configuration and preserves other servers.
+- Use the new Windows and macOS/Linux installers, or generate an optional [local plugin](https://github.com/prashdev/Cut.To.Edit/blob/v2.9.1/README.md#google-antigravity) with starter prompts.
+
 ## 2.9.0 (2026-12-19): Reference effects and targeted repairs
 
 - Inspect flashes and grid reveals frame by frame. Compare the timing of individual effects with the reference.

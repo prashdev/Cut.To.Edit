@@ -1,7 +1,7 @@
 # Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
 # Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
 # copy, redistribute, sell or publish modified versions of this code without written permission.
-"""Cut To Edit MCP server: gives any MCP-capable AI (Claude Code, Claude Desktop, Codex, ...) the tools to
+"""Cut To Edit MCP server: gives any MCP-capable AI (Claude Code, Claude Desktop, Codex, Antigravity, ...) the tools to
 turn a raw talking clip into a fully edited short: pause cutting, word-timed captions, motion graphics,
 subject cut-out text, story cards, sound design, original music and a cinematic grade.
 The AI client does the creative planning; everything renders locally on the user's machine."""
@@ -1719,7 +1719,7 @@ Share your footage and reference, then say "Make mine like this."
 I'll pick moments, check the framing and timing, and show you a storyboard before export.
 You can ask for changes or approve it.
 
-What it is: an AI video editor that lives inside the Claude (or ChatGPT/Codex) you already use. Give it a raw
+What it is: an AI video editor that lives inside Claude, ChatGPT, Codex or Antigravity. Give it a raw
 talking-to-camera clip and it hands back a finished vertical short: pauses cut, word-timed captions, motion graphics
 that match what you say, music, sound effects and colour grade. Everything renders on your own computer.
 
@@ -1737,6 +1737,8 @@ CONNECT IT
   you edit; next time double-click "Cut To Edit for ChatGPT" on your Desktop (the free address changes each start -
   update it in ChatGPT if so). From ChatGPT, Cut To Edit can only open files in Downloads, Desktop, Movies, Videos,
   Documents and Pictures.
+- Google Antigravity: run cuttoedit setup-antigravity on the computer with Cut To Edit installed.
+  Restart Antigravity, check MCP Servers for cut-to-edit, then say "Edit my video with Cut To Edit."
 - Codex (desktop app, CLI, IDE): run once, then quit and reopen Codex
     Windows: irm https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.ps1 | iex
     Mac:     curl -fsSL https://raw.githubusercontent.com/prashdev/Cut.To.Edit/main/install/codex.sh | bash
@@ -1752,7 +1754,7 @@ USE IT - just say: "Edit my video with Cut To Edit"
      your own style ... or say "community styles" to use a style shared by other editors (and "share my style" to share yours)
 
 Updating: when a new version is out, Cut To Edit tells you in the chat. Say "update Cut To Edit" and it installs
-itself - in Claude Desktop, ChatGPT, Codex and Claude Code - then restart the app (Claude Desktop: quit it fully and
+itself - in Claude Desktop, ChatGPT, Codex, Antigravity and Claude Code - then restart the app (Claude Desktop: quit it fully and
 reopen). Only a rare update that needs brand-new parts asks you to download the file again. Styles and projects are kept.
 Coming back? Say "same as last time" to reuse your last style, font, colours and extras - you still get a storyboard.
   2. Your clips + script - put the clip(s) in Downloads and say the names (several takes? list them in order)
@@ -1858,7 +1860,7 @@ def begin_edit(reference: bool = False) -> str:
 @mcp.tool()
 def update_cut_to_edit() -> str:
     """Update Cut To Edit to the newest version when the user says 'update Cut To Edit' (or agrees to an update notice).
-    Updates itself everywhere: ChatGPT, Codex, Claude Code and the Claude Desktop extension (downloads the new version;
+    Updates itself everywhere: ChatGPT, Codex, Antigravity, Claude Code and the Claude Desktop extension (downloads the new version;
     the user then restarts Claude Desktop). Only if an update needs brand-new packages does it return manual steps."""
     up = _check_update(max_age=0); kind = _install_kind(); repo = "git+https://github.com/prashdev/Cut.To.Edit"
     if not up.get("newer") and "error" not in up: return f"Already on the newest version ({up['current']})."
@@ -1881,7 +1883,7 @@ def update_cut_to_edit() -> str:
     if not uv: return "Couldn't find 'uv' on this computer. Tell the user to run the installer line again (see how_to_use)."
     if kind == "uvx":
         cmd = [uv, "tool", "run", "--refresh", "--python", "3.12", "--from", repo, "cuttoedit", "--help"]
-        after = "Restart Claude Code / Codex (or the app you're using) to load it."
+        after = "Restart Claude Code / Codex / Antigravity (or the app you're using) to load it."
     elif kind == "uv_tool":
         cmd = [uv, "tool", "install", "--python", "3.12", "--force", "--refresh", repo]
         after = ("If they use ChatGPT: close the Cut To Edit window and double-click 'Cut To Edit for ChatGPT' again (paste the "
@@ -1899,7 +1901,7 @@ def update_cut_to_edit() -> str:
 
 @mcp.tool()
 def how_to_use() -> str:
-    """How to install, connect (Claude Desktop, Claude Code, ChatGPT/Codex) and use Cut To Edit, in plain words. Call it
+    """How to install, connect (Claude Desktop, Claude Code, ChatGPT, Codex or Antigravity) and use Cut To Edit, in plain words. Call it
     when the user asks how it works, how to set it up, or what to say to start."""
     return HOW_TO_USE
 
@@ -2468,9 +2470,10 @@ motion_match.register(sys.modules[__name__])
 
 
 def main():
-    """cuttoedit            -> stdio (Claude Desktop, Claude Code, Codex)
+    """cuttoedit            -> stdio (Claude Desktop, Claude Code, Codex, Antigravity)
     cuttoedit chatgpt    -> HTTPS connector for the ChatGPT app (tunnel + secret address)
     cuttoedit http       -> plain local HTTP server on 127.0.0.1 (bring your own tunnel)
+    cuttoedit setup-antigravity -> register a local MCP server or generate a plugin
     cuttoedit setup-codex -> register with Codex (desktop app / CLI / IDE) to run from this computer
     cuttoedit setup      -> download the models (one time)"""
     args = sys.argv[1:]
@@ -2482,6 +2485,9 @@ def main():
         return chatgpt.main(rest)
     if args and args[0] in ("setup", "setup-models"):
         print(env.setup()); return
+    if args and args[0] in ("setup-antigravity", "antigravity"):
+        from cuttoedit import antigravitycfg
+        return antigravitycfg.main(args[1:])
     if args and args[0] in ("setup-codex", "codex"):
         from cuttoedit import codexcfg
         return codexcfg.main(args[1:])

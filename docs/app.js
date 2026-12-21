@@ -174,7 +174,9 @@
     t.addEventListener('keydown', e => { if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
       const n = tabs[(k + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; selectTab(n.dataset.tab); n.focus(); });
   });
-  if (mac) selectTab('desktop');
+  const requestedApp = new URLSearchParams(window.location.search).get('app');
+  if (tabs.some(tab => tab.dataset.tab === requestedApp)) selectTab(requestedApp);
+  else if (mac) selectTab('desktop');
 
   /* ---------- copy buttons ---------- */
   $$('.copy').forEach(b => b.addEventListener('click', async () => {
