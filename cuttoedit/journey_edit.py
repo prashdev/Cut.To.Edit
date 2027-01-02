@@ -18,23 +18,28 @@ def rules():
     return json.loads((env.PKG / "journey.json").read_text(encoding="utf-8"))
 
 
-def hear_song(server, song):
+def hear_song(server, song, fine=False):
     from cuttoedit.engine import beatmap
-    p = server._resolve_file(song, SONGS, "song"); m = beatmap.analyse(p); loud = m.get("drop")
+    p = server._resolve_file(song, SONGS, "song"); m = beatmap.analyse(p, fine); loud = m.get("drop")
     if loud is None: loud = m["downbeats"][max(range(len(m["downbeats"])), key=lambda i: m["bar_energy"][min(i, len(m["bar_energy"]) - 1)])]
     return p, m, float(loud)
+
+
+def watch(paths, most=5):
+    """Look at every clip: its usable stretches, measured."""
+    model = env.FACE_MODEL.is_file()
+    def one(p):
+        if model:
+            from cuttoedit.engine import composition
+            return jy.look(p, composition.detector(), most)
+        return jy.look(p, None, most)
+    with ThreadPoolExecutor(3) as ex: return list(ex.map(one, paths))
 
 
 def find(server, clips, song):
     paths = [server._resolve_file(c, server.VIDEO_EXT, "clip") for c in clips]
     if not 2 <= len(paths) <= 60: raise ValueError("Give 2 to 60 clips")
-    model = env.FACE_MODEL.is_file()
-    def one(p):
-        if model:
-            from cuttoedit.engine import composition
-            return jy.look(p, composition.detector())
-        return jy.look(p)
-    with ThreadPoolExecutor(3) as ex: seen = list(ex.map(one, paths))
+    seen = watch(paths)
     frames = []
     for i, c in enumerate(seen, 1):
         for r in c["stretches"]:
@@ -59,10 +64,29 @@ def build(server, clips, feeling, angles, opening, ending, shots, song, song_hit
     angle, weak = comedy.choose(angles, jy.SCORES, ("feeling", "people"))
     clean, bad, notes = jy.check(shots, lengths, feeling, opening, ending); bad = weak + bad
     if bad: return json.dumps(dict(status="decide_again", problems=bad, notes=notes), ensure_ascii=False)
+    return json.dumps(make(server, paths, lengths, clean, dict(feeling=feeling, opening=opening, ending=ending), angle, song, song_hit, notes, dry_run), ensure_ascii=False)
+
+
+def operate(s, path, persons, ratio):
+    """Follow a face, take out small shakes, and set light and colour for one shot. Left out wherever a measurement is unsure."""
+    from cuttoedit.engine import camera
+    long = s["t1"] - s["t0"] > .6; fr, _ = dr.small(path, s["start"], s["end"] + .1, 30 if long else 5, 240)
+    if not len(fr): return
+    biggest = max(persons, key=lambda p: dr.where(p, s["start"], s["end"])[2]) if persons else None; face = None
+    if biggest: x, y, size = dr.where(biggest, s["start"], s["end"])[:3]; face = (x - size / ratio * .4, y - size * .45, size / ratio * .8, size * .9)
+    s["tone"], s["light"] = camera.tone(fr, face)
+    if long and s["speed"] == 1:
+        if biggest and (way := camera.follow(biggest, s["start"], s["end"], ratio, rx.W / rx.H)) is not None: s["follow"] = way; s["r1"] = s["r0"]
+        elif (still := camera.shake(list(fr), 30)) is not None: s["steady"] = still
+
+
+def make(server, paths, lengths, clean, story, angle, song, song_hit, notes, dry_run=False, decided_by="ai", beside=None):
+    """Lay the chosen shots on the song, frame them and cut. decided_by: "ai" must review its own cut first; "rules" goes straight to the user's storyboard.
+    beside(shots, seconds, folder): work that only needs the timing, done while the clips are cut. Its answer comes back as "beside"."""
     track = m = None
     if song:
-        track, m, loud = hear_song(server, song); song_hit = loud if song_hit is None else song_hit
-    total, offset = jy.lay(clean, lengths, m["beats"] if m else (), song_hit if song else None)
+        track, m, loud = hear_song(server, song, decided_by == "rules"); song_hit = loud if song_hit is None else song_hit
+    total, offset = jy.lay_on(clean, lengths, m, song_hit)[:2] if m and decided_by == "rules" else jy.lay(clean, lengths, m["beats"] if m else (), song_hit if song else None)
     moment = next(s for s in clean if s["moment"]); shown = 0.0
     if not 10 <= total <= 75: notes.append(f"{total:.0f} s long. 15 to 40 s works best for a Reel.")
     if not any(s["job"] == "person" and s["t0"] < 3 for s in clean): notes.append("Nobody appears in the first 3 seconds.")
@@ -71,18 +95,21 @@ def build(server, clips, feeling, angles, opening, ending, shots, song, song_hit
     sizes = [s["t1"] - s["t0"] for s in clean]
     rhythm = dict(length_s=round(total, 1), shots=len(clean), shortest=round(min(sizes), 2), longest=round(max(sizes), 2), moment_at=round(moment["t0"], 2),
                   cuts_on_the_beat=None if not m else round(sum(min(abs(b - (offset + s["t0"])) for b in m["beats"]) < .05 for s in clean[1:]) / (len(clean) - 1), 2))
-    report = lambda: dict(angle=angle["truth"], feeling=feeling, rhythm=rhythm, notes=notes, song_from=None if not song else round(max(0, offset), 2),
+    report = lambda: dict(angle=angle["truth"], feeling=story["feeling"], rhythm=rhythm, notes=notes, song_from=None if not song else round(max(0, offset), 2),
                   shots=[f"{s['t0']:.2f}-{s['t1']:.2f} clip {s['clip']} {s['job']} {s['pace']}{' MOMENT' if s['moment'] else ''}" for s in clean])
-    if dry_run: return json.dumps(dict(status="checked", **report()), ensure_ascii=False)
+    if dry_run: return dict(status="checked", **report())
     pid = uuid.uuid4().hex[:8]; d = env.PROJECTS / pid; d.mkdir(parents=True); model = None
+    helper = ThreadPoolExecutor(1); extra = helper.submit(beside, [dict(s) for s in clean], total, d) if beside else None; helper.shutdown(wait=False)
     if env.FACE_MODEL.is_file():
         from cuttoedit.engine import composition
         model = composition.detector()
+    readers = ThreadPoolExecutor(4); motion = [readers.submit(dr.small, paths[s["clip"]], s["start"], s["end"], 8, 96) for s in clean]; readers.shutdown(wait=False)
     for n, s in enumerate(clean, 1):
         persons, ratio = dr.people(paths[s["clip"]], [(s["start"], s["end"])], model) if model is not None else ([], None)
-        fr, ratio2 = dr.small(paths[s["clip"]], s["start"], s["end"], 8, 96); shift = [abs(a.astype(int) - b).mean() for a, b in zip(fr, fr[1:])]
+        fr, ratio2 = motion[n - 1].result(); shift = [abs(a.astype(int) - b).mean() for a, b in zip(fr, fr[1:])]
         if j := jy.jumps(fr): notes.append(f"Shot {n}: clip {s['clip']} already has a cut inside it, {j[0] / 8:.1f} s after your start. Start later or choose another stretch.")
         jy.frame_up(s, persons, ratio2, bool(shift) and sorted(shift)[len(shift) // 2] > 6)
+        if decided_by == "rules": operate(s, paths[s["clip"]], persons, ratio2)
     jy.cut(clean, paths, d / "cut.mp4", music=bool(song))
     plan = dict(template="reaction", captions=[], cards=[], overlays=[], sfx=[], shake=[], fx=[], music_choice="none")
     for i, s in enumerate(clean):
@@ -96,10 +123,11 @@ def build(server, clips, feeling, angles, opening, ending, shots, song, song_hit
         plan.update(music_file=str(d / "journey_music.wav"), music_vol=1.0)
     (d / "words.json").write_text("[]")
     (d / "meta.json").write_text(json.dumps(dict(source=str(paths[1]), clips=[str(p) for p in paths.values()], duration=round(total, 2), width=rx.W, height=rx.H, removed_pause_s=0, words=0)))
-    (d / "reaction.json").write_text(json.dumps(dict(kind="journey", story=dict(feeling=feeling, opening=opening, ending=ending), angle=angle, beats=beats, shots=clean, rhythm=rhythm, notes=notes), ensure_ascii=False, default=float))
-    (d / "choices.json").write_text(json.dumps(dict(style="reaction", font="template", colors=[], media="none", extras="none", music="own song" if song else "none", plan_at=time.time(), reaction_review="open")))
+    (d / "reaction.json").write_text(json.dumps(dict(kind="journey", story=story, angle=angle, beats=beats, rhythm=rhythm, song_from=round(float(offset), 3) if song else None, notes=notes,
+        shots=[{k: (k == "steady" and round(v[1], 3)) or v for k, v in s.items() if k not in ("tone", "follow")} for s in clean]), ensure_ascii=False, default=float))
+    (d / "choices.json").write_text(json.dumps(dict(style="reaction", font="template", colors=[], media="none", extras="none", music="own song" if song else "none", plan_at=time.time(), reaction_review="open" if decided_by == "ai" else "not needed")))
     server._plan_arg(d, plan, "journey decisions")
-    return json.dumps(dict(status="cut", project_id=pid, **report(), next="Do not show this yet. Call review_reaction(project_id), look at every frame as somebody who was not there, and be hard on it."), ensure_ascii=False)
+    return dict(status="cut", project_id=pid, **report(), **(dict(beside=extra.result()) if extra else {}), next="Do not show this yet. Call review_reaction(project_id), look at every frame as somebody who was not there, and be hard on it.")
 
 
 def register(server):

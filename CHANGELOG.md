@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Prototype: `cuttoedit app` opens a prompt box on your computer. Drop your clips, say "Make a travel video" or "Make an explainer video", choose a song,
+  check the storyboard, get the video. No AI account, no upload, no cost. The decisions are made with rules, so the AI apps still make the better story.
+- A test page on the website (`/try/`, not linked and not in search results) has the same box and hands your sentence to the app on your computer.
+- The prompt box chooses better. It sees what is in your clips (people, views, roads, dull pictures) and who smiles, tries dozens of cuts, judges them
+  and shows the best, with up to three ways to begin. One download of about 100 MB on first use; nothing is sent anywhere.
+- Cuts sit on the music: a new listener hears every beat and bar, also in songs that change speed, and all cuts are placed together.
+- Small shakes are taken out, faces are followed in wide clips, and light and colour are evened out per shot.
+- Four looks for titles and graphics (diary, clean, scrapbook, city). The footage picks one and gives it its colour; you can change it.
+- Travel videos in the prompt box get graphics that follow the cut: an opening title, a route that arrives at a pin, camera corners in the fast parts,
+  light leaks, and a photo frame on the peak of the song. Drawn with HyperFrames if you add it, and by Cut To Edit itself if not.
+- Video layers in WebM and MOV keep their transparency.
+- Travel videos from the prompt box are made about five times faster: a 16 second trip went from 9 minutes to under 2. Every other video gets a faster
+  colour step. The pictures are the same.
+- Original music is written in about a second. It used to take more than a minute; the music itself is the same.
 - Say "diagnose Cut To Edit" (or run `cuttoedit diagnose`) for a short problem report: version, system, setup and the last errors. File names, folders,
   links and quoted words are removed, and nothing is sent. 97 MCP tools.
 - A bug report form on GitHub.

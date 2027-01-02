@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:"Title Face";src:url(title.woff2) format("woff2")}
+@font-face{font-family:"Hand Face";src:url(hand.woff2) format("woff2")}
+@font-face{font-family:"Bold Face";src:url(bold.woff2) format("woff2")}
+@font-face{font-family:"Marker Face";src:url(marker.woff2) format("woff2")}
+@font-face{font-family:"Small Face";src:url(small.woff2) format("woff2")}
+html,body{margin:0;background:transparent}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;color:#FFF6DF;--accent:__ACCENT__}
+#all>*{position:absolute}
+.cover{inset:0}
+.title{left:60px;width:960px;text-align:center;white-space:nowrap;font-family:"Title Face",Georgia,serif;text-shadow:0 4px 34px rgba(0,0,0,.55)}
+.title span{display:inline-block}
+.rule{left:390px;width:300px;height:5px;background:#FFF6DF;box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.mark{width:90px;height:90px;border:0 solid #FFF6DF;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.count{left:84px;top:330px;font:800 40px "Small Face",Arial,sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.count i{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--accent);margin-right:14px}
+.photo{left:70px;top:330px;width:940px;height:1230px;box-sizing:border-box;border:solid #F8F2E4;border-width:44px 44px 190px;box-shadow:0 0 0 2400px rgba(12,10,8,.5),0 30px 60px rgba(0,0,0,.5)}
+.photo b{position:absolute;left:0;right:0;bottom:-158px;height:120px;line-height:120px;text-align:center;white-space:nowrap;color:#2B2722;font-weight:600;font-family:"Hand Face","Comic Sans MS",cursive}
+.bar{left:0;width:1080px;height:150px;background:#000}
+.thin{left:70px;top:250px;width:940px;height:1420px;box-sizing:border-box;border:3px solid rgba(255,250,240,.9)}
+.caps{left:0;width:1080px;text-align:center;white-space:nowrap;text-transform:uppercase;font-family:"Small Face",Arial,sans-serif;font-weight:500;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+.strip{background:#F8F2E4;color:#2B2722;text-align:center;white-space:nowrap;font-family:"Marker Face","Comic Sans MS",cursive;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.tape{width:190px;height:54px;background:rgba(238,214,150,.82);box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.block{background:var(--accent)}
+.huge{left:0;width:1080px;text-align:center;white-space:nowrap;text-transform:uppercase;font-family:"Bold Face",Impact,sans-serif;line-height:1}
+.run{left:0;top:0;white-space:nowrap;text-transform:uppercase;font-family:"Bold Face",Impact,sans-serif;font-size:118px;line-height:150px;height:150px;color:transparent;-webkit-text-stroke:3px #fff}
+.flash{inset:0;background:#FFF8EA}
+.leak{left:-700px;top:-200px;width:1100px;height:2300px;background:radial-gradient(closest-side,rgba(255,150,60,.75),rgba(255,90,40,.35) 55%,rgba(255,90,40,0))}
+.spark{fill:none;stroke:#FFF6DF;stroke-width:12;stroke-linecap:round}
+svg{overflow:visible}
+@keyframes rise{from{transform:translateY(170px) rotate(8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes wipe{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@keyframes out{from{opacity:1}to{opacity:0}}
+@keyframes snap{from{transform:scale(1.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes slam{0%{transform:scale(1.5) rotate(7deg);opacity:0}60%{transform:scale(.97) rotate(-3.4deg);opacity:1}100%{transform:scale(1) rotate(-2.4deg);opacity:1}}
+@keyframes leave{from{transform:scale(1) rotate(-2.4deg);opacity:1}to{transform:scale(1.25) rotate(-5deg);opacity:0}}
+@keyframes flash{from{opacity:.85}to{opacity:0}}
+@keyframes barin{from{transform:translateY(var(--from))}to{transform:none}}
+@keyframes barout{from{transform:none}to{transform:translateY(var(--from))}}
+@keyframes spread{from{letter-spacing:.02em;opacity:0}to{letter-spacing:.3em;opacity:1}}
+@keyframes stick{0%{transform:scale(1.35) rotate(var(--tilt));opacity:0}65%{transform:scale(.97) rotate(var(--tilt));opacity:1}100%{transform:scale(1) rotate(var(--tilt));opacity:1}}
+@keyframes side{from{transform:translateX(0)}to{transform:translateX(-900px)}}
+@keyframes up{from{transform:translateY(110%)}to{transform:none}}
+@keyframes leak{0%{transform:translateX(0);opacity:0}35%{opacity:1}100%{transform:translateX(1500px);opacity:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes go{to{offset-distance:100%}}
+@keyframes pin{0%{transform:translateY(-130px) scale(.4);opacity:0}55%{transform:translateY(12px) scale(1.1,.9);opacity:1}100%{transform:none;opacity:1}}
+__KEYFRAMES__
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__SECONDS__" data-width="1080" data-height="1920">
+<div id="all" class="clip cover" data-start="0" data-duration="__SECONDS__" data-track-index="1" style="position:absolute">
+__BODY__
+</div></div></body></html>

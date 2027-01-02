@@ -3,6 +3,7 @@ The AI decides what the trip felt like and what every shot is for. This file tur
 Measured in eight travel films: long and short shots are mixed, very short ones come in groups, and only the moments that matter
 sit on the beat (cutting everything on the beat is what makes a montage feel automatic)."""
 import math
+import os
 import re
 from pathlib import Path
 
@@ -146,6 +147,43 @@ def lay(shots, lengths, beats=(), hit=None, pace=PACE):
     return frame(t), offset
 
 
+def lay_on(shots, lengths, music, hit, pace=PACE):
+    """Like lay, but all cuts are placed together on the music: every cut on a beat or half beat, long shots and the moment on a bar where that
+    costs little, and every shot near the length it asks for. hit = the second of the song for the moment. -> (length, second of the song at 0)"""
+    beats = np.asarray(music["beats"], float); gap = float(np.median(np.diff(beats))); bars = np.asarray(music["downbeats"], float); part = 1 if gap <= .38 else 2
+    wide = np.concatenate([beats[0] - gap * np.arange(40, 0, -1), beats, beats[-1] + gap * np.arange(1, 90)])            # the grid goes on before and after the song
+    grid = np.concatenate([wide[:-1] + np.diff(wide) * k / part for k in range(part)]); grid.sort(); on_beat = np.array([np.abs(wide - g).min() < .02 for g in grid]); on_bar = np.array([np.abs(bars - g).min() < .03 for g in grid])
+    wave = (1.0, .86, 1.12, .93, 1.07); n = len(shots); wish = []
+    for i, s in enumerate(shots):
+        x = pace[s["pace"]] * (wave[i % 5] if s["pace"] != "flash" else 1); x = max(x, 1.9 if s["moment"] else 0, 1.6 if i == n - 1 else 0, s.get("least", 0)); s["room"] = (lengths[s["clip"]] - s["start"]) / s["speed"]; wish.append(max(.2, min(x, s["room"])))
+    m = next(i for i, s in enumerate(shots) if s["moment"]); home = int(np.abs(grid - hit).argmin())
+    def price(i, length):
+        if length > shots[i]["room"] + .02 or length < .2: return 1e6
+        low = shots[i].get("least", 0); return 2.2 * np.log(length / wish[i]) ** 2 + (3 if length < low * .9 else 0)
+    def place(i, g):                                                      # what it costs to begin shot i on grid point g
+        p = shots[i]["pace"]; return (0 if on_bar[g] else .1 if on_beat[g] else .35) if p == "hold" else 0 if on_beat[g] else .12 if p == "normal" else .05
+    def walk(order, forward):
+        """The cheapest way from the moment outwards: cost and way back for every grid point."""
+        best = {home: 0.0}; back = []
+        for i, starts in order:                                           # i = the shot whose length is decided, starts = the shot that begins at the new cut
+            new, way = {}, {}
+            for g, c in best.items():
+                for step in range(1, 15):
+                    h = g + step if forward else g - step
+                    if not 0 <= h < len(grid): continue
+                    x = c + price(i, abs(grid[h] - grid[g])) + (place(starts, h) if starts is not None else 0)
+                    if x < new.get(h, 1e9): new[h] = x; way[h] = g
+            best = new; back.append(way)
+        g = min(best, key=best.get); cost = best[g]; out = [g]
+        for way in reversed(back): g = way[g]; out.append(g)
+        return cost, out[::-1][1:]
+    c1, after = walk([(i, i + 1) for i in range(m, n - 1)], True) if m < n - 1 else (0, []); c2, before = walk([(i, i) for i in range(m - 1, 0, -1)], False) if m > 1 else (0, [])
+    cuts = [grid[g] for g in reversed(before)] + ([grid[home]] if m else []) + [grid[g] for g in after]                     # the beginnings of shots 1 to n - 1
+    begin = (cuts[0] if cuts else grid[home]) - wish[0]; finish = (cuts[-1] if cuts else begin) + wish[-1]; times = [begin, *cuts, finish]; frame = lambda x: math.floor((x - begin) * rx.FPS + .5) / rx.FPS
+    for s, a, b in zip(shots, times, times[1:]): s["t0"], s["t1"] = frame(a), frame(b); s["end"] = round(s["start"] + (s["t1"] - s["t0"]) * s["speed"], 3)
+    return frame(finish), float(begin), float(c1 + c2)
+
+
 def frame_up(s, persons, ratio, moving):
     """A 9:16 window for this shot, on the faces when there are some, and a slow push when the picture is still."""
     target = rx.W / rx.H; ps = [dr.where(p, s["start"], s["end"]) for p in persons]
@@ -161,29 +199,37 @@ def frame_up(s, persons, ratio, moving):
 def tone(im): x = im[::8, ::8].reshape(-1, 3).astype(np.float32); return np.median(x, 0) + 1
 
 
+def moved(s, t):
+    """Where the camera looks at second t of a shot: the planned window, the face it follows, and the shake it takes out."""
+    r = dr._at(s, t); follow, steady = s.get("follow"), s.get("steady")
+    if follow is not None: p = t * s["speed"] / .2; i = min(len(follow) - 1, int(p)); x = follow[i] + (follow[min(len(follow) - 1, i + 1)] - follow[i]) * min(1, p - i); r = [x - r[2] / 2, *r[1:]]
+    if steady is not None: off, zoom = steady; o = off[min(len(off) - 1, round(t * s["speed"] * 30))]; r = dr.tighter(r, zoom); r = [r[0] - o[0], r[1] - o[1], r[2], r[3]]
+    return [min(max(0, r[0]), 1 - r[2]), min(max(0, r[1]), 1 - r[3]), r[2], r[3]]
+
+
 def cut(shots, paths, out, loud=(), music=True):
     """Write the picture and the real sound. Clips from different phones and days are pulled a little towards one colour feeling."""
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
-    tmp = Path(out).with_suffix(""); firsts = []
-    for s in shots:
-        fr, _ = dr.small(paths[s["clip"]], s["start"], s["start"] + .4, 5, 160); firsts.append(tone(fr[0]) if len(fr) else np.full(3, 100, np.float32))
+    tmp = Path(out).with_suffix(""); hands = max(3, min(6, (os.cpu_count() or 4) // 3))      # shots cut side by side
+    def first(s): fr, _ = dr.small(paths[s["clip"]], s["start"], s["start"] + .4, 5, 160); return tone(fr[0]) if len(fr) else np.full(3, 100, np.float32)
+    with ThreadPoolExecutor(hands) as ex: firsts = list(ex.map(first, shots))
     bal = np.array([f / f.mean() for f in firsts]); mid = np.median(bal, 0)
     def one(i):
         s = shots[i]; need = round(s["t1"] * rx.FPS) - round(s["t0"] * rx.FPS); f = Path(f"{tmp}.{i:03d}.mp4"); src = dr._read(paths[s["clip"]], s["start"], s["end"] - s["start"] + .1)
         cur = next(src, None); pos = 0
         if cur is None: raise ValueError(f"shot {i + 1}: no picture at {s['start']:.1f} s")
-        gain = np.clip((mid / bal[i]) ** .3, .93, 1.07).astype(np.float32)
+        gain = np.clip((mid / bal[i]) ** (.12 if "tone" in s else .3), .93, 1.07).astype(np.float32); table = np.clip((s["tone"] if "tone" in s else np.arange(256, dtype=np.uint8)[:, None]) * gain, 0, 255).astype(np.uint8)[:, None]
         enc = subprocess.Popen([env.ffmpeg(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{rx.W}x{rx.H}", "-r", str(rx.FPS), "-i", "-",
                                 "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-threads", "2", "-pix_fmt", "yuv420p", str(f)], stdin=subprocess.PIPE)
         for k in range(need):
             want = int(k / rx.FPS * s["speed"] * 60)
             while pos < want: nx = next(src, None); cur = cur if nx is None else nx; pos += 1
-            im = dr._show(cur, dr._at(s, k / rx.FPS), (rx.W, rx.H)); enc.stdin.write(np.clip(im * gain, 0, 255).astype(np.uint8).tobytes())
+            im = dr._show(cur, moved(s, k / rx.FPS), (rx.W, rx.H)); enc.stdin.write(cv2.LUT(im, table).tobytes())
         enc.stdin.close(); src.close()
         if enc.wait(): raise RuntimeError("could not write a shot")
         return f
-    with ThreadPoolExecutor(3) as ex: files = list(ex.map(one, range(len(shots))))
+    with ThreadPoolExecutor(hands) as ex: files = list(ex.map(one, range(len(shots))))
     sr = 48000; total = shots[-1]["t1"]; mix = np.zeros((round(total * sr) + sr, 2), np.float32)
     for s in shots:                                           # the real sound: a bed under the song, up front where it matters
         n = round((s["t1"] - s["t0"]) * sr)

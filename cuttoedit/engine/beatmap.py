@@ -35,12 +35,19 @@ def _onsets(x):
     return allf, low, rms
 
 
-def analyse(path):
+def analyse(path, fine=False):
+    """fine: hear every beat and bar with the model in pulse.py; the steady grid is the way back when that can't run."""
     x = _load(path)
     if len(x) < SR * 4: raise ValueError("that song is too short - use at least a few seconds of music")
     dur = len(x) / SR
     on, low, rms = _onsets(x)
-    grid = np.array(beat_times(str(path), dur))
+    grid = bars = None
+    if fine:
+        try:
+            from cuttoedit.engine import pulse
+            grid, bars = pulse.hear(path)
+        except Exception: grid = bars = None
+    if grid is None: grid = np.array(beat_times(str(path), dur))
     if len(grid) < 8: raise ValueError("couldn't hear a steady beat in that song - try another track")
     period = float(np.median(np.diff(grid))); bpm = 60 / period
     # move each beat onto the real hit nearby (songs drift a little; the edit must land on the sound, not a grid)
@@ -59,7 +66,8 @@ def analyse(path):
     # downbeats: the bar phase (of 4) where the kick hits hardest
     kick = np.array([low[max(0, i - 2):i + 3].max() for i in bi])
     phase = int(np.argmax([kick[p::4].mean() if len(kick[p::4]) else 0 for p in range(4)]))
-    downbeats = beats[phase::4]
+    first = np.arange(phase, len(beats), 4) if bars is None or len(bars) < 2 else np.unique([int(np.abs(beats - t).argmin()) for t in bars])
+    downbeats = beats[first]
     # energy per beat (loudness + busyness), 0..1 across the song
     eb = []
     for k in range(len(beats)):
@@ -67,7 +75,7 @@ def analyse(path):
         eb.append(float(rms[a:max(a + 1, b)].mean()) * (1 + .15 * float(on[a:max(a + 1, b)].mean())))
     eb = np.array(eb); lo, hi = np.percentile(eb, 8), np.percentile(eb, 95)
     beat_energy = np.clip((eb - lo) / max(1e-6, hi - lo), 0, 1)
-    bar_energy = [float(beat_energy[phase + 4 * k: phase + 4 * k + 4].mean()) for k in range(len(downbeats))]
+    bar_energy = [float(beat_energy[a:b].mean()) for a, b in zip(first, [*first[1:], first[-1] + 4])]
     # accents: the hardest hits (top 12% onsets) - snares, claps, hits worth a flash or a punch
     strength = np.array([on[max(0, i - 1):i + 2].max() for i in bi])
     thr = np.percentile(strength, 88)

@@ -94,7 +94,8 @@ inten = np.full(N, 0.35)
 for a, b in cards:
     i0, i1 = int(max(0, a - .4) * SR), int(min(DUR, b) * SR); ramp = np.clip((t[i0:i1] - (a - .4)) / .8, 0, 1)
     inten[i0:i1] = np.maximum(inten[i0:i1], 0.35 + 0.65 * ramp)
-inten = np.convolve(inten, np.ones(int(.3 * SR)) / int(.3 * SR), "same")
+M = int(.3 * SR); run = np.concatenate([np.zeros(M), np.cumsum(inten)]); run = np.concatenate([run, np.full(M, run[-1])])   # the average of .3 s around every sample;
+k = np.arange(N) + M + (M - 1) // 2; inten = (run[k] - run[k - M]) / M                                                   # the same as np.convolve(..., "same"), which took a minute
 
 # ---- chord progression (2 bars each): Dm(add9) - Bbmaj7 - Gm9 - A7sus ; brighter Fmaj7 / Bb at the relief
 MOOD = plan.get("music_mood", "mysterious")

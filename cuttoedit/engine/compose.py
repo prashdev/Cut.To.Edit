@@ -59,6 +59,7 @@ LOOKS = {  # (contrast, saturation, (B,G,R) gains, black lift, shadow tint BGR)
     "film_warm":     (1.14, 0.95, (0.78, 0.96, 1.14), 0.03, (-0.02, 0.0, 0.03)),
     "lens_pop":      (1.10, 1.18, (0.96, 1.02, 1.03), 0.02,  (0.05, 0.03, -0.02)),
     "clean":         (1.03, 1.04, (0.99, 1.00, 1.01), 0.01,  (0, 0, 0)),
+    "trip":          (1.05, 1.07, (0.985, 1.00, 1.012), 0.012, (0, 0, 0)),   # travel videos of the prompt box: light and white are set per shot before
     "none":          (1.00, 1.00, (1.00, 1.00, 1.00), 0.0,   (0, 0, 0)),     # already graded (reel remakes)
     "burgundy":      (1.09, 1.05, (0.93, 0.92, 1.09), 0.02,  (0.0, -0.01, 0.03)),
     "dark_contrast": (1.16, 0.92, (1.03, 1.00, 0.96), -0.03, (0.03, 0.01, 0.0)),
@@ -89,20 +90,24 @@ def vignette_map(h, w):
         _VIG[key] = m[..., None]
     return _VIG[key]
 
+_CURVE = {}
 def grade(bgr):
-    f = bgr.astype(np.float32) / 255.
     lk = look_now()
-    if lk in MIXER_LOOKS: return look_mixer(f, lk, _LOOK_T[1])
+    if lk in MIXER_LOOKS: return look_mixer(bgr.astype(np.float32) / 255., lk, _LOOK_T[1])
     con, sat, gains, lift, tint = LOOKS.get(lk, LOOKS["warm"])
-    f = f * (1 - abs(lift) * 2) + max(lift, 0)
-    if lift < 0: f = np.clip(f + lift, 0, 1)
-    f = np.clip((f - .5) * con + .5, 0, 1)
-    lum0 = f.mean(2, keepdims=True); sh = np.clip(1 - lum0 * 1.6, 0, 1)
-    f = f + sh * np.array(tint, np.float32)
-    f = f * np.array(gains, np.float32)
-    lum = f.mean(2, keepdims=True); f = lum + (f - lum) * sat
-    if (plan.get("vignette") or {}).get("shape") != "tunnel": f = f * vignette_map(*f.shape[:2])
-    return np.clip(f, 0, 1)
+    if lk not in _CURVE:                                  # lift and contrast only depend on the 256 input values
+        c = np.arange(256, dtype=np.float32) / 255.
+        c = c * (1 - abs(lift) * 2) + max(lift, 0)
+        if lift < 0: c = np.clip(c + lift, 0, 1)
+        mix = np.full((3, 3), (1 - sat) / 3) + np.eye(3) * sat           # saturation around the mean of B, G, R
+        _CURVE[lk] = np.clip((c - .5) * con + .5, 0, 1).astype(np.float32), (mix * np.array(gains)).astype(np.float32)
+    curve, colour = _CURVE[lk]; f = cv2.LUT(bgr, curve)
+    if any(tint):
+        lum0 = cv2.transform(f, np.full((1, 3), 1 / 3, np.float32)); sh = np.clip(1 - lum0 * 1.6, 0, 1)
+        f = cv2.add(f, cv2.merge([sh * np.float32(x) for x in tint]))
+    f = cv2.transform(f, colour); vig = plan.get("vignette") or {}
+    if vig.get("shape") not in ("tunnel", "none"): f = cv2.multiply(f, cv2.merge([vignette_map(*f.shape[:2])] * 3))
+    return np.clip(f, 0, 1, out=f)
 
 _PAPER = {}
 def paper_canvas(h, w):
@@ -707,6 +712,11 @@ dot[7::14, 7::14] = 1; dot = cv2.GaussianBlur(dot, (0, 0), 1.0); dot = dot / dot
 
 # ---------- render ----------
 cap = cv2.VideoCapture(src)
+# A plan that is only footage, one look and a layer of graphics (travel videos of the prompt box) needs no person cut-out, no browser pictures
+# and no effects. Checked key by key: as soon as anything else is in the plan, every frame takes the full way.
+PLAIN_KEYS = {"renderer", "look", "theme", "template", "only_overlays", "layer_stack", "moments", "transition_style", "snap_to_beat", "captions_over_cards", "bg_blur", "vignette", "fade_out", "font",
+              "music_file", "music_vol", "music_choice", "music_mood", "music_bpm", "cut_times"}
+PLAIN = bool(plan.get("only_overlays")) and plan.get("transition_style") == "cut" and (plan.get("vignette") or {}).get("shape") != "tunnel" and not any(v for k, v in plan.items() if k not in PLAIN_KEYS)
 STILLS = [float(x) for x in os.environ.get("CUTTOEDIT_STILLS", "").split(",") if x.strip()]
 start_f, end_f = int(round(T0 * FPS)), int(round(T1 * FPS))   # round, not floor: 13.3 s * 30 = 398.9999 -> 399 frames
 if STILLS: os.makedirs(out, exist_ok=True)
@@ -766,7 +776,16 @@ with layer_context as compositor, (nullcontext() if REUSE else sync_playwright()
         for zi, fz in enumerate(plan.get("freeze", [])):                     # freeze frame: hold the picture, voice runs on
             if fz["t0"] <= t < fz["t1"]:
                 fr = _FREEZE.setdefault(zi, fr.copy()); break
-        fr = cv2.resize(fr, (W, H), interpolation=cv2.INTER_CUBIC)
+        if fr.shape[:2] != (H, W): fr = cv2.resize(fr, (W, H), interpolation=cv2.INTER_CUBIC)
+        if PLAIN and not any(os.environ.get("CUTTOEDIT_MEASURE_" + x) == "1" for x in ("CAMERA", "LAYER", "CAPTIONS", "TRANSITIONS")):
+            comp = grade(fr)
+            if compositor is not None: comp = compositor.render(comp, fi)
+            fo = plan.get("fade_out", 0)
+            if fo and t > dur - fo: comp = comp * max(0, (dur - t) / fo)
+            if STILLS: cv2.imwrite(os.path.join(out, f"still_{si:02d}.png"), (comp * 255).astype(np.uint8)); si += 1; continue
+            last_bytes = (comp * 255).astype(np.uint8).tobytes(); enc.stdin.write(last_bytes)
+            if fi % 15 == 0: print(f"frame {fi}/{end_f}", flush=True)
+            continue
         if gaming_camera is not None:
             fr = gaming_camera.frame(fr, t)
         cz, cdx, cdy = camera_at(t)
