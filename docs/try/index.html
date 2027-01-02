@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- Cut To Edit - Copyright (c) 2026 Prasheek Kamble. All rights reserved.
+     Source-available under the Cut To Edit Source-Available License (see LICENSE). You may use it; you may not
+     copy, redistribute, sell or publish modified versions of this code without written permission. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cut To Edit: test the prompt box</title>
+<meta name="theme-color" content="#ECECE7">
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="try.css">
+</head>
+<body>
+<header>
+  <a class="wordmark" href="../">Cut To <em>Edit</em></a>
+  <p class="badge">Test page</p>
+</header>
+<main>
+  <h1>Your edit, in one <em>sentence.</em></h1>
+  <form id="box" novalidate>
+    <label class="sr" for="sentence">Describe your video</label>
+    <textarea id="sentence" rows="2" maxlength="300" placeholder="Make a travel video of Goa 2026"></textarea>
+    <div class="bar">
+      <p class="small">You add your clips and song in the next step.</p>
+      <button class="ink">Make my video</button>
+    </div>
+    <p id="ask" role="status"></p>
+  </form>
+  <div class="chips" id="examples" role="group" aria-label="Examples">
+    <button type="button" class="soft" data-say="Make a travel video">Travel video</button>
+    <button type="button" class="soft" data-say="Make an explainer video">Explainer</button>
+  </div>
+
+  <section id="next" hidden aria-labelledby="next-h">
+    <h2 id="next-h" tabindex="-1">Your video is made on your own computer</h2>
+    <p class="lead">So it's free, and your clips are never uploaded. Cut To Edit opens with your sentence filled in, and you drop your clips there.</p>
+    <p class="center"><a class="ink" id="open" target="_blank" rel="noopener">Open Cut To Edit</a></p>
+    <p class="small center">Nothing opens, or it says "Open Cut To Edit again"? Start it first, as shown here.</p>
+
+    <div class="tabs" role="group" aria-label="Your computer">
+      <button type="button" class="soft" data-os="windows" aria-pressed="true">Windows</button>
+      <button type="button" class="soft" data-os="mac" aria-pressed="false">Mac</button>
+    </div>
+    <ol class="steps">
+      <li><h3>Only the first time</h3><p id="where"></p>
+        <div class="code"><code id="c-app"></code><button type="button" class="soft copy">Copy</button></div>
+        <p>It takes 5 to 20 minutes, downloads about 1 GB and needs 3 GB of free space. Then Cut To Edit opens in your browser by itself.</p></li>
+      <li><h3>Every time after that</h3><p>Double-click <b>Cut To Edit (test)</b> on your Desktop. Keep its window open while you edit.</p></li>
+    </ol>
+    <p class="small">This is an early test version. Something wrong? <a href="https://github.com/prashdev/Cut.To.Edit/issues/new?template=bug.yml">Tell us here</a>.</p>
+  </section>
+
+  <section aria-labelledby="styles-h">
+    <h2 id="styles-h">Pick a style, or leave it on Auto</h2>
+    <div class="chips" id="styles" role="group" aria-labelledby="styles-h">
+      <button type="button" class="soft" data-style="" aria-pressed="true">Auto</button>
+      <button type="button" class="soft" data-style="infotainment" aria-pressed="false">Infotainment</button>
+      <button type="button" class="soft" data-style="premium-launch" aria-pressed="false">Premium Launch</button>
+      <button type="button" class="soft" data-style="split-screen" aria-pressed="false">Split Screen</button>
+      <button type="button" class="soft" data-style="notebook-explainer" aria-pressed="false">Notebook Explainer</button>
+      <button type="button" class="soft" data-style="lime-spotlight" aria-pressed="false">Lime Spotlight</button>
+      <button type="button" class="soft" data-style="paper-gold" aria-pressed="false">Paper &amp; Gold</button>
+      <button type="button" class="soft" data-style="reaction" aria-pressed="false">Reaction &amp; Gaming</button>
+    </div>
+    <p class="small center">Styles change videos where somebody talks. Travel videos get a look that suits the clips.</p>
+  </section>
+
+  <section class="own" aria-labelledby="own-h">
+    <h2 id="own-h">Or use it inside your own AI app</h2>
+    <p>Every style and every kind of video, with your own plan.</p>
+    <div class="chips"><a class="soft" href="../#install">ChatGPT</a><a class="soft" href="../#install">Claude</a><a class="soft" href="../#install">Codex</a><a class="soft" href="../#install">Antigravity</a></div>
+  </section>
+</main>
+<script src="try.js"></script>
+</body>
+</html>
