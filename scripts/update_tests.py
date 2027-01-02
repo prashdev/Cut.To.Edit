@@ -93,6 +93,8 @@ class InstallScripts(unittest.TestCase):
         for f in sorted((Path(__file__).parents[1] / "install").glob("*.ps1")):
             lines = [l.strip() for l in f.read_text(encoding="utf-8").splitlines()]
             at = [i for i, l in enumerate(lines) if l.startswith("uv tool install")]
+            if f.name == "app.ps1":                                # the prompt box runs beside an installed copy and never replaces it
+                self.assertEqual(at, []); continue
             self.assertEqual(len(at), 1, f.name)
             guards.add("\n".join(lines[at[0] - 6:at[0]]))
             self.assertIn("if ($LASTEXITCODE) { throw", lines[at[0] + 1], f.name)
