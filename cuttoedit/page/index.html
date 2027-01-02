@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cut To Edit</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a class="wordmark" href="/">Cut To <em>Edit</em></a>
+  <p class="private">Your clips stay on this computer</p>
+</header>
+
+<main>
+  <section id="compose">
+    <h1>Your edit, in one <em>sentence.</em></h1>
+    <form id="box" novalidate>
+      <label class="sr" for="sentence">Describe your video</label>
+      <textarea id="sentence" rows="2" maxlength="300" placeholder="Make a travel video of Goa 2026"></textarea>
+      <ul id="files" aria-label="Your files"></ul>
+      <div class="bar">
+        <button type="button" id="add" class="soft">Add clips or a song</button>
+        <input type="file" id="pick" multiple accept="video/*,audio/*,.mkv,.m4a" hidden>
+        <button type="submit" class="ink">Make my video</button>
+      </div>
+      <p id="ask" class="say" role="status"></p>
+    </form>
+    <div class="chips" id="examples" aria-label="Examples"></div>
+
+    <fieldset id="song-step" hidden>
+      <legend>Almost there</legend>
+      <div id="place-row">
+        <label for="place">Where was it? This becomes the title.</label>
+        <input id="place" maxlength="40" placeholder="Ireland 2026, or leave empty">
+      </div>
+      <p id="song-h" class="q">Which song would you like?</p>
+      <div class="chips">
+        <button type="button" class="soft" id="song-own">Add my song</button>
+        <button type="button" class="soft" data-song="ours">Original music by Cut To Edit</button>
+        <button type="button" class="soft" data-song="none">No music</button>
+      </div>
+      <button type="button" class="ink" id="go" hidden>Make my video</button>
+      <p class="small" id="song-note">Only use songs you have the rights to. Instagram and YouTube can mute others. Our original music is safe to post.</p>
+    </fieldset>
+
+    <section aria-labelledby="styles-h">
+      <h2 id="styles-h">Pick a style, or leave it on Auto</h2>
+      <div class="chips" id="styles" role="group" aria-labelledby="styles-h"></div>
+      <p class="small center-text" id="style-help" role="status"></p>
+    </section>
+
+    <details id="more">
+      <summary>Graphics on travel videos</summary>
+      <label for="graphics">Titles and graphics</label>
+      <select id="graphics"><option value="">Animated, in a look that suits your clips</option><option value="none">None, only the simple title</option></select>
+      <p class="small" id="engine-now"></p>
+      <p class="small" id="engine-say" role="status"></p>
+    </details>
+
+    <section class="own" aria-labelledby="own-h">
+      <h2 id="own-h">Or use it inside your own AI app</h2>
+      <p>Every style and every kind of video, with your own plan.</p>
+      <div class="chips">
+        <a class="soft" target="_blank" rel="noopener" href="https://cuttoedit.pages.dev/#install">ChatGPT</a>
+        <a class="soft" target="_blank" rel="noopener" href="https://cuttoedit.pages.dev/#install">Claude</a>
+        <a class="soft" target="_blank" rel="noopener" href="https://cuttoedit.pages.dev/#install">Codex</a>
+        <a class="soft" target="_blank" rel="noopener" href="https://cuttoedit.pages.dev/#install">Antigravity</a>
+      </div>
+    </section>
+  </section>
+
+  <section id="working" hidden>
+    <h1 id="stage" tabindex="-1" aria-live="polite">Starting</h1>
+    <div class="track" id="track"><i></i></div>
+    <p class="small" id="patience"></p>
+  </section>
+
+  <section id="check" hidden>
+    <h1 tabindex="-1" id="check-h">Here is your <em>storyboard.</em></h1>
+    <p id="facts"></p>
+    <ul id="notes"></ul>
+    <ol id="board"></ol>
+    <section id="choices">
+      <h2 id="open-h">How should it begin?</h2>
+      <div id="openings" role="group" aria-labelledby="open-h"></div>
+      <label for="design">Look of the titles and graphics</label>
+      <select id="design"></select>
+    </section>
+    <div class="bar center">
+      <button class="ink" id="approve">Looks good, make the video</button>
+      <button class="soft" id="another">Try another cut</button>
+      <button class="soft" id="retitle">Change the title</button>
+      <button class="soft" id="regraph">Remove the graphics</button>
+      <button class="soft again">Start over</button>
+    </div>
+    <form id="retitle-form" class="bar center" hidden>
+      <label class="sr" for="new-title">New title</label><input id="new-title" maxlength="40" placeholder="Leave empty for no title"><button class="ink">Use this title</button>
+    </form>
+  </section>
+
+  <section id="done" hidden>
+    <h1 tabindex="-1" id="done-h">Ready to <em>post.</em></h1>
+    <video id="video" controls playsinline></video>
+    <p id="saved"></p>
+    <div class="bar center"><a class="ink" id="download">Download</a><button class="soft again">Make another video</button></div>
+  </section>
+
+  <section id="failed" hidden>
+    <h1 tabindex="-1" id="failed-h">That didn't work</h1>
+    <p id="why"></p>
+    <div class="bar center"><button class="ink" id="retry">Try again</button><button class="soft again">Start over</button></div>
+  </section>
+</main>
+<div id="drop" hidden><p>Drop your clips anywhere</p></div>
+<script src="app.js"></script>
+</body>
+</html>

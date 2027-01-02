@@ -2654,6 +2654,7 @@ def main():
     cuttoedit http       -> plain local HTTP server on 127.0.0.1 (bring your own tunnel)
     cuttoedit setup-antigravity -> register a local MCP server or generate a plugin
     cuttoedit setup-codex -> register with Codex (desktop app / CLI / IDE) to run from this computer
+    cuttoedit app        -> the prompt box: drop clips, say what you want, no AI account needed (prototype)
     cuttoedit setup      -> download the models (one time)
     cuttoedit diagnose   -> a report for a bug: version, system, setup, last errors (nothing is sent)"""
     args = sys.argv[1:]
@@ -2665,6 +2666,9 @@ def main():
         return chatgpt.main(rest)
     if args and args[0] in ("setup", "setup-models"):
         print(env.setup()); return
+    if args and args[0] == "app":
+        from cuttoedit import local_app
+        return local_app.main(args[1:])
     if args and args[0] == "diagnose":
         print(diagnostics.report(_install_kind()) + "\n\nReport a problem: " + diagnostics.FORM); return
     if args and args[0] in ("setup-antigravity", "antigravity"):

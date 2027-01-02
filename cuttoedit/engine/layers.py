@@ -1,10 +1,14 @@
 """Versioned, frame-addressed visual layers. All media belongs to the current project."""
 import hashlib
+import re
+import subprocess
 from math import isfinite
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+from cuttoedit import env
 
 
 IMAGE = {".png", ".jpg", ".jpeg", ".webp"}
@@ -132,6 +136,14 @@ def _draw(out, source, layer, frame):
     opacity = float(_at(layer, frame, "opacity", 1))
     if not opacity:
         return
+    if pixels.shape == (h, w, 4) and (left, top, width, height) == (0, 0, w, h) and not angle and opacity == 1 and frame != layer.get("flash") and not layer.get("mask"):
+        # a full picture of graphics: only the part that has something in it is mixed
+        bx, by, bw, bh = cv2.boundingRect(pixels[:, :, 3])
+        if bw:
+            part = pixels[by:by+bh, bx:bx+bw]; a = cv2.cvtColor(part[:, :, 3], cv2.COLOR_GRAY2BGR); roi = out[by:by+bh, bx:bx+bw]
+            over = cv2.multiply(part[:, :, :3], a, scale=1/65025, dtype=cv2.CV_32F); keep = cv2.subtract((1.0,)*4, cv2.multiply(a, 1/255, dtype=cv2.CV_32F))
+            cv2.add(cv2.multiply(roi, keep), over, dst=roi)
+        return
     # Work at most at canvas resolution, even when an animated layer extends offscreen.
     tw, th = min(width, w), min(height, h)
     tile = cv2.resize(pixels, (tw, th), interpolation=cv2.INTER_AREA).astype(np.float32)/255
@@ -182,9 +194,37 @@ def fingerprints(stack, folder):
     return digests
 
 
+def see_through(path):
+    """The decoder that keeps a WebM's or MOV's transparency, or None when it has none. OpenCV always drops it."""
+    if path.suffix.lower() not in (".webm", ".mov"): return None
+    said = subprocess.run([env.ffmpeg(), "-hide_banner", "-i", str(path)], capture_output=True, text=True, errors="replace").stderr
+    line = next((x for x in said.splitlines() if " Video: " in x), "")
+    if re.search(r"alpha_mode\s*:\s*1", said, re.I): return {"vp8": "libvpx", "vp9": "libvpx-vp9"}.get((re.search(r"Video: (\w+)", line) or [0, ""])[1])
+    return "" if re.search(r"yuva|argb|rgba|bgra", line) else None
+
+
+class Frames:
+    """Reads a see-through video frame by frame with ffmpeg, as BGRA."""
+    def __init__(self, path, decoder, fps, size):
+        self.path, self.decoder, self.fps, self.size, self.pipe, self.at = path, decoder, fps, size, None, -1
+
+    def read(self, target):
+        w, h = self.size; ahead = target - self.at - 1
+        if self.pipe is None or not 0 <= ahead <= 30:
+            self.close(); cmd = [env.ffmpeg(), "-v", "error", *(["-c:v", self.decoder] if self.decoder else []), *(["-ss", f"{(target - .5) / self.fps:.5f}"] if target else []), "-i", str(self.path), "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "bgra", "-"]
+            self.pipe = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL); ahead = 0
+        for _ in range(ahead + 1): data = self.pipe.stdout.read(w * h * 4)
+        self.at = target
+        return np.frombuffer(data, np.uint8).reshape(h, w, 4) if len(data) == w * h * 4 else None
+
+    def close(self):
+        if self.pipe is not None: self.pipe.stdout.close(); self.pipe.kill(); self.pipe.wait(); self.pipe = None
+
+
 class Reader:
     def __init__(self, path):
         self.cap = None
+        self.frames = None
         self.last = -1
         if path.suffix.lower() in IMAGE:
             self.image = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
@@ -198,10 +238,19 @@ class Reader:
             if not self.cap.isOpened() or not self.fps > 0:
                 self.close()
                 raise ValueError(f"Cannot decode {path.name}")
+            decoder = see_through(path)
+            if decoder is not None:
+                self.frames = Frames(path, decoder, self.fps, (int(self.cap.get(3)), int(self.cap.get(4))))
 
     def read(self, seconds):
         if self.cap is not None:
             target = round(seconds*self.fps)
+            if self.frames is not None:
+                if target != self.last:
+                    self.image, self.last = self.frames.read(target), target
+                    if self.image is None:
+                        raise ValueError(f"Layer source too short at {seconds:.3f}s")
+                return self.image
             if target != self.last:
                 if target != self.last+1 and not self.cap.set(cv2.CAP_PROP_POS_FRAMES, target):
                     raise ValueError("Cannot seek to layer frame")
@@ -214,6 +263,8 @@ class Reader:
     def close(self):
         if self.cap is not None:
             self.cap.release()
+        if self.frames is not None:
+            self.frames.close()
 
 
 class Compositor:
@@ -239,7 +290,9 @@ class Compositor:
                 path = asset_path(self.project, asset)
                 self.readers[uid] = Reader(path)
             seconds = item.get("in_s", 0)+(frame-item["start"])*item.get("speed", 1)/self.fps
-            _draw(out, self.readers[uid].read(seconds), item, frame)
+            image = self.readers[uid].read(seconds)
+            if image.shape[2] == 4 and not image[:, :, 3].any(): continue      # nothing to see in this frame
+            _draw(out, image, item, frame)
         return out
 
     def close(self):

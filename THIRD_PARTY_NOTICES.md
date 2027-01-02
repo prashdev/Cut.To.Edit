@@ -53,3 +53,35 @@ Speech cleanup uses the GTCRN model downloaded from the sherpa-onnx speech enhan
 No third-party logos are included. Product names such as Claude, ChatGPT, Codex, Instagram, YouTube
 and TikTok are trademarks of their owners. They are used only to describe compatibility.
 
+## Prompt box models
+
+- **Beat This!** (small model, converted to ONNX, `cuttoedit/engine/models/beat_this_small.onnx`): beats and bars. https://github.com/CPJKU/beat_this
+
+```
+MIT License
+
+Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+- **SigLIP 2** (`google/siglip2-base-patch16-224`, Google, Apache License 2.0): what is in a picture. The picture half is downloaded on first use from
+  `onnx-community/siglip2-base-patch16-224-ONNX`; `cuttoedit/engine/models/phrases.npz` holds numbers made with its text half.
+- **MediaPipe Face Landmarker** (Google, Apache License 2.0): smiles and open eyes. Downloaded on first use.
+- **HyperFrames** (HeyGen, Apache License 2.0): optional, installed on request with npm. Not part of Cut To Edit.
